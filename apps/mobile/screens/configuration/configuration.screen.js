@@ -1,13 +1,26 @@
-// E-06 — Configuration (docs/03 §5.6). Première version : compte et mandant (F-CFG-03).
-// Types de prise alimentaire, bases courantes et cibles : étapes suivantes du plan.
+// E-06 — Configuration (docs/03 §5.6). Sections : types de prise alimentaire (#/configuration/types),
+// bases courantes (/bases), cibles nutritionnelles (/cibles), compte et mandant (écran de base).
 import { el, remplacer } from '../../dom.js';
 import { confirmer, bandeauErreur } from '../../ui.js';
 import { quitterSession, recharger } from '../../navigation.js';
 import { changerMandant, CODES_MANDANT } from '../../../../shared/services/mandant.service.js';
+import { barreSections } from './commun.js';
+import { afficherTypes } from './types.js';
+import { afficherBases } from './bases.js';
+import { afficherCibles } from './cibles.js';
 
 const LIBELLES = { REAL: 'Usage réel', TEST: 'Essais et tests' };
 
-export function afficher(conteneur, contexte) {
+export function afficher(conteneur, contexte, params = []) {
+  switch (params[0]) {
+    case 'types': return afficherTypes(conteneur, contexte);
+    case 'bases': return afficherBases(conteneur, contexte);
+    case 'cibles': return afficherCibles(conteneur, contexte);
+    default: return afficherCompte(conteneur, contexte);
+  }
+}
+
+function afficherCompte(conteneur, contexte) {
   const utilisateur = contexte.session?.user;
   const nom = utilisateur?.user_metadata?.full_name ?? utilisateur?.user_metadata?.name ?? '';
   const zoneErreur = el('div', { 'aria-live': 'polite' });
@@ -31,7 +44,17 @@ export function afficher(conteneur, contexte) {
     },
   }, `Passer au mandant ${code}`));
 
+  const carteSection = (cle, icone, titre, texte) => el('a', { class: 'carte ligne config-lien', href: `#/configuration/${cle}` },
+    el('span', { class: 'config-lien__icone', 'aria-hidden': 'true' }, icone),
+    el('span', { class: 'grandit' }, el('strong', {}, titre), el('br'), el('span', { class: 'texte-secondaire' }, texte)),
+    el('span', { 'aria-hidden': 'true' }, '›'));
+
   remplacer(conteneur,
+    barreSections('compte'),
+    el('div', { class: 'pile' },
+      carteSection('types', '🍽️', 'Types de prise alimentaire', 'Fenêtres horaires, priorités, type par défaut'),
+      carteSection('bases', '🫒', 'Bases courantes', 'Aliments en accès rapide et grammage par défaut'),
+      carteSection('cibles', '🎯', 'Cibles nutritionnelles', 'Cibles, poids de référence, cibles de départ')),
     el('section', { class: 'carte pile', 'aria-labelledby': 'titre-compte' },
       el('h2', { id: 'titre-compte' }, 'Compte et mandant'),
       el('p', {}, nom || 'Compte Google'),
@@ -46,8 +69,5 @@ export function afficher(conteneur, contexte) {
             await quitterSession();
           }
         },
-      }, 'Se déconnecter')),
-    el('section', { class: 'carte pile' },
-      el('h2', {}, 'À venir'),
-      el('p', { class: 'texte-secondaire' }, 'Types de prise alimentaire, bases courantes et cibles nutritionnelles seront gérés ici.')));
+      }, 'Se déconnecter')));
 }

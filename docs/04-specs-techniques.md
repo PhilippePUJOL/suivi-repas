@@ -151,6 +151,7 @@ Toutes les tables exposées utilisent :
   - `est_archive boolean not null default false`
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
   - Index composite recommandé : `(mandant_id, user_id, est_archive, priorite)`.
+  - **RPC (`SECURITY INVOKER`, soumises à la RLS)** — migration `20261129010000_gestion_types_prise_alimentaire.sql` : `creer_type_prise_alimentaire` (priorité = rang suivant le dernier rang des types non archivés), `reordonner_types_prise_alimentaire(p_mandant_id, p_ids_ordonnes uuid[])` (renumérote 1..n en deux temps dans une seule transaction, à cause de l'index unique partiel ; refuse une liste qui ne correspond pas exactement aux types actifs), `restaurer_type_prise_alimentaire` (priorité la plus basse, `RG-TMP-07`) et `designer_type_par_defaut` (un seul type par défaut, jamais un type archivé).
 
 ### 3.3. Aliments, Aliment cuisinable et Rendement de cuisson (structure en 1 table)
 

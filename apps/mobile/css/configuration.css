@@ -1,1 +1,36 @@
 /* Styles propres à l'écran configuration : ajouter ici, sans toucher à app.css. */
+
+/* Navigation entre sections */
+.config-sections { display: flex; flex-wrap: wrap; gap: var(--espace-2); margin-bottom: var(--espace-4); }
+.config-sections .puce { display: inline-flex; align-items: center; min-height: var(--cible-tactile); text-decoration: none; color: inherit; }
+.config-sections .puce[aria-current="page"] { background: var(--couleur-principale); color: var(--couleur-principale-texte); border-color: var(--couleur-principale); }
+
+/* Cartes de section de l'écran de base */
+.config-lien { min-height: var(--cible-tactile); text-decoration: none; color: inherit; }
+.config-lien__icone { font-size: var(--taille-l); }
+
+/* Listes (types, bases, cibles) */
+.config-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-2); }
+.config-ligne { display: flex; align-items: center; gap: var(--espace-2); }
+.config-ligne__corps {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  min-height: var(--cible-tactile); border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0;
+}
+.config-liste > li > .config-ligne__corps.carte { width: 100%; padding: var(--espace-3) var(--espace-4); border: 0; background: var(--couleur-surface); }
+.config-ligne__titre { font-weight: 600; }
+.config-ligne--base { align-items: flex-start; }
+.config-grammage { width: 6rem; }
+
+/* Poignée de glisser-déposer (doublée par les boutons Monter / Descendre) */
+.config-poignee {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--cible-tactile); min-height: var(--cible-tactile);
+  cursor: grab; touch-action: none; user-select: none; color: var(--couleur-texte-secondaire); font-size: var(--taille-l);
+}
+.config-ligne--glissee { opacity: 0.7; box-shadow: var(--ombre); }
+
+/* Cibles : sous-grandeurs en retrait, encart d'invitation */
+.config-liste > li > .config-cible--sous.carte { margin-left: var(--espace-4); width: calc(100% - var(--espace-4)); }
+.config-encart { background: var(--couleur-ambre-douce); color: var(--couleur-ambre); }
+
+details > summary { min-height: var(--cible-tactile); display: flex; align-items: center; cursor: pointer; }

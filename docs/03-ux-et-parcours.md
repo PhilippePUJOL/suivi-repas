@@ -371,7 +371,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 ### 5.6. E-06 — Configuration (`configuration`)
 
-Écran en sections empilées.
+Écran organisé en sections accessibles par une barre de navigation (puces) en tête : Types de prise (`#/configuration/types`), Bases courantes (`#/configuration/bases`), Cibles (`#/configuration/cibles`) et Compte (`#/configuration`, écran de base, avec des cartes menant aux trois autres sections).
 
 #### 5.6.1. Types de prise alimentaire (`F-CFG-01`, `RG-TMP-02` à `07`)
 * Liste ordonnée par `Priorité` (1 en haut) : icône, libellé, fenêtre temporelle (« 16:00 – 18:00 » ; « 23:00 – 05:00 · traverse minuit »), badge `Par défaut`.
