@@ -2,21 +2,25 @@
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
-// Étapes suivantes : suggestions (RG-SUG-01 à 03), bases courantes, recettes et plats préparés.
+// Saisie rapide : copie d'une prise récente à vide (RG-SUG-01), carrousel de suggestions
+// (RG-SUG-02), bases courantes (RG-REF-06), puces de portions (RG-SUG-03), duplication d'une prise
+// (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03). Étape suivante : recettes et plats préparés.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
-import { nomElement } from '../journal/journal.screen.js';
+import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { listerTypesPriseAlimentaire } from '../../../../shared/services/configuration.service.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
-import { listerPrisesDuJour, lirePrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
+import {
+  listerPrisesDuJour, lirePrise, enregistrerPrise, listerDernieresPrisesDuType, listerHistoriqueType, listerHistoriquePortions,
+} from '../../../../shared/services/prise-alimentaire.service.js';
 import { connexionGoogle, renouvelerSession } from '../../../../shared/services/auth.service.js';
 import { choisirMandant } from '../../../../shared/services/mandant.service.js';
 import {
   agregerElements, agregerAgregats, contributionElement, formaterValeur, formaterNombre, lireNombre, libellePortion,
 } from '../../../../shared/utils/calcul-nutritionnel.js';
-import { typePreselectionne, dateLocale, heureLocale, instantLocal } from '../../../../shared/utils/fenetre-temporelle.js';
+import { typePreselectionne, dateLocale, heureLocale, instantLocal, libelleDate } from '../../../../shared/utils/fenetre-temporelle.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 
 const CLE_SAISIE_EN_COURS = 'suivi-repas.saisie-en-cours';
@@ -59,7 +63,9 @@ export function existeSaisieConservee() {
 // ------------------------------------------------------------------ écran
 
 export function afficher(conteneur, contexte, params = []) {
-  const idPrise = params[0] ?? null;
+  const modeDuplication = params[0] === 'dupliquer';
+  const idPrise = modeDuplication ? null : (params[0] ?? null);
+  const idSource = modeDuplication ? (params[1] ?? null) : null;
   let actif = true;
   let types = [];
   let aliments = [];
@@ -82,7 +88,15 @@ export function afficher(conteneur, contexte, params = []) {
     contexte: el('div'),
     lignes: el('div'),
     pied: el('footer', { class: 'pied-saisie' }),
+    suggestions: el('div', { class: 'pile' }),
+    bases: el('div'),
   };
+
+  // Historiques mis en cache le temps de la saisie (RG-SUG-01 à 03) ; une panne réseau ne bloque
+  // jamais la saisie : les accélérateurs sont simplement absents.
+  const cacheType = new Map(); // type → Promise<{ recentes, historique } | null>
+  const cachePortions = new Map(); // aliment_id → Promise<portions suggérées>
+  let jetonSuggestions = 0;
 
   // ---------------------------------------------------------------- chargement
   async function charger() {
@@ -92,7 +106,17 @@ export function afficher(conteneur, contexte, params = []) {
         listerTypesPriseAlimentaire(contexte.mandant.id),
         listerAlimentsActifs(contexte.mandant.id),
       ]);
-      if (idPrise) {
+      if (idSource) {
+        // Duplication (F-JRN-03, P-08) : création pré-remplie, date du jour et heure courante,
+        // type présélectionné selon l'heure (RG-TMP-04).
+        const source = await lirePrise(contexte.mandant.id, idSource);
+        const copie = copierElements(source.elements);
+        etat.date = dateLocale(new Date());
+        etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+        etat.lignes = copie.lignes.map((l) => ({ ...l, cle: nouvelleCle() }));
+        etat.modifie = true;
+        if (copie.message) notifier(copie.message);
+      } else if (idPrise) {
         const prise = await lirePrise(contexte.mandant.id, idPrise);
         const instant = new Date(prise.horodatage_prise);
         etat.date = prise.date_locale;
@@ -139,7 +163,7 @@ export function afficher(conteneur, contexte, params = []) {
     const selectionnables = types.filter((t) => !t.est_archive || t.id === etat.typeId);
     const select = el('select', {
       class: 'saisie', 'aria-label': 'Type de prise alimentaire',
-      onchange: () => { etat.typeId = select.value || null; etat.typeChoisi = true; etat.modifie = true; dessinerPied(); },
+      onchange: () => { etat.typeId = select.value || null; etat.typeChoisi = true; etat.modifie = true; dessinerPied(); dessinerSuggestions(); },
     },
     !etat.typeId && el('option', { value: '' }, 'Choisir…'),
     selectionnables.map((t) => el('option', { value: t.id, selected: t.id === etat.typeId ? 'selected' : false },
@@ -154,6 +178,7 @@ export function afficher(conteneur, contexte, params = []) {
         if (!etat.typeChoisi) {
           etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
           dessinerContexte();
+          dessinerSuggestions();
         }
       },
     });
@@ -178,6 +203,7 @@ export function afficher(conteneur, contexte, params = []) {
   }
 
   function dessinerLigne(ligne) {
+    const puces = el('div', { class: 'portions-suggerees' });
     const c = contributionElement(ligne);
     const a = ligne.aliment;
     const energie = el('span', { class: 'energie' }, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal`);
@@ -197,6 +223,16 @@ export function afficher(conteneur, contexte, params = []) {
         },
       });
       commandes.push(el('label', { class: 'ligne' }, portion, el('span', {}, 'g')));
+      // Puces de portions suggérées (RG-SUG-03), affichées pendant la saisie de la portion.
+      portion.addEventListener('focus', async () => {
+        const portions = await portionsSuggerees(a);
+        if (document.activeElement !== portion) return;
+        remplacer(puces, pucesPortions(portions, (p) => {
+          portion.value = formaterNombre(p.portion_grammes);
+          portion.dispatchEvent(new Event('input'));
+        }));
+      });
+      portion.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== portion) remplacer(puces); }, 250));
       if (a.est_cuisinable) {
         const bascule = (valeur, libelle) => el('button', {
           type: 'button', 'aria-pressed': String(ligne.etat_aliment === valeur),
@@ -233,6 +269,7 @@ export function afficher(conteneur, contexte, params = []) {
           a && statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null),
         energie, indicateurIncompletude(c.causes)),
       el('div', { class: 'commandes' }, commandes),
+      puces,
       ligne.note_libre && el('p', { class: 'note' }, ligne.note_libre),
       avertissements);
   }
@@ -241,6 +278,125 @@ export function afficher(conteneur, contexte, params = []) {
     remplacer(zones.lignes, etat.lignes.length === 0
       ? el('p', { class: 'texte-secondaire' }, 'Aucun élément pour l\'instant.')
       : el('div', { class: 'carte' }, etat.lignes.map(dessinerLigne)));
+    dessinerSuggestions(); // la copie à vide ou le carrousel suivent le contenu de la prise
+  }
+
+  // ---------------------------------------------------------------- accélérateurs (RG-SUG-01 à 03, RG-REF-06)
+  function historiqueDuType(typeId) {
+    if (!cacheType.has(typeId)) {
+      const mandantId = contexte.mandant.id;
+      cacheType.set(typeId, Promise.all([
+        listerDernieresPrisesDuType(mandantId, typeId, { exclureId: idPrise, limite: 2 }),
+        listerHistoriqueType(mandantId, typeId, { exclureId: idPrise }),
+      ]).then(([recentes, historique]) => ({ recentes, historique }))
+        .catch(() => { cacheType.delete(typeId); return null; }));
+    }
+    return cacheType.get(typeId);
+  }
+
+  /** Portions suggérées pour un aliment (RG-SUG-03) ; en cas de panne, le grammage par défaut seul. */
+  function portionsSuggerees(aliment) {
+    const modes = ['GRAMMES']; // un aliment se pèse toujours en grammes (RG-REC-03)
+    const grammageDefaut = aliment.est_base_courante ? aliment.grammage_base_defaut : null;
+    if (!cachePortions.has(aliment.id)) {
+      cachePortions.set(aliment.id, listerHistoriquePortions(contexte.mandant.id, 'ALIMENT', aliment.id, { exclureId: idPrise })
+        .then((occurrences) => suggererPortions(occurrences, { modes, grammageDefaut }))
+        .catch(() => { cachePortions.delete(aliment.id); return suggererPortions([], { modes, grammageDefaut }); }));
+    }
+    return cachePortions.get(aliment.id);
+  }
+
+  function pucesPortions(portions, surChoix) {
+    if (portions.length === 0) return null;
+    return el('div', { class: 'puces', role: 'group', 'aria-label': 'Portions suggérées' },
+      portions.map((p) => el('button', {
+        class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
+        // garde le focus sur le champ de portion pendant le tap
+        onmousedown: (e) => e.preventDefault(),
+        onclick: () => surChoix(p),
+      }, libellePortion(p))));
+  }
+
+  function nouvelleLigneAliment(aliment) {
+    return { cle: nouvelleCle(), type_element: 'ALIMENT', aliment_id: aliment.id, aliment, mode_portion: 'GRAMMES', portion_grammes: null, etat_aliment: null, note_libre: null };
+  }
+
+  /** Copie en un tap d'une prise récente (RG-SUG-01). */
+  function copierPrise(prise) {
+    const copie = copierElements(prise.elements);
+    if (copie.lignes.length > 0) {
+      etat.lignes = copie.lignes.map((l) => ({ ...l, cle: nouvelleCle() }));
+      etat.modifie = true;
+      dessinerLignes();
+      dessinerPied();
+    }
+    notifier(copie.message ?? 'Prise copiée.');
+  }
+
+  async function dessinerSuggestions() {
+    const jeton = ++jetonSuggestions;
+    const typeId = etat.typeId;
+    if (!typeId) return remplacer(zones.suggestions);
+    const historique = await historiqueDuType(typeId);
+    if (!actif || jeton !== jetonSuggestions) return;
+    if (!historique) return remplacer(zones.suggestions);
+
+    if (etat.lignes.length === 0 && !idPrise) {
+      // RG-SUG-01 : prise vide, les 2 dernières prises du même type
+      const prises = suggererPrisesACopier(historique.recentes, { typeId });
+      remplacer(zones.suggestions, prises.length === 0 ? null : el('section', { class: 'bloc-copie', 'aria-label': 'Reprendre une prise récente' },
+        el('h2', { class: 'titre-bloc' }, 'Reprendre une prise récente'),
+        el('div', { class: 'pile' }, prises.map((prise) => {
+          const agregat = agregerElements(prise.elements);
+          return el('button', {
+            class: 'carte carte-copie', type: 'button',
+            'aria-label': `Copier la prise du ${libelleDate(prise.date_locale)} à ${heureLocale(new Date(prise.horodatage_prise))}`,
+            onclick: () => copierPrise(prise),
+          },
+          el('span', { class: 'ligne ligne--espacee' },
+            el('strong', {}, `${libelleDate(prise.date_locale)} · ${heureLocale(new Date(prise.horodatage_prise))}`),
+            el('span', {}, `${formaterValeur('energie_kcal', agregat.valeurs.energie_kcal)} kcal`, indicateurIncompletude(agregat.causes))),
+          el('span', { class: 'texte-secondaire resume' }, resumeElements(prise.elements)));
+        }))));
+      return;
+    }
+
+    // RG-SUG-02 : prise non vide, carrousel sans les éléments déjà présents
+    const dejaPresents = new Set(etat.lignes.map(cleElement).filter(Boolean));
+    const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents })
+      .map((s) => ({ s, aliment: aliments.find((a) => a.id === s.aliment_id) }))
+      .filter(({ s, aliment }) => s.type_element !== 'ALIMENT' || aliment); // aliment encore actif
+    remplacer(zones.suggestions, propositions.length === 0 ? null : el('section', { class: 'carrousel', 'aria-label': 'Suggestions' },
+      el('div', { class: 'puces defilant' }, propositions.map(({ aliment }) => el('button', {
+        class: 'puce', type: 'button', 'aria-label': `Ajouter ${aliment.nom}`,
+        onclick: () => ouvrirFeuilleElement(nouvelleLigneAliment(aliment), true),
+      }, `${aliment.icone ?? '🥄'} ${aliment.nom}`)))));
+  }
+
+  /** Rangée « Bases » (RG-REF-06, docs/03 §5.4.3). */
+  function dessinerBases() {
+    const bases = aliments.filter((a) => a.est_base_courante);
+    remplacer(zones.bases, bases.length === 0 ? null : el('section', { class: 'bases', 'aria-label': 'Bases courantes' },
+      el('span', { class: 'texte-secondaire' }, 'Bases'),
+      el('div', { class: 'puces defilant' }, bases.map((a) => el('button', {
+        class: 'puce', type: 'button',
+        'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
+        onclick: () => ajouterBase(a),
+      }, a.grammage_base_defaut ? `${a.nom} ${formaterNombre(a.grammage_base_defaut)} g` : a.nom)))));
+  }
+
+  /** Ajout direct d'une base à état unique avec sa première portion suggérée (docs/03 §5.4.3). */
+  async function ajouterBase(aliment) {
+    const ligne = nouvelleLigneAliment(aliment);
+    // Aliment cuisinable : l'état à la pesée est obligatoire, la feuille s'ouvre.
+    if (aliment.est_cuisinable) return ouvrirFeuilleElement(ligne, true);
+    const premiere = (await portionsSuggerees(aliment))[0];
+    if (!premiere) return ouvrirFeuilleElement(ligne, true);
+    ligne.portion_grammes = premiere.portion_grammes;
+    etat.lignes.push(ligne);
+    etat.modifie = true;
+    dessinerLignes();
+    dessinerPied();
   }
 
   // ---------------------------------------------------------------- pied : totaux et enregistrement
@@ -300,7 +456,7 @@ export function afficher(conteneur, contexte, params = []) {
       remplacer(resultats,
         trouves.map((a) => el('button', {
           class: 'resultat-recherche', type: 'button', role: 'option',
-          onclick: () => { fermer(); ouvrirFeuilleElement({ cle: nouvelleCle(), type_element: 'ALIMENT', aliment_id: a.id, aliment: a, mode_portion: 'GRAMMES', portion_grammes: null, etat_aliment: null, note_libre: null }, true); },
+          onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigneAliment(a), true); },
         },
         el('span', { 'aria-hidden': 'true' }, a.icone ?? '🥄'),
         el('span', { class: 'grandit' }, a.nom),
@@ -314,7 +470,7 @@ export function afficher(conteneur, contexte, params = []) {
               surCree: (aliment) => {
                 aliments.push(aliment);
                 aliments.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
-                ouvrirFeuilleElement({ cle: nouvelleCle(), type_element: 'ALIMENT', aliment_id: aliment.id, aliment, mode_portion: 'GRAMMES', portion_grammes: null, etat_aliment: null, note_libre: null }, true);
+                ouvrirFeuilleElement(nouvelleLigneAliment(aliment), true);
               },
             });
           },
@@ -370,7 +526,14 @@ export function afficher(conteneur, contexte, params = []) {
         class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(ligne.portion_grammes),
         oninput: () => { const v = lireNombre(portion.value); ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null; majApercu(); },
       });
-      elements.push(el('label', { class: 'champ' }, el('span', {}, 'Portion (g)'), portion));
+      const zonePuces = el('div');
+      elements.push(el('label', { class: 'champ' }, el('span', {}, 'Portion (g)'), portion), zonePuces);
+      portionsSuggerees(a).then((portions) => {
+        remplacer(zonePuces, pucesPortions(portions, (p) => {
+          portion.value = formaterNombre(p.portion_grammes);
+          portion.dispatchEvent(new Event('input'));
+        }));
+      });
     }
     const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'ex. poêlé, fait maison', maxlength: '200' });
     elements.push(el('label', { class: 'champ' }, el('span', {}, 'Note libre'), note), apercu, zoneErreur);
@@ -407,6 +570,7 @@ export function afficher(conteneur, contexte, params = []) {
   function appliquerAlimentModifie(aliment) {
     aliments = aliments.map((x) => (x.id === aliment.id ? aliment : x));
     etat.lignes.forEach((l) => { if (l.aliment_id === aliment.id) l.aliment = aliment; });
+    dessinerBases();
     dessinerLignes();
     dessinerPied();
   }
@@ -475,12 +639,15 @@ export function afficher(conteneur, contexte, params = []) {
 
   function dessiner() {
     dessinerContexte();
+    dessinerBases();
     dessinerLignes();
     dessinerPied();
     remplacer(conteneur,
       el('div', { class: 'saisie-ecran' },
         zones.erreur,
         zones.contexte,
+        zones.suggestions,
+        zones.bases,
         el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment'),
         zones.lignes),
       zones.pied);

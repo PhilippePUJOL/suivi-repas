@@ -1,1 +1,23 @@
 /* Styles propres à l'écran saisie : ajouter ici, sans toucher à app.css. */
+
+/* Accélérateurs de saisie (RG-SUG-01 à 03, RG-REF-06) */
+.saisie-ecran .titre-bloc { font-size: var(--taille-s); font-weight: 600; color: var(--couleur-texte-secondaire); margin: 0 0 var(--espace-2); }
+.saisie-ecran .carte-copie {
+  display: flex; flex-direction: column; gap: var(--espace-1); width: 100%; min-height: 44px;
+  text-align: left; border: 0; cursor: pointer; font: inherit; color: inherit;
+}
+.saisie-ecran .carte-copie:active { background: var(--couleur-principale-douce); }
+.saisie-ecran .carte-copie .resume { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
+
+/* Rangées de puces défilantes (suggestions, bases) : une seule ligne, défilement horizontal. */
+.saisie-ecran .puces.defilant { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--espace-1); scrollbar-width: thin; }
+.saisie-ecran .puces.defilant .puce { flex: 0 0 auto; white-space: nowrap; }
+.saisie-ecran .bases { display: flex; flex-direction: column; gap: var(--espace-1); }
+
+/* Cibles tactiles ≥ 44 px pour les puces de saisie et de portions. */
+.saisie-ecran .puce,
+.feuille .puces .puce { min-height: 44px; }
+
+/* Portions suggérées sous la ligne */
+.saisie-ecran .portions-suggerees:empty { display: none; }
+.saisie-ecran .portions-suggerees { padding-top: var(--espace-1); }

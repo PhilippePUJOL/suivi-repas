@@ -34,6 +34,69 @@ export async function listerPrisesDuJour(mandantId, dateLocale) {
   return prises.map(trierElements);
 }
 
+// Historique léger pour les suggestions (RG-SUG-02, RG-SUG-03) : seulement ce qu'il faut pour
+// nommer les éléments, repérer ceux qui sont archivés et comparer les portions.
+const SELECTION_HISTORIQUE = `
+  id, type_prise_alimentaire_id, horodatage_prise,
+  elements:elements_prise_alimentaire (
+    type_element, aliment_id, recette_id, plat_prepare_id, etat_aliment, mode_portion,
+    portion_grammes, portion_pourcentage, portion_numerateur, portion_denominateur,
+    est_element_supprime, position,
+    aliment:aliments ( id, nom, icone, est_cuisinable, est_archive ),
+    recette:recettes ( id, nom, est_archive ),
+    plat_prepare:plats_prepares ( id, nom, est_archive )
+  )`;
+
+const COLONNE_ELEMENT = { ALIMENT: 'aliment_id', RECETTE: 'recette_id', PLAT_PREPARE: 'plat_prepare_id' };
+const LIMITE_HISTORIQUE = 500;
+
+/**
+ * Les dernières prises d'un type, complètes (valeurs calculables), de la plus récente à la plus
+ * ancienne ; la prise en cours de modification est exclue (RG-SUG-01).
+ */
+export async function listerDernieresPrisesDuType(mandantId, typeId, { exclureId = null, limite = 2 } = {}) {
+  let requete = supabase().from('prises_alimentaires').select(SELECTION_PRISE)
+    .eq('mandant_id', mandantId).eq('type_prise_alimentaire_id', typeId);
+  if (exclureId) requete = requete.neq('id', exclureId);
+  const prises = await appeler(
+    () => requete.order('horodatage_prise', { ascending: false }).limit(limite),
+    'Impossible de charger les prises récentes.');
+  return prises.map(trierElements);
+}
+
+/**
+ * Historique léger d'un type de prise (RG-SUG-02) : au plus les 500 prises les plus récentes du
+ * Mandant pour ce type, de la plus récente à la plus ancienne.
+ */
+export async function listerHistoriqueType(mandantId, typeId, { exclureId = null } = {}) {
+  let requete = supabase().from('prises_alimentaires').select(SELECTION_HISTORIQUE)
+    .eq('mandant_id', mandantId).eq('type_prise_alimentaire_id', typeId);
+  if (exclureId) requete = requete.neq('id', exclureId);
+  const prises = await appeler(
+    () => requete.order('horodatage_prise', { ascending: false }).limit(LIMITE_HISTORIQUE),
+    "Impossible de charger l'historique.");
+  return prises.map(trierElements);
+}
+
+/**
+ * Portions déjà utilisées pour un élément (RG-SUG-03) : une entrée par ligne passée,
+ * { horodatage_prise, mode_portion, portion_* }, de la plus récente à la plus ancienne.
+ */
+export async function listerHistoriquePortions(mandantId, typeElement, elementId, { exclureId = null } = {}) {
+  const colonne = COLONNE_ELEMENT[typeElement];
+  let requete = supabase().from('prises_alimentaires')
+    .select(`id, horodatage_prise, elements:elements_prise_alimentaire!inner (
+      mode_portion, portion_grammes, portion_pourcentage, portion_numerateur, portion_denominateur, est_element_supprime )`)
+    .eq('mandant_id', mandantId).eq(`elements.${colonne}`, elementId);
+  if (exclureId) requete = requete.neq('id', exclureId);
+  const prises = await appeler(
+    () => requete.order('horodatage_prise', { ascending: false }).limit(200),
+    'Impossible de charger les portions habituelles.');
+  return prises.flatMap((p) => (p.elements ?? [])
+    .filter((e) => !e.est_element_supprime)
+    .map((e) => ({ ...e, horodatage_prise: p.horodatage_prise })));
+}
+
 /** Une prise alimentaire par son identifiant. */
 export async function lirePrise(mandantId, id) {
   const prise = await appeler(

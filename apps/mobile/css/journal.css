@@ -1,1 +1,16 @@
 /* Styles propres à l'écran journal : ajouter ici, sans toucher à app.css. */
+
+/* Lignes de détail cliquables (F-JRN-02) */
+.carte-prise .ligne-detail.cliquable {
+  width: 100%; min-height: 44px; align-items: center; background: none; border: 0;
+  border-top: 1px solid var(--couleur-bordure); font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+
+/* Menu ⋯ de la carte de prise */
+.carte-prise .entete-prise { min-height: 44px; }
+.carte-prise .menu-prise { margin-left: auto; }
+.menu-actions { display: flex; flex-direction: column; gap: var(--espace-2); }
+
+/* Notification avec action « Annuler » (docs/03 §5.3) */
+.notification.notification--action { display: flex; align-items: center; gap: var(--espace-3); }
+.notification.notification--action .bouton { min-height: 44px; color: #fff; border-color: #fff; background: transparent; }

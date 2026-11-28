@@ -90,7 +90,7 @@ flowchart TD
 
 ### 3.6. Adresses des écrans
 
-**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation. Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
+**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/saisie-prise-alimentaire/dupliquer/<id>` (duplication, création pré-remplie), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation. Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
 
 ---
 
