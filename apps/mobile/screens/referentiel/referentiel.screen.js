@@ -1,7 +1,7 @@
-// E-05 — Référentiel (docs/03 §5.5). Version actuelle : liste des aliments avec recherche et
-// filtres, fiche aliment (création, édition, archivage, restauration, suppression) et
-// import / export de la table d'aliments (F-CAT-01, F-CAT-04). Recettes et plats préparés :
-// étapes suivantes du plan.
+// E-05 — Référentiel (docs/03 §5.5). Trois onglets : Aliments (liste avec recherche et filtres,
+// fiche aliment, import / export, F-CAT-01 et F-CAT-04), Recettes (F-CAT-02) et Plats préparés
+// (F-CAT-03). Adresses : #/referentiel, #/referentiel/recettes, #/referentiel/plats,
+// #/referentiel/import.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
@@ -10,10 +10,29 @@ import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { formaterValeur, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { afficherImport, exporterAliments } from './import-export.js';
 import { ouvrirFicheAliment } from './fiche-aliment.js';
+import { afficherRecettes, afficherPlatsPrepares } from './onglets-recettes-plats.js';
+
+const ONGLETS = [
+  { cle: 'aliments', libelle: 'Aliments', chemin: 'referentiel', afficher: (c, ctx) => afficherAliments(c, ctx) },
+  { cle: 'recettes', libelle: 'Recettes', chemin: 'referentiel/recettes', afficher: afficherRecettes },
+  { cle: 'plats', libelle: 'Plats préparés', chemin: 'referentiel/plats', afficher: afficherPlatsPrepares },
+];
 
 export function afficher(conteneur, contexte, params = []) {
   if (params[0] === 'import') return afficherImport(conteneur, contexte);
+  const onglet = ONGLETS.find((o) => o.cle === params[0]) ?? ONGLETS[0];
+  const zone = el('div', { class: 'pile' });
+  remplacer(conteneur,
+    el('div', { class: 'segmente referentiel-onglets', role: 'tablist', 'aria-label': 'Référentiel' },
+      ONGLETS.map((o) => el('button', {
+        type: 'button', role: 'tab', 'aria-selected': String(o === onglet), 'aria-pressed': String(o === onglet),
+        onclick: () => { if (o !== onglet) naviguer(o.chemin); },
+      }, o.libelle))),
+    zone);
+  return onglet.afficher(zone, contexte);
+}
 
+function afficherAliments(conteneur, contexte) {
   let actif = true;
   let aliments = [];
   const filtres = { texte: '', nonEvalues: false, archives: false };

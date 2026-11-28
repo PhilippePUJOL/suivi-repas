@@ -232,6 +232,8 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `archive_le timestamptz`
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
 
+- **RPC `enregistrer_recette(p_recette jsonb, p_compositions jsonb)`** (`security invoker`, migration `20261129040000`) : enregistre en une seule transaction la recette (`{ id` absent en création`, mandant_id, nom, poids_total_net_g }`) et sa composition (`[{ aliment_id, etat_aliment, poids_g, est_element_supprime }]`) ; en modification, la composition existante est entièrement remplacée (les lignes « Élément supprimé » conservées par l'écran sont renvoyées avec `est_element_supprime = true`). Refus : mandant non habilité, nom vide, composition vide, aliment d'un autre utilisateur ou mandant, état `Cru` / `Cuit` manquant pour un aliment cuisinable (`RG-ETAT-02`) ; l'état est effacé pour un aliment à état unique. Renvoie l'id de la recette. Le plat préparé s'enregistre par `INSERT` / `UPDATE` direct (une seule table).
+
 ### 3.5. Prises alimentaires et Éléments de prise alimentaire
 
 - **`prises_alimentaires`** (`Prise alimentaire`) :
@@ -319,7 +321,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - Contrainte d'unicité : `unique (user_id, mandant_id, date_effet)`.
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
   - Index recommandé : `(mandant_id, user_id, date_effet desc)`.
-- **Calcul** : la fonction pure `shared/utils/cible-nutritionnelle.js` calcule, pour une journée donnée, la cible effective de chaque grandeur (poids applicable selon `date_effet`, référence énergétique = valeur cible d'énergie, facteurs `9` kcal/g pour lipides et acides gras saturés et `4` kcal/g pour glucides, sucres et protéines), puis le positionnement et l'écart (`RG-CIB-03`), à partir des agrégats non arrondis. Ces résultats ne sont jamais stockés.
+- **Calcul** : la fonction pure `shared/utils/cible-nutritionnelle.js` calcule, pour une journée donnée, la cible effective de chaque grandeur (poids applicable selon `date_effet`, référence énergétique = valeur cible d'énergie, facteurs `9` kcal/g pour lipides et acides gras saturés et `4` kcal/g pour glucides, sucres et protéines), puis le positionnement et l'écart (`RG-CIB-03`), à partir des agrégats non arrondis. Ces résultats ne sont jamais stockés. Les agrégats par jour et par période (semaine du lundi au dimanche, 7 derniers jours, moyenne journalière sur les seuls jours avec prises, répartition de l'énergie par type de prise) sont calculés par la fonction pure `shared/utils/agregat-periode.js` ; `shared/services/cible.service.js` et `shared/services/agregat.service.js` n'assurent que la lecture (cibles, poids de référence, prises d'une période).
 - **Cibles de départ (`RG-CIB-07`)** : leurs valeurs sont définies une seule fois, dans une fonction SQL `public.cibles_de_depart()` (ou une table de référence en lecture seule) utilisée à la fois par le déclencheur de première connexion et par la fonction RPC `public.retablir_cibles_de_depart(p_mandant_id uuid)` (`SECURITY INVOKER`, soumise à la RLS), qui remplace les cibles des sept grandeurs concernées sans toucher à la cible d'énergie ni à `poids_reference`.
 - **V2** : la `Référence énergétique` deviendra la `Dépense énergétique` du jour ; la fonction recevra alors cette valeur par journée, sans changement de la table `cibles_nutritionnelles`.
 

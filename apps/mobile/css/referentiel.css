@@ -1,1 +1,5 @@
 /* Styles propres à l'écran referentiel : ajouter ici, sans toucher à app.css. */
+.referentiel-onglets { display: flex; width: 100%; }
+.referentiel-onglets button { flex: 1; min-height: var(--cible-tactile, 44px); }
+.ligne-recette .segmente button { min-height: var(--cible-tactile, 44px); }
+.ligne-recette input { min-height: var(--cible-tactile, 44px); }

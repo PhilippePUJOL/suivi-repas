@@ -236,6 +236,7 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 * **Sans cible d'énergie** : barres verticales de l'énergie (`kcal`) par jour.
 * Dans les deux cas, les jours incomplets portent l'indicateur au-dessus de la barre ; un tap sur une barre ouvre E-03 à cette date.
 * Sous le graphique : `Moyenne journalière` de chaque grandeur avec sa barre de grandeur, puis `Agrégat nutritionnel` de la période.
+* Au tap sur une barre, le total du jour s'affiche sous le graphique, avec un bouton « Ouvrir le journal » à cette date. Dans les vues Semaine et 7 jours, le tap sur l'indicateur d'incomplétude d'un agrégat de période mène au journal du premier jour incomplet.
 
 ### 5.3. E-03 — Journal (`journal`)
 
@@ -348,6 +349,8 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * **Poids total net** (facultatif), avec l'aide : « Renseignez-le pour pouvoir saisir une portion en grammes. »
 * Valeurs calculées : bloc complet pour la recette entière et, si le poids total net est renseigné, aux 100 g ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause le cas échéant (`RG-CAL-05`).
 * Actions : **Enregistrer**, **Archiver** / **Supprimer**.
+
+* **Réalisation (chantier C1)** : la recherche d'aliments de la fiche est une feuille dédiée (aliments actifs, « Créer l'aliment « texte » » via la fiche aliment) ; pas d'état présélectionné pour un aliment qui se cuisine (`RG-ETAT-02`) ; enregistrement atomique par la RPC `enregistrer_recette` (`04` §3.4). Les adresses des onglets sont `#/referentiel`, `#/referentiel/recettes` et `#/referentiel/plats`.
 
 #### 5.5.4. Fiche plat préparé (`F-CAT-03`, `RG-REC-02`)
 * Nom.
