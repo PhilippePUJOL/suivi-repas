@@ -1,1 +1,63 @@
-/* Styles propres à l'écran accueil : ajouter ici, sans toucher à app.css. */
+/* Styles propres à l'écran accueil et à la barre de grandeur (docs/03 §4.8, §5.2). */
+
+.date--seule { text-align: center; font-weight: 600; margin: 0; }
+.nombre { font-variant-numeric: tabular-nums; text-align: right; }
+.encart-cibles { display: flex; align-items: center; gap: var(--espace-2); flex-wrap: wrap; padding: var(--espace-2) var(--espace-3); border: 1px dashed var(--couleur-bordure); border-radius: var(--rayon-m); }
+.repartition { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-2); }
+
+/* ---------- Barre de grandeur */
+.barres { gap: var(--espace-4); }
+.barre { display: flex; flex-direction: column; gap: var(--espace-1); }
+.barre__entete { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--espace-2); }
+.barre__titre { font-weight: 600; }
+.barre__valeur { font-weight: 700; font-variant-numeric: tabular-nums; }
+.barre__dont-texte { color: var(--couleur-texte-secondaire); font-size: var(--taille-s); }
+.barre__cible { margin: 0; font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
+.barre__cible--hors { color: var(--couleur-ambre); font-weight: 600; }
+.barre__cible--dont { padding-left: var(--espace-3); }
+
+.barre__piste { position: relative; height: 14px; border-radius: 7px; background: var(--couleur-fond); overflow: hidden; }
+.barre__remplissage, .barre__dont { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 0 0 7px; transition: width var(--duree); }
+.barre__remplissage { background: var(--couleur-principale); opacity: 0.85; }
+.barre__remplissage--hors { background: var(--couleur-ambre); }
+.barre__dont { background: #1f4468; }                       /* teinte plus foncée de la même couleur */
+.barre__dont--hors { background: #7a4700; }                  /* ambre foncé */
+.barre__plage {
+  position: absolute; top: 0; bottom: 0;
+  background: repeating-linear-gradient(45deg, rgba(28, 36, 48, 0.28) 0 2px, transparent 2px 6px);
+  border-left: 1px solid rgba(28, 36, 48, 0.5); border-right: 1px solid rgba(28, 36, 48, 0.5);
+}
+.barre__trait { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--couleur-texte); z-index: 1; }
+.barre__reperes { position: relative; height: 10px; }
+.barre__repere-triangle {
+  position: absolute; top: 0; margin-left: -5px; width: 0; height: 0;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 8px solid var(--couleur-texte);
+}
+.barre__repere-bande { position: absolute; top: 2px; height: 4px; background: var(--couleur-texte); opacity: 0.6; border-radius: 2px; }
+
+/* ---------- Vue Semaine : liste des 7 jours */
+.jours-semaine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.jours-semaine li + li { border-top: 1px solid var(--couleur-bordure); }
+.jour-semaine {
+  display: flex; align-items: center; gap: var(--espace-2); width: 100%; min-height: var(--cible-tactile);
+  padding: 0 var(--espace-1); border: 0; background: transparent; text-align: left; cursor: pointer;
+}
+
+/* ---------- Vue 7 jours : graphique */
+.graphe__grille { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--espace-1); }
+.graphe__colonne {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: var(--cible-tactile);
+  padding: 0; border: 0; border-radius: var(--rayon-s); background: transparent; cursor: pointer;
+}
+.graphe__colonne[aria-pressed="true"] { background: var(--couleur-principale-douce); }
+.graphe__incompletude { min-height: 20px; line-height: 20px; }
+.graphe__zone { position: relative; width: 100%; height: 140px; }
+.graphe--ecarts .graphe__zone::before {          /* ligne zéro : au-dessus, apport supérieur à la cible */
+  content: ''; position: absolute; left: 0; right: 0; top: var(--zero); border-top: 2px solid var(--couleur-texte-secondaire);
+}
+.graphe__barre { position: absolute; left: 22%; right: 22%; background: var(--couleur-principale); border-radius: 3px; }
+.graphe__barre--negative { background: var(--couleur-ambre); }
+.graphe__jour { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); text-transform: capitalize; }
+.graphe__date { font-size: var(--taille-s); font-weight: 600; }
+.graphe__detail { margin: 0; font-weight: 600; }
+.graphe .bouton { white-space: nowrap; flex: none; }
