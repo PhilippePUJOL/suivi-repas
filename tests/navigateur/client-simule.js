@@ -35,6 +35,7 @@ const base = {
     est_base_courante: false, grammage_base_defaut: null, est_archive: false, ...a,
   })),
   prises_alimentaires: [],
+  compositions_recette: [],
   elements_prise_alimentaire: [],
 };
 
@@ -67,6 +68,7 @@ class Requete {
   }
   select() { if (this.operation === 'select') this.operation = 'select'; this.retour = true; return this; }
   eq(col, val) { this.filtres.push((r) => r[col] === val); return this; }
+  not(col, op, val) { this.filtres.push((r) => !(op === 'is' && val === null ? r[col] == null : r[col] === val)); return this; }
   order(col) { this.tri.push(col); return this; }
   limit(nb) { this.limite = nb; return this; }
   single() { this.unique = true; return this; }
@@ -126,6 +128,11 @@ export const clientSimule = {
     await new Promise((r) => setTimeout(r, 300));
     panne();
     if (nom === 'enregistrer_prise_alimentaire') return { data: enregistrerPrise(args), error: null };
+    if (nom === 'importer_aliments') {
+      for (const c of args.p_creations) base.aliments.push(avecStatut({ id: id('a'), mandant_id: args.p_mandant_id, est_archive: false, est_non_evalue_manuel: false, ...c, nom: c.nom.trim() }));
+      for (const m of args.p_mises_a_jour) avecStatut(Object.assign(base.aliments.find((a) => a.id === m.id), m.valeurs));
+      return { data: { crees: args.p_creations.length, mis_a_jour: args.p_mises_a_jour.length }, error: null };
+    }
     return { data: null, error: { message: `RPC inconnue : ${nom}` } };
   },
   auth: {

@@ -31,6 +31,36 @@ export async function creerAliment(mandantId, champs) {
     'L\'aliment n\'a pas pu être créé.');
 }
 
+/** Tous les aliments du mandant, archivés compris (import : rapprochement des doublons ; export). */
+export async function listerTousAliments(mandantId) {
+  return appeler(
+    () => supabase().from('aliments').select(COLONNES_ALIMENT).eq('mandant_id', mandantId).order('nom'),
+    'Impossible de charger les aliments.');
+}
+
+/** Identifiants des aliments utilisés dans une prise alimentaire ou une recette (RG-ETAT-05). */
+export async function listerIdsAlimentsUtilises(mandantId) {
+  const [elements, compositions] = await Promise.all([
+    appeler(() => supabase().from('elements_prise_alimentaire').select('aliment_id')
+      .eq('mandant_id', mandantId).not('aliment_id', 'is', null), 'Impossible de vérifier l\'usage des aliments.'),
+    appeler(() => supabase().from('compositions_recette').select('aliment_id')
+      .eq('mandant_id', mandantId).not('aliment_id', 'is', null), 'Impossible de vérifier l\'usage des aliments.'),
+  ]);
+  return new Set([...elements, ...compositions].map((l) => l.aliment_id));
+}
+
+/**
+ * Applique un import préparé par planifierImport (shared/utils/format-aliments.js), en une seule
+ * transaction (RG-REF-07). Renvoie { crees, mis_a_jour }.
+ */
+export async function importerAliments(mandantId, operations) {
+  const creations = operations.filter((o) => o.type === 'CREER').map((o) => o.valeurs);
+  const misesAJour = operations.filter((o) => o.type === 'METTRE_A_JOUR').map((o) => ({ id: o.id, valeurs: o.valeurs }));
+  return appeler(
+    () => supabase().rpc('importer_aliments', { p_mandant_id: mandantId, p_creations: creations, p_mises_a_jour: misesAJour }),
+    'L\'import n\'a pas pu être enregistré. Aucun aliment n\'a été modifié. Vérifiez votre connexion puis réessayez.');
+}
+
 /** Met à jour des champs d'un aliment (ex. rendement de cuisson renseigné à la volée). */
 export async function modifierAliment(mandantId, id, champs) {
   return appeler(

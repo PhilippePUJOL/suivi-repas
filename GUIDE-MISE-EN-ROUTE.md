@@ -72,6 +72,10 @@ Le fichier d'automatisation est prêt dans `scripts/ci/tests.yml`, mais l'accès
 
 ## 6. Charger le référentiel d'aliments du Préparateur
 
+**Le plus simple (depuis le 28/11/2026)** : dans l'application, *Référentiel* → **Importer des aliments**, choisissez le fichier du Préparateur, vérifiez l'aperçu (erreurs, doublons), puis **Importer**. L'import se fait dans le mandant actif.
+
+Méthode de secours, par le SQL Editor de Supabase :
+
 Une fois le fichier d'aliments produit (format §3.8 du doc 04) et après votre première connexion :
 
 ```powershell

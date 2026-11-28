@@ -387,6 +387,7 @@ Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;
 - **Mise à jour** : seuls les champs renseignés dans le fichier remplacent les valeurs de l'aliment existant ; un champ vide ou absent laisse la valeur existante inchangée (un import ne peut donc pas effacer une valeur). Le changement de `cuisinable` sur un aliment déjà utilisé est rejeté (`RG-ETAT-05`).
 - **Création** : les champs absents sont non renseignés.
 - **Compte-rendu** : nombre d'aliments créés, mis à jour, ignorés, rejetés et `Non évalué`.
+- **Exécution** : la lecture, les contrôles et la prévisualisation sont faits dans le navigateur (`shared/utils/format-aliments.js`) ; l'écriture passe par la fonction RPC `public.importer_aliments(p_mandant_id uuid, p_creations jsonb, p_mises_a_jour jsonb)` (`SECURITY INVOKER`, soumise à la RLS), en une seule transaction : si une seule ligne est refusée par la base, aucun aliment n'est créé ni modifié.
 
 ---
 
