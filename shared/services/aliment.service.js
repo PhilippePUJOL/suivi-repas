@@ -22,7 +22,7 @@ export async function listerAlimentsActifs(mandantId) {
  */
 export async function creerAliment(mandantId, champs) {
   const ligne = { mandant_id: mandantId, nom: String(champs.nom).trim(), est_cuisinable: Boolean(champs.est_cuisinable) };
-  for (const c of ['icone', 'rendement_cuisson', ...GRANDEURS_ALIMENT, 'est_non_evalue_manuel']) {
+  for (const c of ['icone', 'rendement_cuisson', ...GRANDEURS_ALIMENT, 'est_non_evalue_manuel', 'source', 'reference_externe']) {
     if (champs[c] !== undefined && champs[c] !== null && champs[c] !== '') ligne[c] = champs[c];
   }
   if (!ligne.est_cuisinable) delete ligne.rendement_cuisson;
@@ -59,6 +59,32 @@ export async function importerAliments(mandantId, operations) {
   return appeler(
     () => supabase().rpc('importer_aliments', { p_mandant_id: mandantId, p_creations: creations, p_mises_a_jour: misesAJour }),
     'L\'import n\'a pas pu être enregistré. Aucun aliment n\'a été modifié. Vérifiez votre connexion puis réessayez.');
+}
+
+/** Nombre de prises alimentaires et de recettes qui utilisent l'aliment (RG-SUP-01, RG-ETAT-05). */
+export async function compterUtilisations(mandantId, alimentId) {
+  const [elements, compositions] = await Promise.all([
+    appeler(() => supabase().from('elements_prise_alimentaire').select('prise_alimentaire_id')
+      .eq('mandant_id', mandantId).eq('aliment_id', alimentId), 'Impossible de vérifier l\'usage de l\'aliment.'),
+    appeler(() => supabase().from('compositions_recette').select('recette_id')
+      .eq('mandant_id', mandantId).eq('aliment_id', alimentId), 'Impossible de vérifier l\'usage de l\'aliment.'),
+  ]);
+  return {
+    prises: new Set(elements.map((e) => e.prise_alimentaire_id)).size,
+    recettes: new Set(compositions.map((c) => c.recette_id)).size,
+  };
+}
+
+/** Archivage logique (RG-SUP-02) ; restauration avec est_archive = false (RG-SUP-04). */
+export async function archiverAliment(mandantId, id, archive = true) {
+  return modifierAliment(mandantId, id, { est_archive: archive, archive_le: archive ? new Date().toISOString() : null });
+}
+
+/** Suppression physique (RG-SUP-02, RG-SUP-03) : les lignes qui le référencent deviennent « Élément supprimé ». */
+export async function supprimerAliment(mandantId, id) {
+  await appeler(
+    () => supabase().from('aliments').delete().eq('id', id).eq('mandant_id', mandantId),
+    'L\'aliment n\'a pas pu être supprimé.');
 }
 
 /** Met à jour des champs d'un aliment (ex. rendement de cuisson renseigné à la volée). */

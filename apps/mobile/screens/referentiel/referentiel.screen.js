@@ -1,18 +1,23 @@
-// E-05 — Référentiel (docs/03 §5.5). Version actuelle : liste des aliments en lecture,
-// import / export de la table d'aliments (F-CAT-04). Fiches, recettes et plats préparés :
+// E-05 — Référentiel (docs/03 §5.5). Version actuelle : liste des aliments avec recherche et
+// filtres, fiche aliment (création, édition, archivage, restauration, suppression) et
+// import / export de la table d'aliments (F-CAT-01, F-CAT-04). Recettes et plats préparés :
 // étapes suivantes du plan.
-import { el, remplacer } from '../../dom.js';
+import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
-import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
+import { listerTousAliments } from '../../../../shared/services/aliment.service.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { formaterValeur, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { afficherImport, exporterAliments } from './import-export.js';
+import { ouvrirFicheAliment } from './fiche-aliment.js';
 
 export function afficher(conteneur, contexte, params = []) {
   if (params[0] === 'import') return afficherImport(conteneur, contexte);
 
   let actif = true;
+  let aliments = [];
+  const filtres = { texte: '', nonEvalues: false, archives: false };
+
   const exporter = (format) => async (e) => {
     const bouton = e.currentTarget;
     bouton.disabled = true;
@@ -24,36 +29,92 @@ export function afficher(conteneur, contexte, params = []) {
       bouton.disabled = false;
     }
   };
-  const actions = el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-    el('button', { class: 'bouton', type: 'button', onclick: () => naviguer('referentiel/import') }, 'Importer des aliments'),
-    el('button', { class: 'bouton', type: 'button', onclick: exporter('json') }, 'Exporter (JSON)'),
-    el('button', { class: 'bouton', type: 'button', onclick: exporter('csv') }, 'Exporter (CSV)'));
-  const zone = el('div', { class: 'pile' });
 
-  const charger = async () => {
-    remplacer(zone, chargement());
+  const recherche = el('input', {
+    class: 'saisie', type: 'search', placeholder: 'Rechercher un aliment', autocomplete: 'off', 'aria-label': 'Rechercher un aliment',
+    oninput: () => { filtres.texte = recherche.value; dessinerListe(); },
+  });
+  const zonePuces = el('div', { class: 'puces' });
+  const zoneListe = el('div', { class: 'pile' });
+  const zoneErreur = el('div', { 'aria-live': 'assertive' });
+
+  const ouvrirFiche = (aliment, nomInitial = '') => ouvrirFicheAliment({
+    mandantId: contexte.mandant.id, aliment, nomInitial, surChange: () => charger(),
+  });
+
+  function dessinerPuces() {
+    const nbNonEvalues = aliments.filter((a) => !a.est_archive && statutAliment(a) === 'NON_EVALUE').length;
+    const nbArchives = aliments.filter((a) => a.est_archive).length;
+    remplacer(zonePuces,
+      el('button', {
+        class: 'puce', type: 'button', 'aria-pressed': String(filtres.nonEvalues),
+        onclick: () => { filtres.nonEvalues = !filtres.nonEvalues; dessinerPuces(); dessinerListe(); },
+      }, `Aliments non évalués à compléter (${nbNonEvalues})`),
+      el('button', {
+        class: 'puce', type: 'button', 'aria-pressed': String(filtres.archives),
+        onclick: () => { filtres.archives = !filtres.archives; dessinerPuces(); dessinerListe(); },
+      }, `Afficher les archivés (${nbArchives})`));
+  }
+
+  function ligneAliment(a) {
+    const evalue = statutAliment(a) === 'EVALUE';
+    const cuisson = a.est_cuisinable
+      ? (a.rendement_cuisson ? `Se cuisine · × ${formaterNombre(a.rendement_cuisson)}` : 'Se cuisine · rendement à renseigner')
+      : null;
+    return el('button', {
+      class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
+      'aria-label': `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a),
+    },
+    el('div', { class: 'ligne' },
+      el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom),
+      el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`)),
+    el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
+      cuisson && el('span', { class: 'badge' }, cuisson),
+      !evalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
+      a.est_base_courante && el('span', { class: 'badge' }, 'Base courante'),
+      a.est_archive && el('span', { class: 'badge' }, 'Archivé')),
+    (a.reference_externe || a.source) && el('span', { class: 'texte-secondaire' },
+      [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · ')));
+  }
+
+  function dessinerListe() {
+    const cle = normaliserTexte(filtres.texte);
+    const visibles = aliments
+      .filter((a) => filtres.archives || !a.est_archive)
+      .filter((a) => !filtres.nonEvalues || (!a.est_archive && statutAliment(a) === 'NON_EVALUE'))
+      .filter((a) => !cle || normaliserTexte(a.nom).includes(cle));
+    remplacer(zoneListe,
+      el('p', { class: 'texte-secondaire' }, `${visibles.length} aliment(s) affiché(s).`),
+      aliments.length === 0
+        ? el('p', {}, 'Aucun aliment pour l\'instant. Importez un fichier, créez un aliment avec le bouton « + », ou créez-en à la volée depuis la saisie d\'une prise alimentaire.')
+        : visibles.length === 0
+          ? el('p', {}, 'Aucun aliment ne correspond.')
+          : el('div', { class: 'carte', style: 'padding: 0; overflow: hidden' }, visibles.map(ligneAliment)));
+  }
+
+  async function charger() {
+    remplacer(zoneErreur);
     try {
-      const aliments = await listerAlimentsActifs(contexte.mandant.id);
+      aliments = await listerTousAliments(contexte.mandant.id);
       if (!actif) return;
-      const nonEvalues = aliments.filter((a) => statutAliment(a) === 'NON_EVALUE').length;
-      remplacer(zone,
-        el('p', { class: 'texte-secondaire' }, `${aliments.length} aliment(s), dont ${nonEvalues} non évalué(s). La gestion complète du référentiel arrive dans une prochaine étape.`),
-        aliments.length === 0
-          ? el('p', {}, 'Aucun aliment pour l\'instant. Importez un fichier ou créez des aliments à la volée depuis la saisie d\'une prise alimentaire.')
-          : el('div', { class: 'carte' }, aliments.map((a) => el('div', { class: 'ligne-detail' },
-            el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom, ' ',
-              a.est_cuisinable ? el('span', { class: 'badge' }, a.rendement_cuisson ? `Se cuisine · × ${formaterNombre(a.rendement_cuisson)}` : 'Se cuisine · rendement à renseigner') : null, ' ',
-              statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null,
-              a.reference_externe || a.source
-                ? el('span', { class: 'texte-secondaire', style: 'display:block' },
-                  [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · '))
-                : null),
-            el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`)))));
+      dessinerPuces();
+      dessinerListe();
     } catch (erreur) {
-      if (actif) remplacer(zone, bandeauErreur(erreur.message, charger));
+      if (actif) remplacer(zoneErreur, bandeauErreur(erreur.message, charger));
     }
-  };
-  remplacer(conteneur, actions, zone);
+  }
+
+  remplacer(conteneur,
+    el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
+      el('button', { class: 'bouton bouton--principal', type: 'button', onclick: () => ouvrirFiche(null, filtres.texte.trim()) }, '+ Créer un aliment'),
+      el('button', { class: 'bouton', type: 'button', onclick: () => naviguer('referentiel/import') }, 'Importer'),
+      el('button', { class: 'bouton', type: 'button', onclick: exporter('json') }, 'Exporter (JSON)'),
+      el('button', { class: 'bouton', type: 'button', onclick: exporter('csv') }, 'Exporter (CSV)')),
+    zoneErreur,
+    recherche,
+    zonePuces,
+    zoneListe);
+  remplacer(zoneListe, chargement());
   charger();
   return () => { actif = false; };
 }

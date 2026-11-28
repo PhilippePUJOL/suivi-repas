@@ -3,8 +3,8 @@
 -- reference_externe : identifiant dans la source externe (code-barres, code Ciqual ou autre), texte libre.
 -- Informatifs : aucun effet sur le calcul ni sur le statut Évalué / Non évalué (RG-REF-04).
 alter table public.aliments
-  add column source text,
-  add column reference_externe text;
+  add column if not exists source text,
+  add column if not exists reference_externe text;
 
 create or replace function public.importer_aliments(p_mandant_id uuid, p_creations jsonb, p_mises_a_jour jsonb)
 returns jsonb
