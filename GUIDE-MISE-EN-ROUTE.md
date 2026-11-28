@@ -72,7 +72,7 @@ Le fichier d'automatisation est prêt dans `scripts/ci/tests.yml`, mais l'accès
 
 ## 6. Charger le référentiel d'aliments du Préparateur
 
-**Le plus simple (depuis le 28/11/2026)** : dans l'application, *Référentiel* → **Importer des aliments**, choisissez le fichier du Préparateur, vérifiez l'aperçu (erreurs, doublons), puis **Importer**. L'import se fait dans le mandant actif.
+**Le plus simple (depuis le 28/11/2026)** : dans l'application, *Référentiel* → **Importer des aliments**, choisissez le fichier du Préparateur, vérifiez l'aperçu (erreurs, doublons), puis **Importer**. L'import se fait dans le mandant actif. Les champs `reference_externe` (code-barres ou autre) et `source` du fichier sont conservés. **Avant de publier cette version, appliquez la migration `20261128000200_aliments_source_reference.sql` sur Supabase.**
 
 Méthode de secours, par le SQL Editor de Supabase :
 

@@ -363,6 +363,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
   3. **doublons de nom** : pour chacun, choix **Ignorer**, **Mettre à jour** ou **Créer** ; une action « Appliquer à tous les doublons » évite la saisie répétée ;
   4. **Importer** puis compte-rendu (« 42 créés, 3 mis à jour, 2 ignorés, 5 non évalués »).
 * L'import se fait toujours dans le `Mandant` actif, rappelé en tête de l'écran de prévisualisation.
+* La **référence externe** et la **source** d'un aliment (champs informatifs) sont affichées sous son nom dans la liste du référentiel (« Réf. 3017620422003 · Open Food Facts ») ; ils n'ont aucun effet sur le statut.
 
 ### 5.6. E-06 — Configuration (`configuration`)
 

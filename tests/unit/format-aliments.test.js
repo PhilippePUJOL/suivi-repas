@@ -85,3 +85,23 @@ test('export JSON et CSV réimportables, nom de fichier', () => {
   assert.equal(nomFichierExport('REAL', '2026-11-25', 'csv'), 'aliments-REAL-2026-11-25.csv');
   assert.equal(cleNom('  Riz '), 'riz');
 });
+
+test('source et référence externe : lues (code-barres numérique ou texte), exportées, réimportables', () => {
+  const json = JSON.stringify({ aliments: [
+    { nom: 'Bacon', cuisinable: true, reference_externe: 2255030029196, source: 'Open Food Facts — 2255030029196' },
+    { nom: 'Riz', cuisinable: true, reference_externe: '  9100 ', source: ' ' },
+    { nom: 'Pain', cuisinable: false },
+  ] });
+  const l = lireFichierAliments(json).lignes.map((x) => x.aliment);
+  assert.equal(l[0].reference_externe, '2255030029196');
+  assert.equal(l[0].source, 'Open Food Facts — 2255030029196');
+  assert.equal(l[1].reference_externe, '9100');
+  assert.equal(l[1].source, undefined);
+  assert.equal(l[2].reference_externe, undefined);
+  const aliments = [{ nom: 'Bacon', est_cuisinable: true, reference_externe: '0012345', source: 'OFF; test' }];
+  const viaCsv = lireFichierAliments(exporterCsv(aliments)).lignes[0].aliment;
+  assert.equal(viaCsv.reference_externe, '0012345');
+  assert.equal(viaCsv.source, 'OFF; test');
+  const viaJson = lireFichierAliments(exporterJson(aliments, 'TEST')).lignes[0].aliment;
+  assert.equal(viaJson.reference_externe, '0012345');
+});

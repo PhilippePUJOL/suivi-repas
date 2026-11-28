@@ -10,7 +10,7 @@ export const VERSION = 1;
 export const CHAMPS = Object.freeze([
   'nom', 'cuisinable', 'rendement_cuisson',
   ...GRANDEURS_AGREGEABLES,
-  'index_glycemique', 'icone', 'non_evalue_manuel', 'archive', 'source',
+  'index_glycemique', 'icone', 'non_evalue_manuel', 'archive', 'reference_externe', 'source',
 ]);
 
 /** Clé de rapprochement des doublons : sans casse ni espaces en début et fin. */
@@ -106,7 +106,10 @@ export function normaliserEnregistrement(brut) {
     if (b === undefined) erreurs.push('« non_evalue_manuel » doit valoir oui ou non.');
     else aliment.est_non_evalue_manuel = b;
   }
-  // « archive » et « source » sont ignorés à l'import.
+  // Informatifs : texte libre, sans effet sur le calcul ni sur le statut (docs/04 §3.8).
+  if (!estVide(brut.reference_externe)) aliment.reference_externe = String(brut.reference_externe).trim();
+  if (!estVide(brut.source)) aliment.source = String(brut.source).trim();
+  // « archive » est ignoré à l'import.
   return { aliment, erreurs };
 }
 
@@ -233,6 +236,8 @@ function versEnregistrement(a) {
   e.icone = a.icone ?? null;
   e.non_evalue_manuel = Boolean(a.est_non_evalue_manuel);
   e.archive = Boolean(a.est_archive);
+  e.reference_externe = a.reference_externe ?? null;
+  e.source = a.source ?? null;
   return e;
 }
 

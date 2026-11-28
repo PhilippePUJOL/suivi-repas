@@ -43,7 +43,11 @@ export function afficher(conteneur, contexte, params = []) {
           : el('div', { class: 'carte' }, aliments.map((a) => el('div', { class: 'ligne-detail' },
             el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom, ' ',
               a.est_cuisinable ? el('span', { class: 'badge' }, a.rendement_cuisson ? `Se cuisine · × ${formaterNombre(a.rendement_cuisson)}` : 'Se cuisine · rendement à renseigner') : null, ' ',
-              statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null),
+              statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null,
+              a.reference_externe || a.source
+                ? el('span', { class: 'texte-secondaire', style: 'display:block' },
+                  [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · '))
+                : null),
             el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`)))));
     } catch (erreur) {
       if (actif) remplacer(zone, bandeauErreur(erreur.message, charger));

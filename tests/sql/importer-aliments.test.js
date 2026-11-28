@@ -27,6 +27,13 @@ test('importer_aliments : créations et mises à jour partielles, tout ou rien, 
       { nom: 'Riz', statut_evaluation: 'NON_EVALUE', energie_kcal: 351, fibres_g: 1.6, rendement_cuisson: 2.5 },
     ]);
 
+    // Source et référence externe : créées, puis mises à jour seulement si présentes.
+    await importer([{ nom: 'Bacon', est_cuisinable: false, source: 'OFF', reference_externe: '0012345' }], []);
+    const bacon = (await db.query(`select id from public.aliments where nom = 'Bacon'`)).rows[0].id;
+    await importer([], [{ id: bacon, valeurs: { source: 'OFF 2026' } }]);
+    assert.deepEqual((await db.query(`select source, reference_externe from public.aliments where nom = 'Bacon'`)).rows[0], { source: 'OFF 2026', reference_externe: '0012345' });
+    await db.query(`delete from public.aliments where nom = 'Bacon'`);
+
     // Une ligne invalide annule tout l'import.
     await assert.rejects(importer([{ nom: 'Pain', est_cuisinable: false }, { nom: 'Faux', est_cuisinable: false, rendement_cuisson: 2 }], []), /aliment_rendement_si_cuisinable/);
     assert.equal((await db.query(`select count(*)::int n from public.aliments where nom = 'Pain'`)).rows[0].n, 0);

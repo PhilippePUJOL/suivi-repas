@@ -5,7 +5,7 @@ import { GRANDEURS_ALIMENT } from '../utils/grandeurs.js';
 
 export const COLONNES_ALIMENT = [
   'id', 'nom', 'icone', 'est_cuisinable', 'rendement_cuisson', ...GRANDEURS_ALIMENT,
-  'statut_evaluation', 'est_non_evalue_manuel', 'est_base_courante', 'grammage_base_defaut', 'est_archive',
+  'statut_evaluation', 'est_non_evalue_manuel', 'source', 'reference_externe', 'est_base_courante', 'grammage_base_defaut', 'est_archive',
 ].join(', ');
 
 /** Aliments actifs (non archivés) du mandant, triés par nom. */

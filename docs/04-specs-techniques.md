@@ -177,6 +177,8 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
     - `index_glycemique integer check (index_glycemique is null or (index_glycemique >= 0 and index_glycemique <= 150))` — unique par aliment, non converti pour l'état cuit
   - `statut_evaluation text not null default 'NON_EVALUE' check (statut_evaluation in ('EVALUE', 'NON_EVALUE'))` — maintenu à jour selon `RG-REF-04` : `EVALUE` si les 9 grandeurs sont renseignées (l'index glycémique n'étant pas requis lorsque `glucides_g = 0`), si `rendement_cuisson` est renseigné lorsque `est_cuisinable = true`, et si `est_non_evalue_manuel = false` ; `NON_EVALUE` sinon
   - `est_non_evalue_manuel boolean not null default false`
+  - `source text` (optionnel) — provenance libre des valeurs (ex. `Ciqual 2025 — 9100`) ; informatif (`RG-REF-07`)
+  - `reference_externe text` (optionnel) — identifiant de l'aliment dans la source externe : code-barres, code Ciqual ou autre ; informatif, texte libre (les zéros de tête sont conservés) (`RG-REF-07`)
   - `est_base_courante boolean not null default false` (`RG-REF-06`)
   - `grammage_base_defaut numeric check (grammage_base_defaut is null or grammage_base_defaut > 0)`
   - `est_archive boolean not null default false`
@@ -337,7 +339,10 @@ L'import et l'export couvrent uniquement la table d'aliments du `Mandant` actif.
 | `icone` | texte | non | |
 | `non_evalue_manuel` | booléen | non | Dérogation manuelle `RG-REF-04` ; `false` par défaut. |
 | `archive` | booléen | non | Export uniquement ; ignoré à l'import. |
-| `source` | texte | non | Provenance libre des valeurs (ex. `Ciqual 2025 — 9100`, `Open Food Facts — 3017620422003`). Ignoré par l'application. |
+| `reference_externe` | texte | non | Identifiant de l'aliment dans la source externe : code-barres, code Ciqual ou autre (ex. `3017620422003`). Texte libre conservé tel quel, zéros de tête compris ; un nombre JSON est converti en texte. |
+| `source` | texte | non | Provenance libre des valeurs (ex. `Ciqual 2025 — 9100`, `Open Food Facts — 3017620422003`). |
+
+`reference_externe` et `source` sont **informatifs** : stockés dans `aliments`, affichés dans le référentiel, exportés et réimportés, sans effet sur le calcul ni sur le statut (`RG-REF-04`). En mise à jour, ils suivent la règle générale (champ vide ou absent : valeur existante inchangée). Les champs inconnus du fichier sont ignorés.
 
 Le statut `Évalué` / `Aliment non évalué` n'est jamais lu dans le fichier : il est recalculé à l'import selon `RG-REF-04`. Les identifiants techniques, les bases courantes et les rattachements à des prises ou recettes ne sont ni exportés ni importés.
 
@@ -373,9 +378,9 @@ Le statut `Évalué` / `Aliment non évalué` n'est jamais lu dans le fichier : 
 **CSV** : encodage UTF-8 avec BOM, séparateur `;`, séparateur décimal `,` ou `.` accepté à l'import (`,` à l'export), booléens `oui` / `non` (`true` / `false` acceptés à l'import), une ligne d'en-tête reprenant les noms de champs ci-dessus, **une ligne par aliment**. Une cellule vide signifie « non renseigné ».
 
 ```
-nom;cuisinable;rendement_cuisson;energie_kcal;glucides_g;sucres_g;lipides_g;acides_gras_satures_g;proteines_g;fibres_g;sel_g;index_glycemique;icone;non_evalue_manuel;archive;source
-Riz basmati;oui;2,5;351;77,8;0,3;0,9;0,2;8,1;1,6;0,01;58;;non;non;Ciqual 2025
-Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;
+nom;cuisinable;rendement_cuisson;energie_kcal;glucides_g;sucres_g;lipides_g;acides_gras_satures_g;proteines_g;fibres_g;sel_g;index_glycemique;icone;non_evalue_manuel;archive;reference_externe;source
+Riz basmati;oui;2,5;351;77,8;0,3;0,9;0,2;8,1;1,6;0,01;58;;non;non;9100;Ciqual 2025
+Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;3017620422003;
 ```
 
 **Nom du fichier exporté** : `aliments-<MANDANT>-<AAAA-MM-JJ>.json` ou `.csv`.
