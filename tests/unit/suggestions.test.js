@@ -102,11 +102,14 @@ test('RG-SUG-02 : archivés, supprimés, types non supportés et prise en cours 
     ], 'p1'),
     prise('02', '12:00', 'DEJ', [el('c')], 'p2'),
   ];
-  assert.deepEqual(TYPES_ELEMENT_SUPPORTES, ['ALIMENT']);
-  assert.deepEqual(suggererElements(prises, { typeId: 'DEJ' }).map((x) => x.aliment_id).sort(), ['b', 'c']);
-  assert.deepEqual(suggererElements(prises, { typeId: 'DEJ', exclureIdPrise: 'p2' }).map((x) => x.aliment_id), ['b']);
-  const avecRecette = suggererElements(prises, { typeId: 'DEJ', typesSupportes: ['ALIMENT', 'RECETTE'] });
-  assert.ok(avecRecette.some((x) => x.cle === 'RECETTE:r1'));
+  assert.deepEqual(TYPES_ELEMENT_SUPPORTES, ['ALIMENT', 'RECETTE', 'PLAT_PREPARE']);
+  const alimentsSeuls = { typeId: 'DEJ', typesSupportes: ['ALIMENT'] };
+  assert.deepEqual(suggererElements(prises, alimentsSeuls).map((x) => x.aliment_id).sort(), ['b', 'c']);
+  assert.deepEqual(suggererElements(prises, { ...alimentsSeuls, exclureIdPrise: 'p2' }).map((x) => x.aliment_id), ['b']);
+  // par défaut, les recettes actives sont proposées ; une recette archivée ne l'est jamais
+  assert.ok(suggererElements(prises, { typeId: 'DEJ' }).some((x) => x.cle === 'RECETTE:r1'));
+  const archivee = [prise('13', '12:00', 'DEJ', [{ ...recette, recette: { id: 'r1', nom: 'Soupe', est_archive: true } }], 'p9')];
+  assert.deepEqual(suggererElements(archivee, { typeId: 'DEJ' }), []);
   assert.deepEqual(suggererElements(prises, { typeId: null }), []);
 });
 

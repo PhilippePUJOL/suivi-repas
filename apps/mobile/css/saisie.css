@@ -21,3 +21,15 @@
 /* Portions suggérées sous la ligne */
 .saisie-ecran .portions-suggerees:empty { display: none; }
 .saisie-ecran .portions-suggerees { padding-top: var(--espace-1); }
+
+/* Recettes et plats préparés : sélecteur de portion (docs/03 §4.4, RG-REC-03) */
+.selecteur-portion { display: flex; flex-direction: column; gap: var(--espace-2); }
+.selecteur-portion .segmente button { min-height: 44px; }
+.selecteur-portion .portion { min-height: 44px; }
+.selecteur-portion .portion--part { width: 72px; text-align: center; }
+.saisie-ecran .nature { font-size: var(--taille-s); }
+
+/* Pied de saisie : la journée face aux cibles (docs/03 §4.8, §5.4.1) ; le détail défile au lieu de couvrir l'écran. */
+.pied-saisie .pied-contenu { max-height: 45vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: var(--espace-1); }
+.pied-saisie .journee { gap: var(--espace-1); }
+.pied-saisie .journee .barre { padding: 0; }

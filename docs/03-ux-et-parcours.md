@@ -136,6 +136,7 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 * **Saisie** : `g` et `%` via pavé numérique décimal ; `Part` via deux champs numérateur / dénominateur (ex. `1` / `4`) avec raccourcis `1/2`, `1/3`, `1/4`. Les valeurs supérieures à 100 % ou à une part entière sont acceptées (ex. `150 %`, `3/2`).
 * **Suggestions** (`RG-SUG-03`) : jusqu'à 5 puces de portions au-dessus du champ (ex. `120 g`, `1/4`, `50 %`) ; un tap remplit le mode et la valeur. Pour une `Base courante` sans historique, la première puce est son grammage par défaut.
 * **Mode initial** : **[Proposition]** celui de la première portion suggérée ; à défaut, `g` pour un aliment et `Part` pour une recette ou un plat préparé.
+* **Réalisation (MVP)** : sur la ligne de prise, le sélecteur est compact (contrôle segmenté et champs, sans les raccourcis ni les puces) ; les raccourcis `1/2`, `1/3`, `1/4` et les puces de portions suggérées sont proposés dans la feuille d'élément (5.4.2). Une portion incomplète fait compter la ligne pour `0` à l'écran et bloque l'enregistrement avec un motif.
 
 ### 4.5. Recherche unifiée
 

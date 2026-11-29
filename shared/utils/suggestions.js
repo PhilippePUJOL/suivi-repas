@@ -2,11 +2,11 @@
 // est fourni par le service (prises alimentaires du Mandant actif), aucun accès réseau ni DOM.
 
 /**
- * Types d'élément proposés par les suggestions et la recherche. Le chantier « saisie des recettes
- * et plats préparés » ajoutera 'RECETTE' et 'PLAT_PREPARE'. La copie d'une prise ne dépend pas de
- * cette constante : elle conserve les lignes de recette ou de plat préparé telles quelles.
+ * Types d'élément proposés par les suggestions et la recherche : aliments, recettes et plats
+ * préparés (RG-SUG-02). La copie d'une prise ne dépend pas de cette constante : elle conserve les
+ * lignes de recette ou de plat préparé telles quelles.
  */
-export const TYPES_ELEMENT_SUPPORTES = Object.freeze(['ALIMENT']);
+export const TYPES_ELEMENT_SUPPORTES = Object.freeze(['ALIMENT', 'RECETTE', 'PLAT_PREPARE']);
 
 const NB_PRISES_COPIE = 2; // RG-SUG-01
 const NB_SUGGESTIONS = 5; // RG-SUG-02, RG-SUG-03

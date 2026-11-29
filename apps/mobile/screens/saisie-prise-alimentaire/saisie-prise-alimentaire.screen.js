@@ -4,14 +4,22 @@
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
 // Saisie rapide : copie d'une prise récente à vide (RG-SUG-01), carrousel de suggestions
 // (RG-SUG-02), bases courantes (RG-REF-06), puces de portions (RG-SUG-03), duplication d'une prise
-// (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03). Étape suivante : recettes et plats préparés.
+// (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
+// Recettes et plats préparés (RG-REC-03, CA-11) : recherche unifiée, sélecteur de portion (Part, %, g si
+// le poids total est renseigné), suggestions et copies ; pied avec la journée face aux cibles (docs/03 §4.8).
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
-import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions } from '../../../../shared/utils/suggestions.js';
+import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
+import { selecteurPortion } from './selecteur-portion.js';
+import { barreGrandeur } from '../../ui-barres.js';
+import { construireBarres } from '../accueil/barres-vue.js';
 import { listerTypesPriseAlimentaire } from '../../../../shared/services/configuration.service.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
+import { listerRecettes } from '../../../../shared/services/recette.service.js';
+import { listerPlatsPrepares } from '../../../../shared/services/plat-prepare.service.js';
+import { listerCibles, listerPoidsReference } from '../../../../shared/services/cible.service.js';
 import {
   listerPrisesDuJour, lirePrise, enregistrerPrise, listerDernieresPrisesDuType, listerHistoriqueType, listerHistoriquePortions,
 } from '../../../../shared/services/prise-alimentaire.service.js';
@@ -20,6 +28,9 @@ import { choisirMandant } from '../../../../shared/services/mandant.service.js';
 import {
   agregerElements, agregerAgregats, contributionElement, formaterValeur, formaterNombre, lireNombre, libellePortion,
 } from '../../../../shared/utils/calcul-nutritionnel.js';
+import { ciblesEffectivesDuJour, positionner } from '../../../../shared/utils/cible-nutritionnelle.js';
+import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
+import { rechercherElements, badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
 import { typePreselectionne, dateLocale, heureLocale, instantLocal, libelleDate } from '../../../../shared/utils/fenetre-temporelle.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 
@@ -69,6 +80,12 @@ export function afficher(conteneur, contexte, params = []) {
   let actif = true;
   let types = [];
   let aliments = [];
+  let recettes = []; // recettes actives (RG-SUP-02)
+  let plats = []; // plats préparés actifs
+  let recettesPlatsIndisponibles = false; // panne de chargement : la saisie d'aliments reste possible
+  let cibles = []; // cibles et poids de référence : le pied reste utilisable sans eux
+  let poids = [];
+  let detailPiedOuvert = false;
   let autresPrisesDuJour = []; // pour le total de la journée avec cette prise
   const etat = {
     id: idPrise,
@@ -133,11 +150,31 @@ export function afficher(conteneur, contexte, params = []) {
           etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
         }
       }
-      await chargerJournee();
+      await Promise.all([chargerJournee(), chargerRecettesEtPlats(), chargerCibles()]);
       if (!actif) return;
       dessiner();
     } catch (erreur) {
       if (actif) remplacer(conteneur, enTete(), bandeauErreur(erreur.message, charger));
+    }
+  }
+
+  async function chargerRecettesEtPlats() {
+    try {
+      const [toutesRecettes, tousPlats] = await Promise.all([listerRecettes(contexte.mandant.id), listerPlatsPrepares(contexte.mandant.id)]);
+      recettes = toutesRecettes.filter((r) => !r.est_archive);
+      plats = tousPlats.filter((p) => !p.est_archive);
+      recettesPlatsIndisponibles = false;
+    } catch {
+      recettesPlatsIndisponibles = true;
+    }
+  }
+
+  async function chargerCibles() {
+    try {
+      [cibles, poids] = await Promise.all([listerCibles(contexte.mandant.id), listerPoidsReference(contexte.mandant.id)]);
+    } catch {
+      cibles = [];
+      poids = [];
     }
   }
 
@@ -196,6 +233,14 @@ export function afficher(conteneur, contexte, params = []) {
   }
 
   // ---------------------------------------------------------------- lignes
+  /** Ligne dont la portion est incomplète : elle compte pour 0 le temps de la saisie (jamais de NaN). */
+  function calculable(ligne) {
+    if (ligne.est_element_supprime || !motifPortionInvalide(ligne)) return ligne;
+    return ligne.type_element === 'ALIMENT'
+      ? { ...ligne, portion_grammes: 0 }
+      : { ...ligne, mode_portion: 'POURCENTAGE', portion_pourcentage: 0, portion_grammes: null, portion_numerateur: null, portion_denominateur: null };
+  }
+
   function estDoublon(ligne) {
     if (ligne.type_element !== 'ALIMENT' || !ligne.aliment_id) return false;
     return etat.lignes.some((l) => l !== ligne && l.type_element === 'ALIMENT'
@@ -204,8 +249,9 @@ export function afficher(conteneur, contexte, params = []) {
 
   function dessinerLigne(ligne) {
     const puces = el('div', { class: 'portions-suggerees' });
-    const c = contributionElement(ligne);
+    const c = contributionElement(calculable(ligne));
     const a = ligne.aliment;
+    const objet = a ?? ligne.recette ?? ligne.plat_prepare;
     const energie = el('span', { class: 'energie' }, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal`);
     const commandes = [];
 
@@ -217,7 +263,7 @@ export function afficher(conteneur, contexte, params = []) {
           const v = lireNombre(portion.value);
           ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null;
           etat.modifie = true;
-          const contribution = contributionElement({ ...ligne, portion_grammes: ligne.portion_grammes ?? 0 });
+          const contribution = contributionElement(calculable(ligne));
           energie.textContent = `${formaterValeur('energie_kcal', contribution.valeurs.energie_kcal)} kcal`;
           dessinerPied();
         },
@@ -241,6 +287,16 @@ export function afficher(conteneur, contexte, params = []) {
         commandes.push(el('div', { class: 'segmente', role: 'group', 'aria-label': `État à la pesée de ${a.nom}` },
           bascule('CRU', 'Cru'), bascule('CUIT', 'Cuit')));
       }
+    } else if (ligne.type_element !== 'ALIMENT' && !ligne.est_element_supprime && objet) {
+      // Recette ou plat préparé : Part, % ou g (poids total renseigné), RG-REC-03.
+      commandes.push(selecteurPortion({
+        ligne, nom: objet.nom, avecRaccourcis: false,
+        surChangement: () => {
+          etat.modifie = true;
+          energie.textContent = `${formaterValeur('energie_kcal', contributionElement(calculable(ligne)).valeurs.energie_kcal)} kcal`;
+          dessinerPied();
+        },
+      }));
     } else {
       commandes.push(el('span', { class: 'texte-secondaire' }, libellePortion(ligne)));
     }
@@ -258,6 +314,9 @@ export function afficher(conteneur, contexte, params = []) {
         'Rendement de cuisson non renseigné : cette ligne compte pour 0. ',
         el('button', { class: 'bouton bouton--discret', type: 'button', style: 'min-height:32px;padding:0;color:var(--couleur-principale)', onclick: () => renseignerRendement(a) }, 'Renseigner le rendement')));
     }
+    if (ligne.type_element !== 'ALIMENT' && !ligne.est_element_supprime && objet && ligne.mode_portion === 'GRAMMES' && !poidsTotalElement(ligne)) {
+      avertissements.push(el('p', { class: 'avertissement' }, 'La portion en grammes exige le poids total : choisissez Part ou %.'));
+    }
     if (estDoublon(ligne)) {
       avertissements.push(el('p', { class: 'avertissement' }, 'Cet aliment figure déjà dans la prise avec le même état.'));
     }
@@ -265,13 +324,22 @@ export function afficher(conteneur, contexte, params = []) {
     return el('div', { class: 'ligne-element' },
       el('div', { class: 'ligne' },
         el('button', { class: `nom grandit${ligne.est_element_supprime ? ' element-supprime' : ''}`, type: 'button', onclick: () => ouvrirFeuilleElement(ligne) },
+          ligne.type_element !== 'ALIMENT' && el('span', { class: 'nature', 'aria-hidden': 'true' }, `${NATURES[ligne.type_element].icone} `),
           nomElement(ligne), ' ',
-          a && statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null),
+          badge(ligne)),
         energie, indicateurIncompletude(c.causes)),
       el('div', { class: 'commandes' }, commandes),
       puces,
       ligne.note_libre && el('p', { class: 'note' }, ligne.note_libre),
       avertissements);
+  }
+
+  /** Badge de la ligne : « Non évalué » (aliment), « Partiellement évalué » (recette, plat préparé). */
+  function badge(ligne) {
+    if (ligne.est_element_supprime) return null;
+    const objet = ligne.aliment ?? ligne.recette ?? ligne.plat_prepare;
+    const texte = badgeElement(ligne.type_element, objet);
+    return texte ? el('span', { class: 'badge badge--ambre' }, texte) : null;
   }
 
   function dessinerLignes() {
@@ -294,17 +362,23 @@ export function afficher(conteneur, contexte, params = []) {
     return cacheType.get(typeId);
   }
 
-  /** Portions suggérées pour un aliment (RG-SUG-03) ; en cas de panne, le grammage par défaut seul. */
-  function portionsSuggerees(aliment) {
-    const modes = ['GRAMMES']; // un aliment se pèse toujours en grammes (RG-REC-03)
-    const grammageDefaut = aliment.est_base_courante ? aliment.grammage_base_defaut : null;
-    if (!cachePortions.has(aliment.id)) {
-      cachePortions.set(aliment.id, listerHistoriquePortions(contexte.mandant.id, 'ALIMENT', aliment.id, { exclureId: idPrise })
+  /**
+   * Portions suggérées pour un élément (RG-SUG-03) ; en cas de panne, le grammage par défaut seul.
+   * Un aliment se pèse en grammes ; une recette ou un plat se propose en part ou en %, et en grammes
+   * seulement si le poids total est renseigné (RG-REC-03).
+   */
+  function portionsElement(typeElement, objet) {
+    const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g);
+    const grammageDefaut = typeElement === 'ALIMENT' && objet.est_base_courante ? objet.grammage_base_defaut : null;
+    const cle = `${typeElement}:${objet.id}:${modes.join('')}`;
+    if (!cachePortions.has(cle)) {
+      cachePortions.set(cle, listerHistoriquePortions(contexte.mandant.id, typeElement, objet.id, { exclureId: idPrise })
         .then((occurrences) => suggererPortions(occurrences, { modes, grammageDefaut }))
-        .catch(() => { cachePortions.delete(aliment.id); return suggererPortions([], { modes, grammageDefaut }); }));
+        .catch(() => { cachePortions.delete(cle); return suggererPortions([], { modes, grammageDefaut }); }));
     }
-    return cachePortions.get(aliment.id);
+    return cachePortions.get(cle);
   }
+  const portionsSuggerees = (aliment) => portionsElement('ALIMENT', aliment);
 
   function pucesPortions(portions, surChoix) {
     if (portions.length === 0) return null;
@@ -319,6 +393,30 @@ export function afficher(conteneur, contexte, params = []) {
 
   function nouvelleLigneAliment(aliment) {
     return { cle: nouvelleCle(), type_element: 'ALIMENT', aliment_id: aliment.id, aliment, mode_portion: 'GRAMMES', portion_grammes: null, etat_aliment: null, note_libre: null };
+  }
+
+  /** Nouvelle ligne de recette ou de plat préparé : portion en Part tant qu'aucune suggestion n'indique un autre mode. */
+  function nouvelleLigneRecettePlat(typeElement, objet) {
+    return {
+      cle: nouvelleCle(), type_element: typeElement,
+      recette_id: typeElement === 'RECETTE' ? objet.id : null, plat_prepare_id: typeElement === 'PLAT_PREPARE' ? objet.id : null,
+      recette: typeElement === 'RECETTE' ? objet : null, plat_prepare: typeElement === 'PLAT_PREPARE' ? objet : null,
+      aliment_id: null, aliment: null, etat_aliment: null,
+      mode_portion: modeInitial(typeElement, modesDisponibles(typeElement, poidsTotalElement({ type_element: typeElement, recette: objet, plat_prepare: objet }))),
+      portion_grammes: null, portion_pourcentage: null, portion_numerateur: null, portion_denominateur: null, note_libre: null,
+    };
+  }
+
+  /** Ligne neuve pour un résultat de recherche ou une suggestion (aliment, recette ou plat préparé). */
+  function nouvelleLigne(typeElement, objet) {
+    return typeElement === 'ALIMENT' ? nouvelleLigneAliment(objet) : nouvelleLigneRecettePlat(typeElement, objet);
+  }
+
+  /** Objet actif (aliment, recette, plat) d'une suggestion de l'historique ; null s'il est archivé ou supprimé. */
+  function objetActif(suggestion) {
+    const liste = { ALIMENT: aliments, RECETTE: recettes, PLAT_PREPARE: plats }[suggestion.type_element] ?? [];
+    const id = suggestion.aliment_id ?? suggestion.recette_id ?? suggestion.plat_prepare_id;
+    return liste.find((o) => o.id === id) ?? null;
   }
 
   /** Copie en un tap d'une prise récente (RG-SUG-01). */
@@ -363,14 +461,14 @@ export function afficher(conteneur, contexte, params = []) {
 
     // RG-SUG-02 : prise non vide, carrousel sans les éléments déjà présents
     const dejaPresents = new Set(etat.lignes.map(cleElement).filter(Boolean));
-    const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents })
-      .map((s) => ({ s, aliment: aliments.find((a) => a.id === s.aliment_id) }))
-      .filter(({ s, aliment }) => s.type_element !== 'ALIMENT' || aliment); // aliment encore actif
+    const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents, typesSupportes: TYPES_ELEMENT_SUPPORTES })
+      .map((s) => ({ s, objet: objetActif(s) }))
+      .filter(({ objet }) => objet); // élément encore actif (non archivé, non supprimé)
     remplacer(zones.suggestions, propositions.length === 0 ? null : el('section', { class: 'carrousel', 'aria-label': 'Suggestions' },
-      el('div', { class: 'puces defilant' }, propositions.map(({ aliment }) => el('button', {
-        class: 'puce', type: 'button', 'aria-label': `Ajouter ${aliment.nom}`,
-        onclick: () => ouvrirFeuilleElement(nouvelleLigneAliment(aliment), true),
-      }, `${aliment.icone ?? '🥄'} ${aliment.nom}`)))));
+      el('div', { class: 'puces defilant' }, propositions.map(({ s, objet }) => el('button', {
+        class: 'puce', type: 'button', 'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}`,
+        onclick: () => ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true),
+      }, `${s.type_element === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[s.type_element].icone} ${objet.nom}`)))));
   }
 
   /** Rangée « Bases » (RG-REF-06, docs/03 §5.4.3). */
@@ -405,62 +503,90 @@ export function afficher(conteneur, contexte, params = []) {
     if (!etat.typeId) return 'Choisissez un type de prise alimentaire';
     const sansEtat = etat.lignes.find((l) => l.type_element === 'ALIMENT' && l.aliment?.est_cuisinable && !l.etat_aliment);
     if (sansEtat) return `Choisissez l'état de ${sansEtat.aliment.nom} (Cru ou Cuit)`;
-    const sansPortion = etat.lignes.find((l) => l.type_element === 'ALIMENT' && !l.est_element_supprime && !(l.portion_grammes > 0));
-    if (sansPortion) return `Saisissez la portion de ${sansPortion.aliment.nom} en grammes`;
+    const invalide = etat.lignes.find((l) => !l.est_element_supprime && motifPortionInvalide(l));
+    if (invalide) {
+      return invalide.type_element === 'ALIMENT'
+        ? `Saisissez la portion de ${nomElement(invalide)} en grammes`
+        : `Portion de ${nomElement(invalide)} : ${motifPortionInvalide(invalide)}`;
+    }
     return null;
   }
 
+  /** Journée avec cette prise : total, barre d'énergie face à la cible, barres de toutes les grandeurs au déploiement (docs/03 §5.4.1, §4.8). */
+  function blocJournee(prise) {
+    if (!autresPrisesDuJour) return null; // total de la journée indisponible, sans bloquer la saisie
+    const total = agregerAgregats([prise, ...autresPrisesDuJour.map((p) => agregerElements(p.elements))]);
+    const effectives = ciblesEffectivesDuJour(cibles, poids, etat.date);
+    const avecPositionnement = etat.lignes.length > 0 || autresPrisesDuJour.length > 0;
+    const energie = effectives.energie_kcal && barreGrandeur({
+      grandeur: 'energie_kcal', valeur: total.valeurs.energie_kcal, cible: effectives.energie_kcal,
+      positionnement: avecPositionnement ? positionner(total.valeurs.energie_kcal, effectives.energie_kcal) : null,
+      causes: total.causes, masquerValeur: true, titre: 'Cible d\'énergie',
+    });
+    const detail = detailPiedOuvert
+      ? el('div', { class: 'pile', 'aria-label': 'Grandeurs de la journée' },
+        construireBarres({ valeurs: total.valeurs, cibles: effectives, avecPositionnement, causes: total.causes }))
+      : null;
+    return el('div', { class: 'journee pile' },
+      el('p', { class: 'texte-secondaire' }, `Journée : ${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal `, indicateurIncompletude(total.causes)),
+      energie,
+      detail);
+  }
+
   function dessinerPied() {
-    const lignesCalculables = etat.lignes.map((l) => (l.type_element === 'ALIMENT' && !(l.portion_grammes > 0) ? { ...l, portion_grammes: 0 } : l));
-    const prise = agregerElements(lignesCalculables);
+    const prise = agregerElements(etat.lignes.map(calculable));
     const motif = motifBlocage();
     const v = prise.valeurs;
-    let journee = null;
-    if (autresPrisesDuJour) {
-      const total = agregerAgregats([prise, ...autresPrisesDuJour.map((p) => agregerElements(p.elements))]);
-      journee = el('p', { class: 'texte-secondaire' }, `Journée : ${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal `, indicateurIncompletude(total.causes));
-    }
-    const detail = el('div', { hidden: true }, blocValeurs(v));
+    const detail = detailPiedOuvert ? el('div', { class: 'pile' }, el('h2', { class: 'titre-bloc' }, 'Cette prise'), blocValeurs(v)) : null;
     const bouton = el('button', {
       class: 'bouton bouton--principal bouton--large', type: 'button',
       disabled: Boolean(motif) || etat.enregistrement, 'aria-busy': etat.enregistrement ? 'true' : false,
       onclick: enregistrer,
     }, etat.enregistrement ? 'Enregistrement…' : 'Enregistrer');
     remplacer(zones.pied,
-      el('button', {
-        class: 'total bouton--discret', type: 'button', style: 'border:0;background:none;padding:0;cursor:pointer;text-align:left',
-        'aria-label': 'Afficher le détail des valeurs de la prise', onclick: () => { detail.hidden = !detail.hidden; },
-      },
-      el('span', { class: 'kcal' }, `${formaterValeur('energie_kcal', v.energie_kcal)} kcal`),
-      el('span', { class: 'texte-secondaire' },
-        `G ${formaterValeur('glucides_g', v.glucides_g)} · L ${formaterValeur('lipides_g', v.lipides_g)} · P ${formaterValeur('proteines_g', v.proteines_g)}`),
-      indicateurIncompletude(prise.causes)),
-      detail,
-      journee,
+      el('div', { class: 'pied-contenu pile' },
+        el('button', {
+          class: 'total bouton--discret', type: 'button', style: 'border:0;background:none;padding:0;cursor:pointer;text-align:left',
+          'aria-label': 'Afficher le détail des valeurs de la prise et de la journée', 'aria-expanded': String(detailPiedOuvert),
+          onclick: () => { detailPiedOuvert = !detailPiedOuvert; dessinerPied(); },
+        },
+        el('span', { class: 'kcal' }, `${formaterValeur('energie_kcal', v.energie_kcal)} kcal`),
+        el('span', { class: 'texte-secondaire' },
+          `G ${formaterValeur('glucides_g', v.glucides_g)} · L ${formaterValeur('lipides_g', v.lipides_g)} · P ${formaterValeur('proteines_g', v.proteines_g)}`),
+        indicateurIncompletude(prise.causes)),
+        detail,
+        blocJournee(prise)),
       motif && el('p', { class: 'texte-secondaire' }, motif),
       bouton);
   }
 
-  // ---------------------------------------------------------------- recherche unifiée (aliments)
+  // ---------------------------------------------------------------- recherche unifiée (docs/03 §4.5)
   function ouvrirRecherche() {
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Rechercher un aliment', pleine: true });
+    const { feuille, fermer } = ouvrirFeuille({ titre: 'Rechercher un élément', pleine: true });
     const resultats = el('div', { role: 'listbox', 'aria-label': 'Résultats' });
     const champ = el('input', {
-      class: 'saisie', type: 'search', placeholder: 'Ajouter un aliment', autocomplete: 'off', 'aria-label': 'Rechercher un aliment',
+      class: 'saisie', type: 'search', placeholder: 'Ajouter un aliment, une recette ou un plat préparé', autocomplete: 'off',
+      'aria-label': 'Rechercher un aliment, une recette ou un plat préparé',
       oninput: () => majResultats(),
     });
     function majResultats() {
       const texte = champ.value.trim();
-      const cle = normaliserTexte(texte);
-      const trouves = cle ? aliments.filter((a) => normaliserTexte(a.nom).includes(cle)).slice(0, 50) : aliments.slice(0, 50);
+      const trouves = rechercherElements({ aliments, recettes, plats }, texte);
       remplacer(resultats,
-        trouves.map((a) => el('button', {
+        recettesPlatsIndisponibles && bandeauErreur('Les recettes et plats préparés n\'ont pas pu être chargés : seuls les aliments sont proposés.', async () => {
+          recettesPlatsIndisponibles = false;
+          await chargerRecettesEtPlats();
+          majResultats();
+        }),
+        trouves.map((r) => el('button', {
           class: 'resultat-recherche', type: 'button', role: 'option',
-          onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigneAliment(a), true); },
+          'aria-label': `${NATURES[r.type_element].libelle} ${r.nom}${r.badge ? `, ${r.badge}` : ''}`,
+          onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigne(r.type_element, r.objet), true); },
         },
-        el('span', { 'aria-hidden': 'true' }, a.icone ?? '🥄'),
-        el('span', { class: 'grandit' }, a.nom),
-        statutAliment(a) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué'))),
+        el('span', { 'aria-hidden': 'true' }, r.icone),
+        el('span', { class: 'grandit' }, r.nom),
+        r.type_element !== 'ALIMENT' && el('span', { class: 'texte-secondaire' }, NATURES[r.type_element].libelle),
+        r.badge && el('span', { class: 'badge badge--ambre' }, r.badge))),
         texte && el('button', {
           class: 'resultat-recherche resultat-recherche--creer', type: 'button',
           onclick: () => {
@@ -475,7 +601,7 @@ export function afficher(conteneur, contexte, params = []) {
             });
           },
         }, `Créer l'aliment « ${texte} »`),
-        !texte && aliments.length === 0 && el('p', { class: 'texte-secondaire', style: 'padding: 12px' }, 'Votre référentiel est vide : saisissez un nom pour créer un aliment.'));
+        !texte && trouves.length === 0 && el('p', { class: 'texte-secondaire', style: 'padding: 12px' }, 'Votre référentiel est vide : saisissez un nom pour créer un aliment.'));
     }
     remplacer(feuille,
       el('div', { class: 'ligne' }, champ, el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
@@ -491,13 +617,17 @@ export function afficher(conteneur, contexte, params = []) {
     const { feuille, fermer } = ouvrirFeuille({ titre: nomElement(ligne) });
     const zoneErreur = el('div', { 'aria-live': 'polite' });
     const apercu = el('div');
+    const objet = a ?? ligne.recette ?? ligne.plat_prepare;
     const majApercu = () => {
-      const c = contributionElement({ ...ligne, portion_grammes: ligne.portion_grammes ?? 0 });
+      const c = contributionElement(calculable(ligne));
       remplacer(apercu, blocValeurs(c.valeurs, a ? { indexGlycemique: a.index_glycemique } : {}), indicateurIncompletude(c.causes));
     };
     const elements = [el('div', { class: 'ligne ligne--espacee' },
-      el('h2', {}, nomElement(ligne), ' ', a && statutAliment(a) === 'NON_EVALUE' ? el('span', { class: 'badge badge--ambre' }, 'Non évalué') : null),
+      el('h2', {}, nomElement(ligne), ' ', badge(ligne)),
       el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕'))];
+    if (ligne.type_element !== 'ALIMENT') {
+      elements.push(el('p', { class: 'texte-secondaire' }, `${NATURES[ligne.type_element].icone} ${NATURES[ligne.type_element].libelle}`));
+    }
 
     if (a && statutAliment(a) === 'NON_EVALUE') {
       elements.push(el('button', {
@@ -534,6 +664,25 @@ export function afficher(conteneur, contexte, params = []) {
           portion.dispatchEvent(new Event('input'));
         }));
       });
+    } else if (objet && !ligne.est_element_supprime) {
+      // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
+      // première portion suggérée tant que l'utilisateur n'a rien saisi.
+      const zonePortion = el('div', { class: 'champ' }, el('span', {}, 'Portion'));
+      const suggestions = portionsElement(ligne.type_element, objet);
+      const montrerSelecteur = () => remplacer(zonePortion, el('span', {}, 'Portion'),
+        selecteurPortion({ ligne, suggestions, nom: objet.nom, surChangement: majApercu }));
+      montrerSelecteur();
+      if (estNouvelle) {
+        suggestions.then((portions) => {
+          if (!portionVide(ligne)) return;
+          const mode = modeInitial(ligne.type_element, modesDisponibles(ligne.type_element, poidsTotalElement(ligne)), portions);
+          if (mode === ligne.mode_portion) return;
+          Object.assign(ligne, portionDuMode(mode));
+          montrerSelecteur();
+          majApercu();
+        });
+      }
+      elements.push(zonePortion);
     }
     const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'ex. poêlé, fait maison', maxlength: '200' });
     elements.push(el('label', { class: 'champ' }, el('span', {}, 'Note libre'), note), apercu, zoneErreur);
@@ -544,6 +693,9 @@ export function afficher(conteneur, contexte, params = []) {
         if (ligne.type_element === 'ALIMENT' && a) {
           if (a.est_cuisinable && !ligne.etat_aliment) return remplacer(zoneErreur, bandeauErreur('Choisissez l\'état à la pesée : Cru ou Cuit.'));
           if (!(ligne.portion_grammes > 0)) return remplacer(zoneErreur, bandeauErreur('Saisissez une portion en grammes.'));
+        } else if (!ligne.est_element_supprime) {
+          const motif = motifPortionInvalide(ligne);
+          if (motif) return remplacer(zoneErreur, bandeauErreur(motif));
         }
         ligne.note_libre = note.value.trim() || null;
         if (estNouvelle) etat.lignes.push(ligne);
@@ -563,7 +715,7 @@ export function afficher(conteneur, contexte, params = []) {
     }
     remplacer(feuille, elements);
     majApercu();
-    (portion ?? note).focus();
+    (portion ?? feuille.querySelector('.selecteur-portion input') ?? note).focus();
   }
 
   // ---------------------------------------------------------------- compléments d'aliment à la volée
@@ -648,7 +800,7 @@ export function afficher(conteneur, contexte, params = []) {
         zones.contexte,
         zones.suggestions,
         zones.bases,
-        el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment'),
+        el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment, une recette ou un plat préparé'),
         zones.lignes),
       zones.pied);
     conteneur.parentElement?.prepend(enTete());
