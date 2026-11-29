@@ -101,9 +101,10 @@ test('statut Évalué / Aliment non évalué (CA-05)', async () => {
     };
     const huit = { energie_kcal: 100, glucides_g: 10, sucres_g: 1, lipides_g: 1, acides_gras_satures_g: 0.1, proteines_g: 3, fibres_g: 2, sel_g: 0 };
     assert.equal(await statut({ est_cuisinable: false }), 'NON_EVALUE');
-    assert.equal(await statut(huit), 'NON_EVALUE', 'IG manquant avec glucides non nuls');
+    assert.equal(await statut(huit), 'EVALUE', 'IG manquant : sans effet sur le statut');
+    assert.equal(await statut({ ...huit, fibres_g: null }), 'NON_EVALUE', 'une autre grandeur manquante');
     assert.equal(await statut({ ...huit, index_glycemique: 50 }), 'EVALUE');
-    assert.equal(await statut({ ...huit, glucides_g: 0, sucres_g: 0 }), 'EVALUE', 'IG non requis si glucides = 0');
+    assert.equal(await statut({ ...huit, glucides_g: 0, sucres_g: 0 }), 'EVALUE');
     assert.equal(await statut({ ...huit, index_glycemique: 50, est_cuisinable: true }), 'NON_EVALUE', 'cuisinable sans rendement');
     assert.equal(await statut({ ...huit, index_glycemique: 50, est_cuisinable: true, rendement_cuisson: 2.5 }), 'EVALUE');
     assert.equal(await statut({ ...huit, index_glycemique: 50, est_non_evalue_manuel: true }), 'NON_EVALUE', 'dérogation manuelle');

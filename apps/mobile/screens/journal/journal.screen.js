@@ -1,5 +1,5 @@
 // E-03 — Journal (docs/03 §5.3, F-JRN-01 à 03) : liste du jour, détail dépliable, détail complet
-// d'une ligne, menu ⋯ (Modifier, Dupliquer, Supprimer), suppression annulable pendant 4 s.
+// d'une ligne (dépliable aussi), menu ⋯ (Modifier, Dupliquer, Supprimer), suppression annulable pendant 4 s.
 import { el, remplacer } from '../../dom.js';
 import {
   bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, ouvrirFeuille,
@@ -41,28 +41,19 @@ export function afficher(conteneur, contexte) {
   const zoneTotal = el('div');
 
   // ---------------------------------------------------------------- détail complet d'une ligne (F-JRN-02)
-  function ouvrirDetailLigne(e) {
+  // Affiché sous la ligne, au tap, comme le détail de la prise (docs/03 §5.3).
+  function detailLigne(e) {
     const c = contributionElement(e);
     const a = e.aliment;
-    const { feuille, fermer } = ouvrirFeuille({ titre: nomElement(e) });
     const nonEvalue = e.type_element === 'ALIMENT' && !e.est_element_supprime && a && statutAliment(a) === 'NON_EVALUE';
-    remplacer(feuille,
-      el('div', { class: 'ligne ligne--espacee' },
-        el('h2', { class: e.est_element_supprime ? 'element-supprime' : '' }, nomElement(e), ' ',
-          nonEvalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué')),
-        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
-      el('p', { class: 'texte-secondaire' },
-        [libelleEtat(e), libellePortion(e)].filter(Boolean).join(' · ')),
-      e.note_libre && el('p', {}, e.note_libre),
+    return el('div', { class: 'detail-ligne pile' },
+      nonEvalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
       blocValeurs(c.valeurs, e.type_element === 'ALIMENT' && a ? { indexGlycemique: a.index_glycemique } : {}),
       indicateurIncompletude(c.causes),
       nonEvalue && el('button', {
         class: 'bouton', type: 'button',
-        onclick: () => {
-          fermer();
-          ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment: a, surModifie: () => { if (actif) charger(); } });
-        },
-      }, 'Compléter l\'aliment'));
+        onclick: () => ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment: a, surModifie: () => { if (actif) charger(); } }),
+      }, "Compléter l'aliment"));
   }
 
   // ---------------------------------------------------------------- suppression annulable
@@ -123,9 +114,13 @@ export function afficher(conteneur, contexte) {
     const detail = el('div', { hidden: true },
       prise.elements.map((e) => {
         const c = contributionElement(e);
-        return el('button', {
-          class: 'ligne-detail cliquable', type: 'button', 'aria-label': `Détail de ${nomElement(e)}`,
-          onclick: () => ouvrirDetailLigne(e),
+        const panneau = el('div', { hidden: true }, detailLigne(e));
+        const ligne = el('button', {
+          class: 'ligne-detail cliquable', type: 'button', 'aria-label': `Détail de ${nomElement(e)}`, 'aria-expanded': 'false',
+          onclick: () => {
+            panneau.hidden = !panneau.hidden;
+            ligne.setAttribute('aria-expanded', String(!panneau.hidden));
+          },
         },
         el('div', { class: 'grandit' },
           el('span', { class: e.est_element_supprime ? 'element-supprime' : '' }, nomElement(e)),
@@ -133,6 +128,7 @@ export function afficher(conteneur, contexte) {
           ' ', el('span', { class: 'texte-secondaire' }, libellePortion(e)),
           e.note_libre && el('div', { class: 'texte-secondaire' }, e.note_libre)),
         el('span', {}, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal `, indicateurIncompletude(c.causes)));
+        return el('div', {}, ligne, panneau);
       }),
       el('div', { style: 'padding-top: 8px' }, blocValeurs(agregat.valeurs)));
     const ouvrir = el('div', {

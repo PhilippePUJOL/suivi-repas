@@ -58,7 +58,7 @@ export function chargeRecette({ id = null, mandantId, nom, poidsTotalNet, lignes
   };
 }
 
-const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson', index_glycemique: 'IG' };
+const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson' };
 
 /**
  * Totaux d'une recette pour la fiche : valeurs de la recette entière, valeurs aux 100 g

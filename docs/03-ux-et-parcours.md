@@ -267,7 +267,7 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
    * menu `⋯` (seul bouton d'action de la carte) : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
-   * un tap sur une ligne ouvre une feuille de **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
+   * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
    * bloc de valeurs complet de la prise en pied de carte.
 
 **Actions** :
@@ -350,12 +350,12 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 #### 5.5.2. Fiche aliment (`F-CAT-01`, `RG-REF-*`, `RG-ETAT-*`)
 * Nom, icône facultative.
-* **Statut** : badge `Évalué` ou `Non évalué` calculé automatiquement (`RG-REF-04`), avec la liste des valeurs manquantes (« Manquent : fibres, IG, rendement de cuisson ») ; interrupteur **« Marquer comme non évalué (estimation à vérifier) »** pour la dérogation manuelle (`CA-05`).
+* **Statut** : badge `Évalué` ou `Non évalué` calculé automatiquement (`RG-REF-04`), avec la liste des valeurs manquantes (« Manquent : fibres, rendement de cuisson » ; l'IG n'en fait pas partie, `RG-REF-04`) ; interrupteur **« Marquer comme non évalué (estimation à vérifier) »** pour la dérogation manuelle (`CA-05`).
 * **Cuisson** : contrôle segmenté **« Se cuisine »** / **« État unique »** (`RG-ETAT-01`). Si l'aliment est utilisé dans une prise alimentaire ou une recette, le contrôle porte un cadenas et ne peut pas être changé ; l'explication s'affiche au tap : « Cet aliment est utilisé dans 3 prises alimentaires. Pour ne plus l'utiliser, archivez-le. » (`RG-ETAT-05`, `CA-14`).
 * **Rendement de cuisson** (aliment qui se cuisine seulement) : champ décimal strictement positif, avec l'aide « Poids cuit = poids cru × rendement (ex. riz 2,3 ; lentilles 2,6 ; viande 0,8) » et l'aide de calcul « Poids cru pesé / Poids cuit pesé » ; toujours modifiable, la modification recalculant l'historique (`RG-CAL-06`).
-* **Valeurs aux 100 g** : un seul bloc avec les 9 grandeurs de `RG-REF-01`, intitulé « Valeurs aux 100 g (cru) » pour un aliment qui se cuisine et « Valeurs aux 100 g » sinon. Pour un aliment qui se cuisine dont le rendement est renseigné, une colonne en lecture seule affiche à côté les valeurs aux 100 g cuit calculées (valeur crue ÷ rendement). Champ vide = non renseigné (`—`), distinct de `0` (`RG-REF-03`) ; un bouton d'effacement remet un champ à vide. Lorsque les glucides valent `0`, l'IG affiche l'aide « Non requis lorsque les glucides valent 0 ».
+* **Valeurs aux 100 g** : un seul bloc avec les 9 grandeurs de `RG-REF-01`, intitulé « Valeurs aux 100 g (cru) » pour un aliment qui se cuisine et « Valeurs aux 100 g » sinon. Pour un aliment qui se cuisine dont le rendement est renseigné, une colonne en lecture seule affiche à côté les valeurs aux 100 g cuit calculées (valeur crue ÷ rendement). Champ vide = non renseigné (`—`), distinct de `0` (`RG-REF-03`) ; un bouton d'effacement remet un champ à vide. L'IG est facultatif et sans effet sur le statut.
 * **Source et référence externe** : deux champs texte informatifs (repliés par défaut), modifiables dans la fiche ; sans effet sur le statut ni sur les calculs.
-* Mention `Base courante` avec son grammage par défaut, si applicable (modifiable dans E-06).
+* **Base courante** : case « Base courante » et, lorsqu'elle est cochée, champ « Grammage par défaut (g) » facultatif, enregistrés avec l'aliment (`RG-REF-06`) ; E-06 reste disponible pour gérer la liste.
 * Actions : **Enregistrer**, **Archiver** / **Supprimer** (dialogue 4.6).
 
 #### 5.5.3. Fiche recette (`F-CAT-02`, `RG-REC-01`)
@@ -396,7 +396,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * Section repliée « Types archivés », chaque type portant une action **Restaurer** : il revient en bas de la liste, avec la priorité la plus basse, et peut ensuite être réordonné (`RG-TMP-07`).
 
 #### 5.6.2. Bases courantes (`F-CFG-02`, `RG-REF-06`)
-* Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** ; **Ajouter une base courante** via la recherche unifiée restreinte aux aliments actifs.
+* Une base peut aussi être désignée depuis la fiche aliment (5.5.2). Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** ; **Ajouter une base courante** via la recherche unifiée restreinte aux aliments actifs.
 * L'ordre de la liste est celui des puces dans E-04.
 
 #### 5.6.3. Cibles nutritionnelles (`F-CFG-04`, `RG-CIB-01` à `06`)
@@ -456,7 +456,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 ### P-04 — Compléter un aliment non évalué a posteriori
 1. E-02 : le total du jour porte l'indicateur d'incomplétude ; tap sur l'indicateur → E-03 à la date du jour (`F-DASH-04`).
 2. Dépli de la prise signalée ; tap sur la ligne *sauce satay* → **Compléter l'aliment**.
-3. Fiche aliment : saisie des 9 grandeurs (ou des 8 autres et glucides à `0`) → statut `Évalué`.
+3. Fiche aliment : saisie des 8 grandeurs agrégeables (IG facultatif) → statut `Évalué`.
 4. Retour au journal : avertissement disparu, totaux de la prise, du jour et de la semaine à jour (`RG-CAL-06`).
 5. Variante : depuis E-05, filtre **« Aliments non évalués à compléter »**, traitement de la liste un par un.
 

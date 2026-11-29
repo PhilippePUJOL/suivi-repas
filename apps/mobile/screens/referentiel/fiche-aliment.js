@@ -9,7 +9,7 @@ import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../.
 import { statutAliment, grandeursManquantes } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 
-const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson', index_glycemique: 'IG' };
+const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson' };
 
 function libelleChamp(g) {
   const base = g === 'sucres_g' ? 'Dont sucres' : g === 'acides_gras_satures_g' ? 'Dont acides gras saturés' : LIBELLES_GRANDEURS[g];
@@ -37,6 +37,12 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const source = el('input', { class: 'saisie', type: 'text', value: aliment?.source ?? '', autocomplete: 'off' });
   const reference = el('input', { class: 'saisie', type: 'text', value: aliment?.reference_externe ?? '', autocomplete: 'off' });
   const rendement = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(aliment?.rendement_cuisson) });
+  const base = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_base_courante) });
+  const grammage = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ex. 10', 'aria-label': 'Grammage par défaut, en grammes', value: formaterNombre(aliment?.grammage_base_defaut) });
+  const zoneGrammage = el('label', { class: 'champ' }, el('span', {}, 'Grammage par défaut (g) — facultatif'), grammage);
+  const majBase = () => { zoneGrammage.hidden = !base.checked; };
+  base.addEventListener('change', majBase);
+  majBase();
   const manuel = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_non_evalue_manuel) });
 
   const champs = {};
@@ -54,7 +60,6 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     champs[g].noeud = el('div', { class: 'champ' },
       el('span', {}, libelleChamp(g)),
       el('div', { class: 'ligne' }, el('div', { class: 'grandit' }, saisie), effacer),
-      g === 'index_glycemique' ? el('small', { class: 'texte-secondaire', id: 'aide-ig' }) : null,
       cuit);
   }
 
@@ -88,9 +93,6 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
         etat.est_archive && el('span', { class: 'badge' }, 'Archivé')),
       manquants.length > 0 && el('p', { class: 'texte-secondaire' }, `Manquent : ${manquants.join(', ')}.`),
       manuel.checked && manquants.length === 0 && el('p', { class: 'texte-secondaire' }, 'Marqué non évalué manuellement.'));
-    // Aide IG : non requis lorsque les glucides valent 0 (RG-REF-04).
-    const aide = feuille.querySelector('#aide-ig');
-    if (aide) aide.textContent = !lu.erreur && valeurs.glucides_g === 0 ? 'Non requis lorsque les glucides valent 0.' : '';
     // Valeurs aux 100 g cuit calculées (valeur crue ÷ rendement), lecture seule.
     for (const g of GRANDEURS_ALIMENT) {
       const v = valeurs[g];
@@ -161,7 +163,16 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     if (etat.est_cuisinable === null) return remplacer(zoneErreur, bandeauErreur('Indiquez si l\'aliment se cuisine ou s\'il est à état unique.'));
     const lu = lireFormulaire();
     if (lu.erreur) return remplacer(zoneErreur, bandeauErreur(lu.erreur));
+    let grammageBase = null;
+    if (base.checked) {
+      grammageBase = lireNombre(grammage.value);
+      if (Number.isNaN(grammageBase) || (grammageBase !== null && grammageBase <= 0)) {
+        return remplacer(zoneErreur, bandeauErreur('Le grammage doit être un nombre strictement positif (en g), ou rester vide.'));
+      }
+    }
     const champsAliment = {
+      est_base_courante: base.checked,
+      grammage_base_defaut: grammageBase,
       nom: nom.value.trim(),
       icone: icone.value.trim() || null,
       est_cuisinable: etat.est_cuisinable,
@@ -253,7 +264,8 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
       el('div', { class: 'pile' },
         el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
         el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference))),
-    aliment?.est_base_courante && el('p', { class: 'texte-secondaire' }, `Base courante${aliment.grammage_base_defaut ? ` · ${formaterNombre(aliment.grammage_base_defaut)} g par défaut` : ''} (modifiable dans Configuration).`),
+    el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante (accès rapide « Bases » de la saisie)')),
+    zoneGrammage,
     actionsAliment,
     barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 

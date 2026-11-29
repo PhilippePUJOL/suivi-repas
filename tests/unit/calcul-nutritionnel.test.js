@@ -86,7 +86,9 @@ test('plat préparé aux 100 g et pour le plat entier (RG-REC-02)', () => {
 test('CA-05 : statut de l\'aliment', () => {
   assert.equal(statutAliment({ nom: 'Pomme', est_cuisinable: false }), 'NON_EVALUE');
   const { index_glycemique, ...huit } = complet;
-  assert.equal(statutAliment(huit), 'NON_EVALUE');
+  assert.equal(statutAliment(huit), 'EVALUE', "l'IG manquant n'entre pas dans l'évaluation");
+  assert.deepEqual(grandeursManquantes(huit), []);
+  assert.equal(statutAliment({ ...huit, fibres_g: null }), 'NON_EVALUE');
   assert.equal(statutAliment(complet), 'EVALUE');
   assert.equal(statutAliment({ ...huit, glucides_g: 0, sucres_g: 0 }), 'EVALUE');
   assert.equal(statutAliment({ ...complet, est_non_evalue_manuel: true }), 'NON_EVALUE');

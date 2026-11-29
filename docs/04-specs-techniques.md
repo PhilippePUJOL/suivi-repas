@@ -176,7 +176,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
     - `fibres_g numeric check (fibres_g is null or fibres_g >= 0)`
     - `sel_g numeric check (sel_g is null or sel_g >= 0)`
     - `index_glycemique integer check (index_glycemique is null or (index_glycemique >= 0 and index_glycemique <= 150))` — unique par aliment, non converti pour l'état cuit
-  - `statut_evaluation text not null default 'NON_EVALUE' check (statut_evaluation in ('EVALUE', 'NON_EVALUE'))` — maintenu à jour selon `RG-REF-04` : `EVALUE` si les 9 grandeurs sont renseignées (l'index glycémique n'étant pas requis lorsque `glucides_g = 0`), si `rendement_cuisson` est renseigné lorsque `est_cuisinable = true`, et si `est_non_evalue_manuel = false` ; `NON_EVALUE` sinon
+  - `statut_evaluation text not null default 'NON_EVALUE' check (statut_evaluation in ('EVALUE', 'NON_EVALUE'))` — maintenu à jour selon `RG-REF-04` : `EVALUE` si les 8 grandeurs agrégeables sont renseignées (l'index glycémique n'entre pas dans l'évaluation ; migration `20261129050000_statut_sans_index_glycemique.sql`), si `rendement_cuisson` est renseigné lorsque `est_cuisinable = true`, et si `est_non_evalue_manuel = false` ; `NON_EVALUE` sinon
   - `est_non_evalue_manuel boolean not null default false`
   - `source text` (optionnel) — provenance libre des valeurs (ex. `Ciqual 2025 — 9100`) ; informatif (`RG-REF-07`)
   - `reference_externe text` (optionnel) — identifiant de l'aliment dans la source externe : code-barres, code Ciqual ou autre ; informatif, texte libre (les zéros de tête sont conservés) (`RG-REF-07`)

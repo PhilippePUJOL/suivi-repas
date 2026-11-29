@@ -22,7 +22,7 @@ export async function listerAlimentsActifs(mandantId) {
  */
 export async function creerAliment(mandantId, champs) {
   const ligne = { mandant_id: mandantId, nom: String(champs.nom).trim(), est_cuisinable: Boolean(champs.est_cuisinable) };
-  for (const c of ['icone', 'rendement_cuisson', ...GRANDEURS_ALIMENT, 'est_non_evalue_manuel', 'source', 'reference_externe']) {
+  for (const c of ['icone', 'rendement_cuisson', ...GRANDEURS_ALIMENT, 'est_non_evalue_manuel', 'source', 'reference_externe', 'est_base_courante', 'grammage_base_defaut']) {
     if (champs[c] !== undefined && champs[c] !== null && champs[c] !== '') ligne[c] = champs[c];
   }
   if (!ligne.est_cuisinable) delete ligne.rendement_cuisson;
