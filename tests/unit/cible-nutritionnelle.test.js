@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   poidsApplicable, referenceEnergetique, cibleEffective, ciblesEffectivesDuJour, moyenneCiblesEffectives,
-  positionner, ecartACible, nuanceEcart, sommesEnergieEtDepense, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, echelleBarre,
+  positionner, ecartACible, nuanceEcart, sommesEnergieEtDepense, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, sensPosition, echelleBarre,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import {
   lundiDeLaSemaine, joursDeLaSemaine, septDerniersJours, agregatsParJour, agregatPeriode, repartitionParType,
@@ -111,10 +111,14 @@ test('plage ouverte : sel ≤ 5 g, glucides ≥ ; écart à la borne la plus pro
 test('CA-16 : valeur cible d\'énergie 2 000 kcal, 1 850 kcal → −150 kcal', () => {
   const cible = cibleEffective(valeurCible('ENERGIE_KCAL', 2000), {});
   const p = positionner(1850, cible);
-  assert.equal(p.position, 'VALEUR');
+  assert.equal(p.position, 'SOUS'); // hors de la zone ± 100 kcal
   assert.equal(p.ecart, -150);
   assert.equal(libellePosition('energie_kcal', p), '−150 kcal par rapport à la cible');
-  assert.equal(libellePosition('energie_kcal', positionner(2100, cible)), '+100 kcal par rapport à la cible');
+  assert.equal(libellePosition('energie_kcal', positionner(2100, cible)), '+100 kcal par rapport à la cible, dans la cible');
+  assert.equal(positionner(2100, cible).position, 'DANS'); // borne incluse
+  assert.equal(positionner(1900, cible).position, 'DANS');
+  assert.equal(positionner(2101, cible).position, 'AU_DESSUS');
+  assert.equal(positionner(2000, cible).ecart, 0);
   assert.equal(esp(libelleCibleEffective(cible)), '2 000 kcal');
   assert.equal(ecartACible(1850, cible), -150);
   assert.equal(ecartACible(1850, undefined), null);
@@ -204,17 +208,22 @@ test('répartition de l\'énergie par type de prise', () => {
   assert.deepEqual(r.map((x) => [x.libelle, x.energie_kcal]), [['Déjeuner', 200], ['Dîner', 300]]);
 });
 
-test('indicateurPosition : ✓ ou ✗ seuls, sans écart chiffré', async () => {
+test('indicateurPosition : ✓ / ↑ / ↓ seuls, sans écart chiffré', async () => {
   const { indicateurPosition } = await import('../../shared/utils/cible-nutritionnelle.js');
   const plage = { calculable: true, forme: 'PLAGE', grandeur: 'fibres_g', basse: 25, haute: 38 };
   const resume = (i) => i && { symbole: i.symbole, hors: i.hors };
-  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(22.4, plage))), { symbole: '✗', hors: true });
-  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(40, plage))), { symbole: '✗', hors: true });
+  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(22.4, plage))), { symbole: '↓', hors: true });
+  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(40, plage))), { symbole: '↑', hors: true });
   assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(30, plage))), { symbole: '✓', hors: false });
   assert.equal(indicateurPosition('fibres_g', positionner(22.4, plage)).ecart, undefined);
   const valeur = { calculable: true, forme: 'VALEUR', grandeur: 'energie_kcal', valeur: 2000 };
-  assert.equal(indicateurPosition('energie_kcal', positionner(1850, valeur)), null);
+  assert.equal(indicateurPosition('energie_kcal', positionner(1850, valeur)).symbole, '↓');
+  assert.equal(indicateurPosition('energie_kcal', positionner(2150, valeur)).symbole, '↑');
+  assert.equal(indicateurPosition('energie_kcal', positionner(2080, valeur)).symbole, '✓'); // zone ± 100 kcal
   assert.equal(indicateurPosition('energie_kcal', positionner(2000, valeur)).symbole, '✓');
+  assert.equal(sensPosition(positionner(2150, valeur)), 'surplus');
+  assert.equal(sensPosition(positionner(1850, valeur)), 'deficit');
+  assert.equal(sensPosition(null), null);
   assert.equal(indicateurPosition('fibres_g', null), null);
 });
 
@@ -225,11 +234,11 @@ test('libelleEnergieSurCible : « consommé / cible »', async () => {
   assert.equal(libelleEnergieSurCible(1214.4, null).replace(/\s/g, ' '), '1 214 kcal');
 });
 
-test('nuance du graphique d\'écart : 4 niveaux par sens, bornes 100 / 300 / 500 kcal incluses', () => {
+test('nuance du graphique d\'écart : vert jusqu\'à 100 kcal, puis 3 niveaux par sens (300 / 500 kcal inclus)', () => {
   assert.equal(nuanceEcart(null), null);
-  assert.deepEqual(nuanceEcart(0), { sens: 'nul', niveau: 1 });
-  assert.deepEqual(nuanceEcart(100), { sens: 'positif', niveau: 1 });
-  assert.deepEqual(nuanceEcart(-100), { sens: 'negatif', niveau: 1 });
+  assert.deepEqual(nuanceEcart(0), { sens: 'cible', niveau: 1 });
+  assert.deepEqual(nuanceEcart(100), { sens: 'cible', niveau: 1 });
+  assert.deepEqual(nuanceEcart(-100), { sens: 'cible', niveau: 1 });
   assert.deepEqual(nuanceEcart(100.4), { sens: 'positif', niveau: 2 });
   assert.deepEqual(nuanceEcart(-300), { sens: 'negatif', niveau: 2 });
   assert.deepEqual(nuanceEcart(301), { sens: 'positif', niveau: 3 });

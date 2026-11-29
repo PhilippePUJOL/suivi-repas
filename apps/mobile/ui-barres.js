@@ -4,7 +4,7 @@
 import { el } from './dom.js';
 import { LIBELLES_GRANDEURS, UNITES_GRANDEURS, estRenseigne } from '../../shared/utils/grandeurs.js';
 import {
-  formaterCompact, indicateurPosition, estHorsCible, echelleBarre, libelleEnergieSurCible, MOTIFS_NON_CALCULABLE,
+  formaterCompact, indicateurPosition, sensPosition, echelleBarre, libelleEnergieSurCible, MOTIFS_NON_CALCULABLE,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import { indicateurIncompletude } from './ui.js';
 
@@ -69,11 +69,11 @@ function valeursReperes(grandeur, cible, echelle, classe = '') {
   });
 }
 
-/** Indicateur ✓ (dans la cible) ou ✗ (hors cible), sans écart chiffré (RG-CIB-03). */
+/** Indicateur ✓ (dans la cible, vert), ↑ (surplus, orange) ou ↓ (déficit, bleu ardoise), sans écart chiffré (RG-CIB-03). */
 function pastillePosition(grandeur, positionnement) {
   const p = indicateurPosition(grandeur, positionnement);
   return p && el('span', {
-    class: `barre__position${p.hors ? ' barre__position--hors' : ''}`, role: 'img', 'aria-label': p.libelle, title: p.libelle,
+    class: `barre__position barre__position--${p.sens}`, role: 'img', 'aria-label': p.libelle, title: p.libelle,
   }, p.symbole);
 }
 
@@ -97,11 +97,12 @@ export function barreGrandeur({
   const avecCible = Boolean(cible?.calculable || dont?.cible?.calculable); // échelle propre dès qu'une cible est dessinée
   const echelle = avecCible ? echellePropre(valeur, cible, dont) : (echelleCommune ?? echelleBarre(valeursEchelle(valeur, null, dont)));
   const v = estRenseigne(valeur) ? Number(valeur) : 0;
-  const hors = estHorsCible(positionnement);
-  const dontHors = dont ? estHorsCible(dont.positionnement) : false;
+  const sens = sensPosition(positionnement); // 'dans' | 'surplus' | 'deficit' | null
+  const dontSens = dont ? sensPosition(dont.positionnement) : null;
+  const dontSuffixe = dontSens && dontSens !== 'dans' ? dontSens : null; // « dont » : vert par défaut
   const estEnergie = grandeur === 'energie_kcal';
 
-  // En-tête : libellé, valeur (énergie : « consommé / cible »), ✓ ou ✗.
+  // En-tête : libellé, valeur (énergie : « consommé / cible »), ✓, ↑ ou ↓.
   const entete = sansEntete ? null : el('div', { class: 'barre__entete' },
     el('span', { class: 'barre__titre' }, titre),
     el('span', { class: 'barre__valeur' }, estEnergie ? libelleEnergieSurCible(valeur, cible) : avecUnite(grandeur, valeur)),
@@ -109,7 +110,7 @@ export function barreGrandeur({
     positionnement && causes.length > 0 && indicateurIncompletude(causes, surIncompletude));
 
   // Sous-grandeur sur sa propre ligne, dans la couleur de son segment (légende de la barre).
-  const ligneDont = dont && el('div', { class: `barre__dont-ligne${dontHors ? ' barre__dont-ligne--hors' : ''}` },
+  const ligneDont = dont && el('div', { class: `barre__dont-ligne${dontSuffixe ? ` barre__dont-ligne--${dontSuffixe}` : ''}` },
     el('span', {}, `${LIBELLES_GRANDEURS[dont.grandeur]} ${avecUnite(dont.grandeur, dont.valeur)}`),
     pastillePosition(dont.grandeur, dont.positionnement));
 
@@ -119,8 +120,8 @@ export function barreGrandeur({
 
   const piste = el('div', { class: 'barre__piste', 'aria-hidden': 'true' },
     bandeCible(cible, echelle),
-    placer(el('span', { class: `barre__remplissage${hors ? ' barre__remplissage--hors' : ''}` }), { width: pourcent(v, echelle) }),
-    dont && placer(el('span', { class: `barre__dont${dontHors ? ' barre__dont--hors' : ''}` }), { width: pourcent(dont.valeur, echelle) }),
+    placer(el('span', { class: `barre__remplissage${sens ? ` barre__remplissage--${sens}` : ''}` }), { width: pourcent(v, echelle) }),
+    dont && placer(el('span', { class: `barre__dont${dontSuffixe ? ` barre__dont--${dontSuffixe}` : ''}` }), { width: pourcent(dont.valeur, echelle) }),
     traitsCible(cible, echelle),
     dont && traitsCible(dont.cible, echelle));
 
@@ -128,7 +129,7 @@ export function barreGrandeur({
   // (cette dernière dans la couleur de la sous-grandeur). L'énergie n'en a pas : sa cible est dans l'en-tête.
   const reperes = estEnergie ? [] : [
     ...valeursReperes(grandeur, cible, echelle),
-    ...(dont ? valeursReperes(dont.grandeur, dont.cible, echelle, ` barre__valeur-repere--dont${dontHors ? ' barre__valeur-repere--dont-hors' : ''}`) : []),
+    ...(dont ? valeursReperes(dont.grandeur, dont.cible, echelle, ` barre__valeur-repere--dont${dontSuffixe ? ` barre__valeur-repere--dont-${dontSuffixe}` : ''}`) : []),
   ];
 
   return el('div', { class: 'barre', 'data-grandeur': grandeur },

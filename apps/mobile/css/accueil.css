@@ -4,22 +4,26 @@
 .nombre { font-variant-numeric: tabular-nums; text-align: right; }
 .encart-cibles { display: flex; align-items: center; gap: var(--espace-2); flex-wrap: wrap; padding: var(--espace-2) var(--espace-3); border: 1px dashed var(--couleur-bordure); border-radius: var(--rayon-m); }
 
-/* ---------- Barre de grandeur (docs/03 §4.8) : bleu dans la cible, rouge hors cible ; teinte foncée pour la sous-grandeur */
+/* ---------- Barre de grandeur (docs/03 §4.8) : vert dans la cible, orange en surplus, bleu ardoise en déficit ; teinte foncée pour la sous-grandeur */
 .barres { gap: var(--espace-3); }
 .barre { display: flex; flex-direction: column; gap: 2px; }
 .barre__entete { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--espace-2); }
 .barre__titre { font-weight: 600; }
 .barre__valeur { font-weight: 700; font-variant-numeric: tabular-nums; }
 .barre__dont-ligne { display: flex; align-items: baseline; gap: var(--espace-2); font-size: var(--taille-s); color: var(--couleur-dans-cible-foncee); }
-.barre__dont-ligne--hors { color: var(--couleur-hors-cible-foncee); }
+.barre__dont-ligne--surplus { color: var(--couleur-surplus-fonce); }
+.barre__dont-ligne--deficit { color: var(--couleur-deficit-fonce); }
 .barre__cible { margin: 0; font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
 
 .barre__piste { position: relative; height: 14px; margin-top: 2px; border-radius: 7px; background: var(--couleur-fond); overflow: hidden; }
 .barre__remplissage, .barre__dont { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 0 0 7px; transition: width var(--duree); }
-.barre__remplissage { background: var(--couleur-principale); opacity: 0.85; }
-.barre__remplissage--hors { background: var(--couleur-hors-cible); opacity: 1; }
+.barre__remplissage { background: var(--couleur-texte-secondaire); } /* sans cible : gris neutre */
+.barre__remplissage--dans { background: var(--couleur-dans-cible); }
+.barre__remplissage--surplus { background: var(--couleur-surplus); }
+.barre__remplissage--deficit { background: var(--couleur-deficit); }
 .barre__dont { background: var(--couleur-dans-cible-foncee); }
-.barre__dont--hors { background: var(--couleur-hors-cible-foncee); }
+.barre__dont--surplus { background: var(--couleur-surplus-fonce); }
+.barre__dont--deficit { background: var(--couleur-deficit-fonce); }
 .barre__plage {
   position: absolute; top: 0; bottom: 0;
   background: repeating-linear-gradient(45deg, rgba(28, 36, 48, 0.28) 0 2px, transparent 2px 6px);
@@ -37,9 +41,12 @@
 .barre__valeur-repere--gauche { transform: none; }
 .barre__valeur-repere--droite { transform: translateX(-100%); }
 .barre__valeur-repere--dont { color: var(--couleur-dans-cible-foncee); font-weight: 600; }
-.barre__valeur-repere--dont-hors { color: var(--couleur-hors-cible-foncee); }
+.barre__valeur-repere--dont-surplus { color: var(--couleur-surplus-fonce); }
+.barre__valeur-repere--dont-deficit { color: var(--couleur-deficit-fonce); }
 .barre__position { font-size: var(--taille-s); font-weight: 700; color: var(--couleur-texte-secondaire); }
-.barre__position--hors { color: var(--couleur-hors-cible-foncee); }
+.barre__position--dans { color: var(--couleur-dans-cible-foncee); }
+.barre__position--surplus { color: var(--couleur-surplus-fonce); }
+.barre__position--deficit { color: var(--couleur-deficit-fonce); }
 
 /* ---------- Vue Semaine : liste des 7 jours */
 .jours-semaine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -62,13 +69,11 @@
   content: ''; position: absolute; left: 0; right: 0; top: var(--zero); border-top: 2px solid var(--couleur-texte-secondaire);
 }
 .graphe__barre { position: absolute; left: 22%; right: 22%; background: var(--couleur-principale); border-radius: 3px; }
-.graphe__barre--nul { background: var(--couleur-texte-secondaire); }
-/* Nuances claire et normale : liseré de la nuance sombre, pour un contraste ≥ 3:1 sur la surface (WCAG 1.4.11). */
-.graphe__barre--positif-1 { background: var(--ecart-positif-1); box-shadow: inset 0 0 0 1px var(--ecart-positif-3); }
+/* Nuance normale : liseré de la nuance sombre, pour un contraste ≥ 3:1 sur la surface (WCAG 1.4.11). */
+.graphe__barre--cible { background: var(--couleur-dans-cible); }
 .graphe__barre--positif-2 { background: var(--ecart-positif-2); box-shadow: inset 0 0 0 1px var(--ecart-positif-3); }
 .graphe__barre--positif-3 { background: var(--ecart-positif-3); }
 .graphe__barre--positif-4 { background: var(--ecart-positif-4); }
-.graphe__barre--negatif-1 { background: var(--ecart-negatif-1); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
 .graphe__barre--negatif-2 { background: var(--ecart-negatif-2); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
 .graphe__barre--negatif-3 { background: var(--ecart-negatif-3); }
 .graphe__barre--negatif-4 { background: var(--ecart-negatif-4); }

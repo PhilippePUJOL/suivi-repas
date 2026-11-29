@@ -190,7 +190,7 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   el('strong', {}, `${formaterCompact('energie_kcal', sommes.consommee)} / ${formaterCompact('energie_kcal', sommes.depense)} kcal`));
 
   const legende = avecCible
-    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense (orange) ; au-dessous, inférieur (bleu). Plus la teinte est foncée, plus l\'écart est grand (seuils 100, 300 et 500 kcal).'
+    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense (orange) ; au-dessous, inférieur (bleu) ; en vert, écart de 100 kcal au plus (dans la cible). Plus la teinte est foncée, plus l\'écart est grand (seuils 300 et 500 kcal).'
     : 'Énergie de chaque jour (kcal). Définissez une cible d\'énergie pour voir les écarts.';
 
   return el('section', { class: `carte pile graphe${avecCible ? ' graphe--ecarts' : ''}`, 'aria-labelledby': 'titre-graphe' },

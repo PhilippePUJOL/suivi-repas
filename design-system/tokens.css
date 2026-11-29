@@ -16,16 +16,20 @@
   --couleur-principale-texte: #ffffff;
   --couleur-principale-douce: #e6eef6;
   --couleur-ambre: #b26a00;              /* avertissement (incomplétude, encarts) */
-  --couleur-dans-cible-foncee: #1f4468;  /* sous-grandeur dans la cible : bleu ardoise foncé */
-  --couleur-hors-cible: #d64541;         /* barre hors cible : rouge clair (docs/03 §4.8) */
-  --couleur-hors-cible-foncee: #8e1c17;  /* sous-grandeur hors cible, ✗ : rouge foncé */
+  /* Position par rapport à la cible (docs/03 §4.8) : vert dans la cible, orange en surplus, bleu ardoise en déficit. */
+  --couleur-dans-cible: #2e7d4f;
+  --couleur-dans-cible-foncee: #1b5e3a;  /* sous-grandeur, ✓ et valeurs repères */
+  --couleur-surplus: var(--ecart-positif-3);
+  --couleur-surplus-fonce: var(--ecart-positif-4);
+  --couleur-deficit: var(--couleur-principale);
+  --couleur-deficit-fonce: #1f4468;
   --couleur-ambre-douce: #fff4e0;
   --couleur-danger: #b3261e;             /* actions destructrices uniquement */
   --couleur-danger-douce: #fdecea;
   --couleur-test: #e8730c;               /* bandeau du mandant TEST */
-  /* Graphique d'écart de la vue 7 jours (docs/03 §5.2.3) : |écart| ≤ 100, ≤ 300, ≤ 500, au-delà (kcal). */
-  --ecart-positif-1: #f7c98c; --ecart-positif-2: #e08a1e; --ecart-positif-3: #a85f00; --ecart-positif-4: #5c3300;
-  --ecart-negatif-1: #a9c8e6; --ecart-negatif-2: #5b8fc4; --ecart-negatif-3: #2f5d8a; --ecart-negatif-4: #16314d;
+  /* Graphique d'écart de la vue 7 jours (docs/03 §5.2.3) : |écart| ≤ 100 (vert, dans la cible), ≤ 300, ≤ 500, au-delà (kcal). */
+  --ecart-positif-2: #e08a1e; --ecart-positif-3: #a85f00; --ecart-positif-4: #5c3300;
+  --ecart-negatif-2: #5b8fc4; --ecart-negatif-3: #2f5d8a; --ecart-negatif-4: #16314d;
 
   --espace-1: 4px;
   --espace-2: 8px;

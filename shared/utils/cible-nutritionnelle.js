@@ -25,6 +25,8 @@ export const MOTIFS_NON_CALCULABLE = Object.freeze({
 
 // Tolérance contre les erreurs d'arithmétique flottante (ex. 25 % × 2 000 ÷ 9), sans arrondi.
 const EPSILON = 1e-9;
+/** Demi-largeur (kcal, bornes incluses) de la zone « dans la cible » autour d'une valeur cible d'énergie (RG-CIB-03). */
+export const TOLERANCE_VALEUR_CIBLE_KCAL = 100;
 
 const nombre = (v) => (estRenseigne(v) ? Number(v) : null);
 
@@ -123,7 +125,12 @@ export function moyenneCiblesEffectives(ciblesJours) {
 export function positionner(valeur, cible) {
   if (!cible || !cible.calculable || !estRenseigne(valeur)) return null;
   const v = Number(valeur);
-  if (cible.forme === 'VALEUR') return { position: 'VALEUR', ecart: v - cible.valeur };
+  if (cible.forme === 'VALEUR') {
+    // Valeur cible (énergie) : zone « dans la cible » de ± TOLERANCE_VALEUR_CIBLE_KCAL autour de la valeur ; l'écart reste signé.
+    const ecart = v - cible.valeur;
+    const position = Math.abs(ecart) <= TOLERANCE_VALEUR_CIBLE_KCAL + EPSILON ? 'DANS' : ecart > 0 ? 'AU_DESSUS' : 'SOUS';
+    return { position, ecart, valeurCible: true };
+  }
   if (cible.basse !== null && v < cible.basse - EPSILON) return { position: 'SOUS', ecart: v - cible.basse };
   if (cible.haute !== null && v > cible.haute + EPSILON) return { position: 'AU_DESSUS', ecart: v - cible.haute };
   return { position: 'DANS', ecart: 0 };
@@ -139,15 +146,16 @@ export function ecartACible(valeur, cible) {
 export const SEUILS_NUANCE_ECART = [100, 300, 500];
 
 /**
- * Nuance d'une barre du graphique d'écart : { sens: 'positif'|'negatif'|'nul', niveau: 1 (claire) à 4 (très sombre) },
- * ou null si l'écart est absent. |écart| ≤ 100 → 1 ; ≤ 300 → 2 ; ≤ 500 → 3 ; au-delà → 4.
+ * Nuance d'une barre du graphique d'écart : { sens: 'cible'|'positif'|'negatif', niveau },
+ * ou null si l'écart est absent. |écart| ≤ 100 → 'cible' (vert) ; ≤ 300 → 2 ; ≤ 500 → 3 ; au-delà → 4.
  */
 export function nuanceEcart(ecart) {
   if (ecart === null || ecart === undefined || !Number.isFinite(Number(ecart))) return null;
   const e = Number(ecart);
   const a = Math.abs(e);
   const niveau = 1 + SEUILS_NUANCE_ECART.filter((s) => a > s).length;
-  return { sens: e > 0 ? 'positif' : e < 0 ? 'negatif' : 'nul', niveau };
+  if (a <= SEUILS_NUANCE_ECART[0]) return { sens: 'cible', niveau: 1 }; // dans la cible (vert)
+  return { sens: e > 0 ? 'positif' : 'negatif', niveau };
 }
 
 /**
@@ -207,34 +215,41 @@ export function libellePosition(grandeur, positionnement) {
   if (!positionnement) return null;
   const { position, ecart } = positionnement;
   const ecartTexte = avecUnite(grandeur, Math.abs(ecart));
+  if (positionnement.valeurCible) { // valeur cible (énergie) : écart signé, et zone « dans la cible » le cas échéant
+    const signe = Math.abs(ecart) < EPSILON ? 'Égale à la cible' : `${ecart < 0 ? '−' : '+'}${ecartTexte} par rapport à la cible`;
+    return position === 'DANS' && Math.abs(ecart) >= EPSILON ? `${signe}, dans la cible` : signe;
+  }
   switch (position) {
-    case 'DANS': return 'Dans la plage';
     case 'SOUS': return `Sous la plage de ${ecartTexte}`;
     case 'AU_DESSUS': return `Au-dessus de la plage de ${ecartTexte}`;
-    default: {
-      if (Math.abs(ecart) < EPSILON) return 'Égale à la cible';
-      return `${ecart < 0 ? '−' : '+'}${ecartTexte} par rapport à la cible`;
-    }
+    default: return 'Dans la plage';
+  }
+}
+
+/** Sens de la position par rapport à la cible : 'dans' (vert), 'surplus' (orange), 'deficit' (bleu ardoise) ou null. */
+export function sensPosition(positionnement) {
+  switch (positionnement?.position) {
+    case 'DANS': return 'dans';
+    case 'AU_DESSUS': return 'surplus';
+    case 'SOUS': return 'deficit';
+    default: return null;
   }
 }
 
 /**
  * Indicateur de position (RG-CIB-03, docs/03 §4.8) : un symbole seul, sans écart chiffré.
- * ✓ dans la plage ou égale à la cible ; ✗ hors de la plage ; rien pour une valeur cible non atteinte
- * exactement (énergie : la barre et le trait suffisent).
- * Renvoie { symbole, hors, libelle (texte pour les lecteurs d'écran) } ou null.
+ * ✓ dans la cible (vert), ↑ au-dessus (surplus, orange), ↓ en dessous (déficit, bleu ardoise).
+ * Renvoie { symbole, sens, hors, libelle (texte pour les lecteurs d'écran) } ou null.
  */
 export function indicateurPosition(grandeur, positionnement) {
-  if (!positionnement) return null;
-  const { position, ecart } = positionnement;
-  if (position === 'DANS') return { symbole: '✓', hors: false, libelle: 'Dans la cible' };
-  if (position === 'SOUS') return { symbole: '✗', hors: true, libelle: 'Hors cible, en dessous' };
-  if (position === 'AU_DESSUS') return { symbole: '✗', hors: true, libelle: 'Hors cible, au-dessus' };
-  if (Math.abs(ecart) < EPSILON) return { symbole: '✓', hors: false, libelle: 'Égale à la cible' };
+  const sens = sensPosition(positionnement);
+  if (sens === 'dans') return { symbole: '✓', sens, hors: false, libelle: 'Dans la cible' };
+  if (sens === 'deficit') return { symbole: '↓', sens, hors: true, libelle: 'Hors cible, en dessous (déficit)' };
+  if (sens === 'surplus') return { symbole: '↑', sens, hors: true, libelle: 'Hors cible, au-dessus (surplus)' };
   return null;
 }
 
-/** Vrai si la valeur est hors cible (sous ou au-dessus d'une plage) : colore la barre en rouge (docs/03 §4.8). */
+/** Vrai si la valeur est hors cible (sous ou au-dessus). */
 export function estHorsCible(positionnement) {
   return positionnement?.position === 'SOUS' || positionnement?.position === 'AU_DESSUS';
 }
