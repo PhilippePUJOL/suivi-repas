@@ -1,5 +1,5 @@
 /* Coquille de l'application mobile (docs/03 §3). */
-#application { min-height: 100vh; display: flex; flex-direction: column; }
+#application { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
 .entete {
   position: sticky; top: 0; z-index: 20;
@@ -22,7 +22,7 @@
 .contenu--plein { padding-bottom: var(--espace-4); }
 
 .nav-basse {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  position: fixed; left: 0; right: 0; bottom: var(--clavier, 0px); z-index: 30;
   display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
   height: calc(var(--hauteur-nav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
   background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
@@ -76,7 +76,7 @@
 .ligne-element .note { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); font-style: italic; }
 .champ-recherche { text-align: left; color: var(--couleur-texte-secondaire); justify-content: flex-start; }
 .pied-saisie {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+  position: fixed; left: 0; right: 0; bottom: var(--clavier, 0px); z-index: 25;
   background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
   padding: var(--espace-3) var(--espace-4) calc(var(--espace-3) + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: var(--espace-2); box-shadow: 0 -2px 10px rgba(20, 30, 45, 0.08);
@@ -94,3 +94,9 @@ details.valeurs-facultatives summary { cursor: pointer; min-height: var(--cible-
 
 /* Écran « Connexion réseau requise » (docs/03 §7) */
 .reseau-requis { display: flex; flex-direction: column; justify-content: center; gap: var(--espace-4); min-height: 100vh; text-align: center; }
+
+/* ---------- Clavier virtuel ouvert (docs/03 §4.9) : l'espace est réservé au champ et à la barre d'action */
+.clavier-ouvert .nav-basse { display: none; }
+.clavier-ouvert .contenu { padding-bottom: 40vh; }
+.clavier-ouvert .saisie-ecran { padding-bottom: 40vh; }
+.clavier-ouvert .pied-saisie .pied-contenu { display: none; }

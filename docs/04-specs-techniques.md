@@ -492,6 +492,7 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - conservation de la saisie en cas d'erreur ;
   - cibles tactiles ≥ 44×44 px ;
   - focus / libellés ;
+  - clavier virtuel (`docs/03` §4.9) : balise viewport `interactive-widget=resizes-content` (Chrome Android), repli par `visualViewport` (variable CSS `--clavier`, classe `clavier-ouvert`, iOS) dans `apps/mobile/clavier.js` ; `enterkeyhint` posé dynamiquement à la prise de focus (`next` puis `done` sur le dernier champ, `search` pour une recherche) ; Entrée n'enregistre jamais ;
   - `prefers-reduced-motion` ;
   - exigences de fluidité / rapidité.
 

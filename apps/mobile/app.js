@@ -7,6 +7,7 @@ import { verifierMandant } from '../../shared/services/mandant.service.js';
 import { el, remplacer } from './dom.js';
 import { bandeauErreur, notifier } from './ui.js';
 import { installerGardeRacine } from './historique.js';
+import { installerClavier } from './clavier.js';
 import { contexte, naviguer, rediriger, quitterSession, choisirUnMandant, definirRafraichissement } from './navigation.js';
 import { afficherReseauRequis } from './screens/reseau-requis.js';
 import * as ecranConnexion from './screens/connexion/connexion.screen.js';
@@ -181,6 +182,7 @@ async function demarrer() {
     if (evenement === 'SIGNED_OUT') contexte.session = null;
   });
   installerGardeRacine(notifier);
+  installerClavier();
   definirRafraichissement(afficherRoute);
   window.addEventListener('hashchange', afficherRoute);
   window.addEventListener('online', () => { if (reseauRequisAffiche) afficherRoute(); }); // retour du réseau
