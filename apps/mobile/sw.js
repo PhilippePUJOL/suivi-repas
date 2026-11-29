@@ -3,7 +3,7 @@
 // données utilisateur (les appels à Supabase, sur une autre origine, ne sont pas interceptés).
 // Stratégie « réseau d'abord » : la version en ligne est toujours préférée ; le cache ne sert
 // qu'à afficher l'interface si le réseau manque (la saisie exige de toute façon le réseau).
-const VERSION = 'suivi-repas-v6';
+const VERSION = 'suivi-repas-v7';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -28,7 +28,8 @@ self.addEventListener('fetch', (evenement) => {
 
   evenement.respondWith((async () => {
     try {
-      const reponse = await fetch(requete);
+      // 'no-cache' : revalidation systématique auprès du serveur (GitHub Pages met les fichiers en cache 10 min).
+      const reponse = await fetch(requete, { cache: 'no-cache' });
       if (reponse.ok && reponse.type === 'basic') {
         const cache = await caches.open(VERSION);
         await cache.put(requete, reponse.clone());
