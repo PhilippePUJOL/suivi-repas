@@ -7,7 +7,6 @@ import {
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
 import { ligneGlissante } from '../../glisser.js';
-import { boutonCaloriesActives } from '../../calories-actives.js';
 import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
 import { listerPrisesDuJour, supprimerPrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
 import {
@@ -182,8 +181,7 @@ export function afficher(conteneur, contexte) {
       const total = agregerAgregats(prises.map((p) => agregerElements(p.elements)));
       remplacer(zoneTotal, el('div', { class: 'ligne-total' },
         el('span', { class: 'total-jour' }, `${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal`),
-        prises.length > 0 && indicateurIncompletude(total.causes),
-        boutonCaloriesActives({ mandantId: contexte.mandant.id, date: contexte.dateSelectionnee }).noeud));
+        prises.length > 0 && indicateurIncompletude(total.causes)));
       remplacer(zoneListe, prises.length === 0
         ? el('div', { class: 'carte pile' },
           el('p', {}, 'Aucune prise alimentaire ce jour'),

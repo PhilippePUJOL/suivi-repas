@@ -205,7 +205,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 ### 4.10. Calories actives du jour (`RG-ACT-01` à `03`)
 
-* Bouton discret « 🔥 320 kcal actives » placé **à droite du total d'énergie du jour** (accueil vue Jour, carte Énergie ; journal, rappel du total), `0 kcal actives` par défaut ; cible tactile ≥ 44 px, libellé accessible « Calories actives du jour : 320 kcal. Modifier ».
+* Bouton discret « 🔥 320 kcal actives » placé **à droite du total d'énergie du jour** (accueil vue Jour, carte Énergie uniquement ; l'écran Journal n'en affiche pas), `0 kcal actives` par défaut ; cible tactile ≥ 44 px, libellé accessible « Calories actives du jour : 320 kcal. Modifier ».
 * Un clic ouvre une **feuille** « Calories actives » : rappel de la date, champ numérique décimal (virgule acceptée, vide = 0), mention « Elle s'ajoute à la cible d'énergie du jour et aux cibles qui en dépendent ; elle ne modifie pas les valeurs du jour », barre d'action **Annuler** / **Enregistrer** (4.9). Valeur refusée hors de `0` à `20 000` avec un message en français ; en cas d'échec réseau, la feuille reste ouverte avec l'erreur (jamais de fausse réussite). Après enregistrement, la nouvelle valeur apparaît sur le bouton ; sur l'accueil, la cible d'énergie et les cibles en % de l'énergie de la journée sont recalculées aussitôt (`RG-ACT-03`).
 * La valeur suit la **date affichée** (jour précédent / suivant compris). Un échec de lecture n'empêche pas l'écran de s'afficher : le bouton reste à `0` et une notification signale l'erreur.
 
@@ -266,12 +266,12 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 #### 5.2.2. Vue Semaine (`F-DASH-03`)
 * Navigation : `‹` semaine précédente, « Semaine du 23 au 29 novembre », `›` semaine suivante. La semaine calendaire va du lundi au dimanche.
 * Carte principale : **`Moyenne journalière`** de chaque grandeur (calculée sur les seuls jours comportant au moins une prise alimentaire), chacune avec sa barre de grandeur, comme dans la vue Jour (`RG-CIB-03`) ; mention du nombre de jours pris en compte (« Moyenne sur 5 jours avec prises »). L'`Agrégat nutritionnel` total de la semaine est affiché en dessous, sans repère de cible (les cibles sont journalières).
-* Liste des 7 jours (lundi à dimanche) : énergie du jour, pastille `✓` lorsqu'elle est égale à la cible d'énergie du jour (cible + calories actives du jour), sans écart chiffré, indicateur d'incomplétude par jour ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
+* Liste des 7 jours (lundi à dimanche) : date, indicateur d'incomplétude et énergie du jour (`kcal`), sans positionnement par rapport à la cible d'énergie ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
 * Si aucune prise n'existe dans la semaine : `Moyenne journalière` affichée `—`, sans positionnement.
 
 #### 5.2.3. Vue 7 jours (`F-DASH-03`)
 * Période glissante des 7 derniers jours, se terminant aujourd'hui inclus.
-* **Avec une cible d'énergie** : graphique des **écarts à la cible** par jour (cible du jour = cible d'énergie + calories actives du jour ; seule représentation d'écart conservée, sous forme graphique), en barres verticales de part et d'autre d'une ligne zéro (au-dessus : apport supérieur à la cible ; au-dessous : inférieur). Pour une plage cible, l'écart est mesuré à la borne la plus proche et vaut `0` dans la plage. Le total de chaque jour s'affiche au tap sur la barre.
+* **Avec une cible d'énergie** : graphique « Écart à la dépense énergétique » par jour : énergie consommée (calories des prises alimentaires) moins `Dépense énergétique` du jour, égale à la cible d'énergie (assimilée au `Métabolisme de base (BMR)`) + `Calories actives` du jour (`RG-ACT-03`) ; seule représentation d'écart conservée, sous forme graphique. Barres verticales de part et d'autre d'une ligne zéro ; légende : « Énergie consommée moins dépense énergétique du jour (cible d'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense ; au-dessous, inférieur. » Pour une plage cible, l'écart est mesuré à la borne la plus proche et vaut `0` dans la plage. Le total de chaque jour s'affiche au tap sur la barre.
 * **Sans cible d'énergie** : barres verticales de l'énergie (`kcal`) par jour.
 * Dans les deux cas, les jours incomplets portent l'indicateur au-dessus de la barre ; un tap sur une barre ouvre E-03 à cette date.
 * Sous le graphique : `Moyenne journalière` de chaque grandeur avec sa barre de grandeur, puis `Agrégat nutritionnel` de la période.
@@ -283,7 +283,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 **Contenu** :
 1. Navigation de date identique à la vue Jour de E-02 (date partagée, 3.5).
-2. Rappel compact du total du jour (`kcal` + indicateur d'incomplétude) et, à sa droite, les **calories actives** du jour modifiables au clic (4.10, `RG-ACT-02`).
+2. Rappel compact du total du jour (`kcal` + indicateur d'incomplétude), sans **calories actives** : elles ne sont ni affichées ni modifiables sur cet écran (4.10, `RG-ACT-02`).
 3. Liste chronologique des **cartes de prise alimentaire** (`F-JRN-01`) :
    * heure (`08:15`), icône et libellé du `Type de prise alimentaire` ;
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
@@ -491,7 +491,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 1. E-02 → vue **Semaine** : agrégat de la semaine en cours, `Moyenne journalière` sur les jours avec prises, liste des 7 jours.
 2. `‹` semaine précédente pour comparer.
 3. Un jour porte l'indicateur d'incomplétude → tap → E-03 à cette date.
-4. Vue **7 jours** : graphique de l'énergie par jour sur la période glissante.
+4. Vue **7 jours** : graphique de l'écart entre l'énergie consommée et la dépense énergétique de chaque jour (cible d'énergie + calories actives) sur la période glissante, ou de l'énergie par jour sans cible d'énergie.
 
 *Critères* : `CA-06` (mise à jour des agrégats de semaine).
 
@@ -635,12 +635,12 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q11** | Visualisation des cibles. | Une seule barre par grandeur montrant la valeur, la cible et la sous-grandeur « dont » (4.8). | — |
 | **Q12** | Bases des cibles. | Valeur absolue (ex. sel), par kg de poids de référence (ex. protéines 1,6 à 2 g/kg) ou en pourcentage de la référence énergétique (ex. lipides 25 à 35 %), la référence énergétique étant, au MVP, la cible d'énergie augmentée des calories actives du jour (révision du 29/11/2026). | `00` *Poids de référence*, *Référence énergétique* ; `RG-CIB-02`, `F-CFG-04`, `CA-16` ; `04` §3.7 |
 | **Q13** | Cible d'énergie dans le MVP, sans dépense énergétique. | Cible fixe saisie en configuration, assimilée au métabolisme de base ; la cible effective du jour est cette cible + les calories actives du jour (révision du 29/11/2026). En V2, le métabolisme de base viendra de l'intégration. | `00` *Cible nutritionnelle* ; `RG-CIB-01` |
-| **Q14** | Pourcentage de la cible atteinte. | Jamais affiché, pas plus que l'écart chiffré : position par `✓` / `✗` (révision du 29/11/2026) ; seul le graphique de la vue 7 jours trace l'écart d'énergie. | `RG-CIB-03` |
+| **Q14** | Pourcentage de la cible atteinte. | Jamais affiché, pas plus que l'écart chiffré : position par `✓` / `✗` (révision du 29/11/2026) ; seul le graphique de la vue 7 jours trace l'écart entre l'énergie consommée et la dépense énergétique du jour. | `RG-CIB-03` |
 | **Q15** | Cible des glucides. | Plage de 35 à 55 % de l'énergie, sans calcul de l'énergie restante après lipides et protéines (5.6.3). | — |
 | **Q16** | Cible des sucres. | Cible sur les sucres totaux (« dont sucres »), avec une valeur haute de départ à 50 g, les sucres ajoutés n'étant pas distingués (5.6.3). | — |
 | **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec un bouton « Rétablir les cibles de départ » (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |
 | **Q18** | Reconnexion à chaque ouverture. | Session conservée sur l'appareil (Google sollicité seulement à la première connexion ou après déconnexion) ; dernier `Mandant` mémorisé et rouvert automatiquement ; changement de `Mandant` depuis E-06 sans nouvelle authentification (validé le 27/11/2026). | `00` *Mandant* ; `01` §3.1 ; `RG-MND-02`, `RG-MND-04`, `F-AUTH-01`, `F-AUTH-03`, `F-CFG-03`, `CA-01` ; `04` §4.1, §5 |
-| **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne, total de la journée face à la cible dans le pied de la saisie, écarts à la cible dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
+| **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne, total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
 
 ### 10.2. Points ouverts
 
