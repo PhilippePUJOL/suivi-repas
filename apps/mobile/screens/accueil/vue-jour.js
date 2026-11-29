@@ -6,7 +6,6 @@ import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesDuJour } from '../../../../shared/services/prise-alimentaire.service.js';
 import { agregerElements, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { ciblesEffectivesDuJour, positionner } from '../../../../shared/utils/cible-nutritionnelle.js';
-import { repartitionParType } from '../../../../shared/utils/agregat-periode.js';
 
 /**
  * @returns {Promise<Node[]>} blocs de la vue
@@ -41,15 +40,6 @@ export async function construireVueJour({ mandantId, date, cibles, poids, versJo
     blocs.push(el('div', { class: 'encart-cibles' },
       el('span', { class: 'grandit texte-secondaire' }, 'Aucune cible nutritionnelle définie.'),
       el('button', { class: 'bouton bouton--discret', type: 'button', onclick: versCibles }, 'Définir mes cibles nutritionnelles')));
-  }
-
-  const repartition = repartitionParType(prises);
-  if (repartition.length > 0) {
-    blocs.push(el('section', { class: 'carte pile', 'aria-labelledby': 'titre-repartition' },
-      el('h2', { id: 'titre-repartition', class: 'texte-secondaire' }, 'Énergie par type de prise'),
-      el('ul', { class: 'repartition' }, repartition.map((t) => el('li', { class: 'ligne ligne--espacee' },
-        el('span', {}, `${t.icone} ${t.libelle}`.trim(), indicateurIncompletude(t.causes, () => versJournal(date))),
-        el('span', { class: 'nombre' }, `${formaterValeur('energie_kcal', t.energie_kcal)} kcal`))))));
   }
 
   blocs.push(el('button', { class: 'bouton', type: 'button', onclick: () => versJournal(date) }, 'Voir le journal du jour'));

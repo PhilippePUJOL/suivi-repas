@@ -1,6 +1,7 @@
 // E-06 — Cibles nutritionnelles et poids de référence (docs/03 §5.6.3, F-CFG-04, RG-CIB-01 à 07, CA-16).
+import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
 import {
   listerCibles, enregistrerCible, supprimerCible, retablirCiblesDeDepart,
   listerPoidsReference, ajouterPoidsReference, modifierPoidsReference, supprimerPoidsReference,
@@ -108,7 +109,7 @@ export function afficherCibles(conteneur, contexte) {
   function ouvrirFicheCible(grandeur) {
     const existante = cibleDe(grandeur);
     const energie = grandeur === 'ENERGIE_KCAL';
-    const { feuille, fermer } = ouvrirFeuille({ titre: `Cible : ${LIBELLES_CIBLES[grandeur]}`, pleine: true });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: `Cible : ${LIBELLES_CIBLES[grandeur]}`, pleine: true });
     const etat = {
       forme: existante?.forme_cible ?? 'VALEUR',
       base: existante?.base_cible ?? 'ABSOLUE',
@@ -184,7 +185,6 @@ export function afficherCibles(conteneur, contexte) {
     remplacer(feuille,
       el('h2', {}, `Cible : ${LIBELLES_CIBLES[grandeur]}`),
       erreurFiche, zoneForme, zoneBase, zoneChamps, apercu,
-      enregistrer,
       existante && el('button', {
         class: 'bouton bouton--large bouton--danger', type: 'button',
         onclick: async (e) => {
@@ -197,14 +197,14 @@ export function afficherCibles(conteneur, contexte) {
           } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
         },
       }, 'Supprimer la cible'),
-      el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler'));
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
     dessinerChoix();
   }
 
   // ---------------------------------------------------------------- poids de référence
   /** Fiche de saisie d'un poids ; `ligne` = entrée de l'historique à modifier, ou null (nouvelle valeur). */
   function ouvrirFichePoids(ligne, surFin) {
-    const { feuille, fermer } = ouvrirFeuille({ titre: ligne ? 'Modifier un poids' : 'Mettre à jour le poids' });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: ligne ? 'Modifier un poids' : 'Mettre à jour le poids' });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const saisiePoids = el('input', {
       class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off',
@@ -248,8 +248,7 @@ export function afficherCibles(conteneur, contexte) {
       el('label', { class: 'champ' }, el('span', {}, 'Poids (kg)'), saisiePoids),
       el('label', { class: 'champ' }, el('span', {}, 'Date d\'effet'), date),
       mention,
-      enregistrer,
-      el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler'));
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
     saisiePoids.focus();
   }
 
@@ -279,11 +278,12 @@ export function afficherCibles(conteneur, contexte) {
       el('h2', {}, 'Historique du poids'),
       erreurFiche,
       lignes.length === 0 ? el('p', {}, 'Aucun poids renseigné.') : el('ul', { class: 'config-liste' }, lignes),
-      el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Fermer'));
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Fermer')));
   }
 
   remplacer(conteneur, barreSections('cibles'), el('h2', {}, 'Cibles nutritionnelles'), zoneErreur, zoneContenu);
   remplacer(zoneContenu, chargement());
   charger();
-  return () => { actif = false; };
+  const retirerAction = definirActionCentrale(() => ouvrirFichePoids(null));
+  return () => { actif = false; retirerAction(); };
 }

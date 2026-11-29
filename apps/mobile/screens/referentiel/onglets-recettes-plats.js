@@ -1,5 +1,6 @@
 // E-05 — Onglets Recettes et Plats préparés du référentiel (docs/03 §5.5.1, F-CAT-02, F-CAT-03) :
 // liste avec recherche, filtre « Afficher les archivés », badges, restauration (RG-SUP-04).
+import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, notifier } from '../../ui.js';
 import { listerRecettes, archiverRecette } from '../../../../shared/services/recette.service.js';
@@ -122,7 +123,8 @@ function afficherListe(conteneur, contexte, nature) {
     zoneListe);
   remplacer(zoneListe, chargement());
   charger();
-  return () => { actif = false; };
+  const retirerAction = definirActionCentrale(() => ouvrirFiche(null));
+  return () => { actif = false; retirerAction(); };
 }
 
 export const afficherRecettes = (conteneur, contexte) => afficherListe(conteneur, contexte, 'recette');

@@ -8,7 +8,8 @@
 // Recettes et plats préparés (RG-REC-03, CA-11) : recherche unifiée, sélecteur de portion (Part, %, g si
 // le poids total est renseigné), suggestions et copies ; pied avec la journée face aux cibles (docs/03 §4.8).
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
+import { inscrire } from '../../historique.js';
+import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
 import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
@@ -539,7 +540,7 @@ export function afficher(conteneur, contexte, params = []) {
     const v = prise.valeurs;
     const detail = detailPiedOuvert ? el('div', { class: 'pile' }, el('h2', { class: 'titre-bloc' }, 'Cette prise'), blocValeurs(v)) : null;
     const bouton = el('button', {
-      class: 'bouton bouton--principal bouton--large', type: 'button',
+      class: 'bouton bouton--principal', style: 'flex: 2', type: 'button',
       disabled: Boolean(motif) || etat.enregistrement, 'aria-busy': etat.enregistrement ? 'true' : false,
       onclick: enregistrer,
     }, etat.enregistrement ? 'Enregistrement…' : 'Enregistrer');
@@ -557,12 +558,14 @@ export function afficher(conteneur, contexte, params = []) {
         detail,
         blocJournee(prise)),
       motif && el('p', { class: 'texte-secondaire' }, motif),
-      bouton);
+      el('div', { class: 'ligne' },
+        el('button', { class: 'bouton grandit', type: 'button', onclick: annuler }, 'Annuler'),
+        bouton));
   }
 
   // ---------------------------------------------------------------- recherche unifiée (docs/03 §4.5)
   function ouvrirRecherche() {
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Rechercher un élément', pleine: true });
+    const { feuille, fermer } = ouvrirFeuille({ titre: 'Rechercher un élément', pleine: true, confirmerAbandon: false });
     const resultats = el('div', { role: 'listbox', 'aria-label': 'Résultats' });
     const champ = el('input', {
       class: 'saisie', type: 'search', placeholder: 'Ajouter un aliment, une recette ou un plat préparé', autocomplete: 'off',
@@ -614,7 +617,7 @@ export function afficher(conteneur, contexte, params = []) {
   function ouvrirFeuilleElement(ligneSource, estNouvelle = false) {
     const ligne = { ...ligneSource };
     const a = ligne.aliment;
-    const { feuille, fermer } = ouvrirFeuille({ titre: nomElement(ligne) });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: nomElement(ligne) });
     const zoneErreur = el('div', { 'aria-live': 'polite' });
     const apercu = el('div');
     const objet = a ?? ligne.recette ?? ligne.plat_prepare;
@@ -624,7 +627,7 @@ export function afficher(conteneur, contexte, params = []) {
     };
     const elements = [el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, nomElement(ligne), ' ', badge(ligne)),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕'))];
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))];
     if (ligne.type_element !== 'ALIMENT') {
       elements.push(el('p', { class: 'texte-secondaire' }, `${NATURES[ligne.type_element].icone} ${NATURES[ligne.type_element].libelle}`));
     }
@@ -706,13 +709,13 @@ export function afficher(conteneur, contexte, params = []) {
         dessinerPied();
       },
     }, estNouvelle ? 'Ajouter' : 'Mettre à jour');
-    elements.push(valider);
     if (!estNouvelle) {
       elements.push(el('button', {
         class: 'bouton bouton--danger bouton--large', type: 'button',
         onclick: () => { etat.lignes = etat.lignes.filter((l) => l.cle !== ligne.cle); etat.modifie = true; fermer(); dessinerLignes(); dessinerPied(); },
       }, 'Retirer de la prise'));
     }
+    elements.push(barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), valider));
     remplacer(feuille, elements);
     majApercu();
     (portion ?? feuille.querySelector('.selecteur-portion input') ?? note).focus();
@@ -810,9 +813,23 @@ export function afficher(conteneur, contexte, params = []) {
   const avantDeQuitter = (e) => { if (etat.modifie) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', avantDeQuitter);
 
+  // Bouton Retour du smartphone : mêmes règles que ✕ (confirmation si la saisie est modifiée).
+  let garde = inscrire(surRetour);
+  async function surRetour() {
+    if (etat.modifie && !(await confirmer({
+      message: 'Abandonner cette saisie ? Les éléments ajoutés seront perdus.', libelleOui: 'Abandonner', libelleNon: 'Continuer la saisie', danger: true,
+    }))) {
+      garde = inscrire(surRetour);
+      return;
+    }
+    etat.modifie = false;
+    history.back(); // quitte l'écran de saisie vers l'écran précédent
+  }
+
   charger();
   return () => {
     actif = false;
+    garde.liberer({ historique: false });
     window.removeEventListener('beforeunload', avantDeQuitter);
   };
 }

@@ -1,6 +1,7 @@
 // E-06 — Bases courantes (docs/03 §5.6.2, F-CFG-02, RG-REF-06, CA-17).
+import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, chargement } from '../../ui.js';
 import {
   listerBasesCourantes, listerAlimentsCandidats, definirBaseCourante, modifierGrammageBase,
 } from '../../../../shared/services/configuration.service.js';
@@ -86,7 +87,7 @@ export function afficherBases(conteneur, contexte) {
 
   // ---------------------------------------------------------------- ajout (recherche restreinte aux aliments actifs)
   async function ouvrirAjout() {
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Ajouter une base courante', pleine: true });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: 'Ajouter une base courante', pleine: true, confirmerAbandon: false });
     const zoneResultats = el('div', { class: 'pile' });
     const recherche = el('input', {
       class: 'saisie', type: 'search', placeholder: 'Rechercher un aliment', autocomplete: 'off', 'aria-label': 'Rechercher un aliment',
@@ -128,8 +129,9 @@ export function afficherBases(conteneur, contexte) {
         el('h2', {}, choisi.nom),
         erreurFeuille,
         el('label', { class: 'champ' }, el('span', {}, 'Grammage par défaut (g) — facultatif'), grammage),
-        valider,
-        el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => { choisi = null; dessinerRecherche(); } }, 'Choisir un autre aliment'));
+        barreActions(
+          el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => { choisi = null; dessinerRecherche(); } }, 'Autre aliment'),
+          valider));
       grammage.focus();
     }
 
@@ -137,7 +139,7 @@ export function afficherBases(conteneur, contexte) {
       remplacer(feuille,
         el('h2', {}, 'Ajouter une base courante'),
         erreurFeuille, recherche, zoneResultats,
-        el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler'));
+        barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler')));
       dessinerResultats();
       recherche.focus();
     }
@@ -155,5 +157,6 @@ export function afficherBases(conteneur, contexte) {
   remplacer(conteneur, barreSections('bases'), el('h2', {}, 'Bases courantes'), zoneErreur, zoneListe);
   remplacer(zoneListe, chargement());
   charger();
-  return () => { actif = false; };
+  const retirerAction = definirActionCentrale(ouvrirAjout);
+  return () => { actif = false; retirerAction(); };
 }

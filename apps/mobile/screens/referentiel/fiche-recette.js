@@ -2,7 +2,7 @@
 // composition d'aliments avec poids et état à la pesée, poids total net facultatif, valeurs
 // calculées, en feuille plein écran.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import {
   enregistrerRecette, archiverRecette, supprimerRecette, compterUtilisationsRecette,
@@ -20,7 +20,7 @@ import { decisionSuppression } from './dialogues-referentiel.js';
  */
 export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
   const creation = !recette;
-  const { feuille, fermer } = ouvrirFeuille({ titre: creation ? 'Créer une recette' : recette.nom, pleine: true });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer une recette' : recette.nom, pleine: true });
   const etat = { est_archive: Boolean(recette?.est_archive), aliments: null };
   let compteur = 0;
   // Une ligne : { cle, aliment, est_element_supprime, etat_aliment, poidsTexte }
@@ -123,7 +123,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
         return;
       }
     }
-    const { feuille: recherche, fermer: fermerRecherche } = ouvrirFeuille({ titre: 'Ajouter un aliment', pleine: true });
+    const { feuille: recherche, fermer: fermerRecherche, annuler: annulerRecherche } = ouvrirFeuille({ titre: 'Ajouter un aliment', pleine: true, confirmerAbandon: false });
     const champ = el('input', { class: 'saisie', type: 'search', placeholder: 'Rechercher un aliment', autocomplete: 'off', 'aria-label': 'Rechercher un aliment' });
     const resultats = el('div', { class: 'carte', style: 'padding: 0; overflow: hidden', role: 'listbox', 'aria-label': 'Aliments' });
 
@@ -159,7 +159,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     remplacer(recherche,
       el('div', { class: 'ligne ligne--espacee' },
         el('h2', {}, 'Ajouter un aliment'),
-        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermerRecherche }, '✕')),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annulerRecherche }, '✕')),
       champ, resultats);
     dessiner();
     champ.focus();
@@ -228,7 +228,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, creation ? 'Créer une recette' : 'Fiche recette'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
     zoneErreur,
     etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivée')),
     el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
@@ -239,8 +239,8 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
       el('span', {}, 'Poids total net (g, facultatif)'), poidsTotal,
       el('small', { class: 'texte-secondaire' }, 'Renseignez-le pour pouvoir saisir une portion en grammes.')),
     zoneResume,
-    boutonEnregistrer,
-    actions);
+    actions,
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerLignes();
   dessinerResume();

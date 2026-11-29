@@ -74,7 +74,18 @@ textarea.saisie { padding: var(--espace-2) var(--espace-3); min-height: 64px; }
   border-radius: var(--rayon-l) var(--rayon-l) 0 0; padding: var(--espace-4);
   display: flex; flex-direction: column; gap: var(--espace-4);
 }
-.feuille--pleine { height: 100vh; max-height: 100vh; border-radius: 0; }
+.feuille--pleine { height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border-radius: 0; }
+.feuille { overscroll-behavior: contain; padding-bottom: calc(var(--espace-4) + env(safe-area-inset-bottom)); }
+
+/* ---------- Barre d'action fixée en bas d'une feuille : toujours visible, sans défiler (docs/03 §4.9) */
+.barre-actions {
+  position: sticky; bottom: calc(-1 * (var(--espace-4) + env(safe-area-inset-bottom))); z-index: 5;
+  display: flex; gap: var(--espace-2);
+  margin: 0 calc(-1 * var(--espace-4)); padding: var(--espace-3) var(--espace-4) calc(var(--espace-3) + env(safe-area-inset-bottom));
+  background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
+}
+.barre-actions .bouton { flex: 1; width: auto; }
+.barre-actions .bouton--principal { flex: 2; }
 
 /* ---------- Bloc de valeurs (docs/03 §4.3) */
 .valeurs { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--espace-3); font-size: var(--taille-s); }

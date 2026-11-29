@@ -3,7 +3,6 @@
 .date--seule { text-align: center; font-weight: 600; margin: 0; }
 .nombre { font-variant-numeric: tabular-nums; text-align: right; }
 .encart-cibles { display: flex; align-items: center; gap: var(--espace-2); flex-wrap: wrap; padding: var(--espace-2) var(--espace-3); border: 1px dashed var(--couleur-bordure); border-radius: var(--rayon-m); }
-.repartition { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-2); }
 
 /* ---------- Barre de grandeur */
 .barres { gap: var(--espace-4); }

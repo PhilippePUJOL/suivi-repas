@@ -1,6 +1,7 @@
 // E-06 — Types de prise alimentaire (docs/03 §5.6.1, F-CFG-01, RG-TMP-02 à 07, CA-12).
+import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
 import {
   listerTypesPriseAlimentaire, creerTypePriseAlimentaire, modifierTypePriseAlimentaire, reordonnerTypes,
   designerTypeParDefaut, archiverType, restaurerType, compterPrisesDuType, supprimerType,
@@ -178,7 +179,7 @@ export function afficherTypes(conteneur, contexte) {
   // ---------------------------------------------------------------- fiche d'un type
   function ouvrirFiche(type) {
     const creation = !type;
-    const { feuille, fermer } = ouvrirFeuille({ titre: creation ? 'Ajouter un type' : `Modifier ${type.libelle}`, pleine: true });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Ajouter un type' : `Modifier ${type.libelle}`, pleine: true });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const libelle = el('input', { class: 'saisie', type: 'text', value: type?.libelle ?? '', autocomplete: 'off', maxlength: '60', required: true });
     const icone = el('input', { class: 'saisie', type: 'text', value: type?.icone ?? ICONES_TYPES[0], maxlength: '8', 'aria-label': 'Icône' });
@@ -259,15 +260,15 @@ export function afficherTypes(conteneur, contexte) {
       mentionMinuit,
       el('label', { class: 'ligne', for: 'type-defaut' }, defaut, el('span', {}, 'Type par défaut'),
         type?.est_type_par_defaut && el('span', { class: 'texte-secondaire' }, '— pour en changer, désignez un autre type par défaut')),
-      enregistrer,
-      el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler'),
       !creation && el('h3', {}, 'Retirer ce type'),
-      zoneRetrait);
+      zoneRetrait,
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
     libelle.focus();
   }
 
   remplacer(conteneur, barreSections('types'), el('h2', {}, 'Types de prise alimentaire'), zoneErreur, zoneListe);
   remplacer(zoneListe, chargement());
   charger();
-  return () => { actif = false; };
+  const retirerAction = definirActionCentrale(() => ouvrirFiche(null));
+  return () => { actif = false; retirerAction(); };
 }

@@ -1,7 +1,7 @@
 // Feuilles de création et de complément d'un aliment à la volée (docs/03 §5.4.4, RG-REF-02,
 // RG-ETAT-01, RG-ETAT-02). Utilisées depuis la saisie d'une prise alimentaire.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur } from '../../ui.js';
 import { creerAliment, modifierAliment } from '../../../../shared/services/aliment.service.js';
 import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
@@ -38,7 +38,7 @@ function grilleValeurs(aliment) {
  * Créer un aliment à la volée. surCree(aliment) est appelé après l'enregistrement.
  */
 export function ouvrirCreationAliment({ mandantId, nomInitial, surCree }) {
-  const { feuille, fermer } = ouvrirFeuille({ titre: 'Créer un aliment', pleine: true });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: 'Créer un aliment', pleine: true });
   const zoneErreur = el('div', { 'aria-live': 'polite' });
   const nom = el('input', { class: 'saisie', type: 'text', value: nomInitial ?? '', autocomplete: 'off', required: true });
   let cuisinable = null; // choix obligatoire, aucun présélectionné
@@ -89,7 +89,7 @@ export function ouvrirCreationAliment({ mandantId, nomInitial, surCree }) {
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, 'Créer un aliment'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
     zoneErreur,
     el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
     el('fieldset', { class: 'pile', style: 'border: 0; padding: 0; margin: 0' },
@@ -98,13 +98,13 @@ export function ouvrirCreationAliment({ mandantId, nomInitial, surCree }) {
       choix(false, 'État unique')),
     rendement.noeud,
     el('details', { class: 'valeurs-facultatives' }, resumeValeurs, grille),
-    bouton);
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), bouton));
   nom.focus();
 }
 
 /** Compléter un aliment existant : rendement et valeurs nutritionnelles (RG-REF-05). */
 export function ouvrirComplementAliment({ mandantId, aliment, surModifie }) {
-  const { feuille, fermer } = ouvrirFeuille({ titre: `Compléter ${aliment.nom}`, pleine: true });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: `Compléter ${aliment.nom}`, pleine: true });
   const zoneErreur = el('div', { 'aria-live': 'polite' });
   const rendement = aliment.est_cuisinable
     ? champNombre('Rendement de cuisson', aliment.rendement_cuisson, 'Poids cuit ÷ poids cru, ex. 2,5 pour du riz')
@@ -135,18 +135,18 @@ export function ouvrirComplementAliment({ mandantId, aliment, surModifie }) {
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, `Compléter ${aliment.nom}`),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
     zoneErreur,
     el('p', { class: 'texte-secondaire' }, aliment.est_cuisinable ? 'Valeurs aux 100 g cru. Laissez vide une valeur inconnue (différent de 0).' : 'Valeurs aux 100 g. Laissez vide une valeur inconnue (différent de 0).'),
     rendement?.noeud,
     grille,
     el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
-    bouton);
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), bouton));
 }
 
 /** Renseigner le seul rendement de cuisson, avec aide au calcul (docs/03 §5.4.4). */
 export function ouvrirRendement({ mandantId, aliment, surModifie }) {
-  const { feuille, fermer } = ouvrirFeuille({ titre: 'Rendement de cuisson' });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: 'Rendement de cuisson' });
   const zoneErreur = el('div', { 'aria-live': 'polite' });
   const rendement = champNombre('Rendement de cuisson', aliment.rendement_cuisson, 'Poids cuit ÷ poids cru, ex. 2,5 pour du riz');
   const cru = champNombre('Poids cru pesé (g)', null);
@@ -178,7 +178,6 @@ export function ouvrirRendement({ mandantId, aliment, surModifie }) {
     rendement.noeud,
     el('details', {}, el('summary', { style: 'cursor: pointer; min-height: 44px; display: flex; align-items: center' }, 'Calculer à partir d\'une pesée'),
       el('div', { class: 'grille-valeurs' }, cru.noeud, cuit.noeud)),
-    bouton,
-    el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler'));
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), bouton));
   rendement.saisie.focus();
 }

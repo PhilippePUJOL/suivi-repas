@@ -4,7 +4,7 @@
 // #/referentiel/import.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { bandeauErreur, chargement, notifier } from '../../ui.js';
-import { naviguer } from '../../navigation.js';
+import { naviguer, definirActionCentrale } from '../../navigation.js';
 import { listerTousAliments } from '../../../../shared/services/aliment.service.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { formaterValeur, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
@@ -135,5 +135,6 @@ function afficherAliments(conteneur, contexte) {
     zoneListe);
   remplacer(zoneListe, chargement());
   charger();
-  return () => { actif = false; };
+  const retirerAction = definirActionCentrale(() => ouvrirFiche(null, filtres.texte.trim()));
+  return () => { actif = false; retirerAction(); };
 }

@@ -2,7 +2,7 @@
 // valeurs saisies directement, aux 100 g (poids total obligatoire) ou pour le plat entier ;
 // pas d'index glycémique. En feuille plein écran.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
 import {
   creerPlatPrepare, modifierPlatPrepare, archiverPlatPrepare, supprimerPlatPrepare, compterUtilisationsPlat,
 } from '../../../../shared/services/plat-prepare.service.js';
@@ -22,7 +22,7 @@ function libelleChamp(g) {
  */
 export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surChange }) {
   const creation = !plat;
-  const { feuille, fermer } = ouvrirFeuille({ titre: creation ? 'Créer un plat préparé' : plat.nom, pleine: true });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer un plat préparé' : plat.nom, pleine: true });
   const etat = { base: plat?.base_valeurs ?? 'PAR_100G', est_archive: Boolean(plat?.est_archive) };
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: plat?.nom ?? nomInitial, autocomplete: 'off', required: true });
@@ -145,7 +145,7 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, creation ? 'Créer un plat préparé' : 'Fiche plat préparé'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
     zoneErreur,
     etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivé')),
     el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
@@ -154,8 +154,8 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     titreValeurs,
     el('div', { class: 'grille-valeurs' }, GRANDEURS_AGREGEABLES.map((g) => champs[g].noeud)),
     zoneResume,
-    boutonEnregistrer,
-    actions);
+    actions,
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerBase();
   dessinerResume();

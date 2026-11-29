@@ -3,6 +3,7 @@ import { el, remplacer } from './dom.js';
 import { GRANDEURS_AGREGEABLES, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../shared/utils/grandeurs.js';
 import { formaterValeur, LIBELLES_CAUSES } from '../../shared/utils/calcul-nutritionnel.js';
 import { libelleDate, decalerDate } from '../../shared/utils/fenetre-temporelle.js';
+import { inscrire } from './historique.js';
 
 // ---------- Notification brève (4 s)
 let minuterieNotification = null;
@@ -50,22 +51,52 @@ export function blocValeurs(valeurs, { indexGlycemique } = {}) {
   return el('div', { class: 'valeurs' }, lignes);
 }
 
-// ---------- Feuille (panneau depuis le bas). Renvoie { fermer, feuille }.
-export function ouvrirFeuille({ titre, pleine = false, surFermeture } = {}) {
+// ---------- Feuille (panneau depuis le bas). Renvoie { fermer, annuler, feuille }.
+// Chaque feuille inscrit une entrée d'historique : Retour la ferme (docs/03 §3.6).
+// `fermer` ferme sans condition (après un enregistrement) ; `annuler` (✕, Annuler, voile, Échap, Retour)
+// demande confirmation si des champs ont été modifiés.
+export function ouvrirFeuille({ titre, pleine = false, surFermeture, confirmerAbandon = true } = {}) {
   const precedent = document.activeElement;
   const feuille = el('div', { class: `feuille${pleine ? ' feuille--pleine' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': titre });
   const voile = el('div', { class: 'voile' }, feuille);
-  const fermer = () => {
+  let fermee = false;
+  let modifiee = false;
+  let inscription = null;
+  const surModification = () => { modifiee = true; };
+  feuille.addEventListener('input', surModification);
+  feuille.addEventListener('change', surModification);
+
+  function terminer(historique) {
+    if (fermee) return;
+    fermee = true;
+    inscription?.liberer({ historique });
     voile.remove();
     document.removeEventListener('keydown', surTouche);
     precedent?.focus?.();
     surFermeture?.();
-  };
-  const surTouche = (e) => { if (e.key === 'Escape') fermer(); };
-  voile.addEventListener('click', (e) => { if (e.target === voile) fermer(); });
+  }
+  const fermer = () => terminer(true);
+  const peutFermer = async () => !modifiee || !confirmerAbandon || confirmer({
+    message: 'Abandonner les modifications en cours ?', libelleOui: 'Abandonner', libelleNon: 'Continuer', danger: true,
+  });
+  const armer = () => { inscription = inscrire(surRetour); };
+  async function surRetour() {
+    if (fermee) return;
+    if (await peutFermer()) terminer(false);
+    else armer(); // la feuille reste ouverte : on remet l'entrée d'historique
+  }
+  const annuler = async () => { if (!fermee && await peutFermer()) fermer(); };
+  const surTouche = (e) => { if (e.key === 'Escape' && [...document.querySelectorAll('.voile')].at(-1) === voile) annuler(); };
+  voile.addEventListener('click', (e) => { if (e.target === voile) annuler(); });
   document.addEventListener('keydown', surTouche);
   document.body.append(voile);
-  return { feuille, fermer };
+  armer();
+  return { feuille, fermer, annuler };
+}
+
+// ---------- Barre d'action fixée en bas d'une feuille ou d'un écran (docs/03 §4.9)
+export function barreActions(...boutons) {
+  return el('div', { class: 'barre-actions' }, boutons);
 }
 
 // ---------- Dialogue de confirmation (docs/03 §4.6). Renvoie une promesse booléenne.

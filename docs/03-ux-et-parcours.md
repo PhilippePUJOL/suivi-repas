@@ -48,11 +48,20 @@ Une barre de navigation basse fixe, présente sur tous les écrans authentifiés
 | :--- | :--- | :--- |
 | 1 | Accueil | E-02 |
 | 2 | Journal | E-03 |
-| 3 (centrale, mise en avant) | **+ Prise alimentaire** | E-04 en création |
+| 3 (centrale, mise en avant) | **Bouton contextuel** (voir ci-dessous) | Selon l'écran |
 | 4 | Référentiel | E-05 |
 | 5 | Configuration | E-06 |
 
-* Le bouton central est l'action principale de l'application : il ouvre directement E-04 avec la date du jour (ou la date affichée lorsque l'utilisateur est sur E-03), l'heure courante et le type présélectionné (`F-EDIT-01`).
+* Le bouton central est **contextuel** : même forme (rond, surélevé, icône « + »), libellé et action selon l'écran affiché.
+
+| Écran | Libellé | Action |
+| :--- | :--- | :--- |
+| E-02 Accueil, E-03 Journal | **Prise** | Ouvre E-04 en création avec la date du jour (ou la date affichée sur E-03), l'heure courante et le type présélectionné (`F-EDIT-01`). |
+| E-05 Référentiel (onglets Aliments, Recettes, Plats préparés) | **Créer** | Ouvre la fiche de création de l'élément de l'onglet actif (5.5). Sur l'écran d'import, le bouton redevient **Prise**. |
+| E-06 Configuration, menu principal | **Prise** | Ouvre E-04 en création. |
+| E-06 > Types de prise alimentaire | **Type** | Ouvre la fiche *Ajouter un type*. |
+| E-06 > Bases courantes | **Base** | Ouvre la feuille *Ajouter une base courante*. |
+| E-06 > Cibles nutritionnelles | **Poids** | Ouvre la fiche *Mettre à jour le poids de référence* (les cibles sont en nombre fixe : elles se modifient depuis leur ligne). |
 * Référentiel et Configuration sont « hors séquence principale » (`02` §4.5, §4.6) : ils restent accessibles mais en périphérie de la barre.
 
 ### 3.3. En-tête permanent et bandeau de `Mandant`
@@ -90,7 +99,7 @@ flowchart TD
 
 ### 3.6. Adresses des écrans
 
-**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/saisie-prise-alimentaire/dupliquer/<id>` (duplication, création pré-remplie), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation. Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
+**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/saisie-prise-alimentaire/dupliquer/<id>` (duplication, création pré-remplie), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation et referme d'abord les feuilles ouvertes (4.9). Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
 
 ---
 
@@ -184,6 +193,12 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 * **Sans cible** : la barre n'affiche que la valeur et le « dont » ; l'échelle est alors commune aux grandeurs exprimées en grammes de la vue.
 * Si l'agrégat comparé est incomplet, l'indicateur d'incomplétude (4.1) accompagne la barre (`RG-CIB-04`).
 
+### 4.9. Ergonomie mobile : actions fixes, annulation et bouton Retour
+
+* **Barre d'action fixe** : sur toute feuille ou tout écran d'édition, les boutons de validation (Enregistrer, Créer, Ajouter…) et **Annuler** sont regroupés dans une barre collée en bas, toujours visible sans défiler ; les actions destructrices (Archiver, Supprimer) restent dans le contenu défilant.
+* **Annuler partout** : chaque feuille et chaque écran d'édition propose **Annuler** (et ✕ en en-tête) sans recharger l'application. Si des champs ont été modifiés, une confirmation « Abandonner les modifications en cours ? » est demandée ; les feuilles de simple recherche n'en demandent pas.
+* **Bouton Retour du smartphone** (historique du navigateur) : Retour ferme d'abord la feuille ou la boîte de dialogue ouverte (avec la même confirmation qu'Annuler), puis, pendant une saisie de prise alimentaire modifiée, demande de confirmer l'abandon, puis revient à l'écran précédent. Sur l'écran racine, un premier Retour affiche « Appuyez encore sur Retour pour quitter l'application. » ; un second dans les 3 secondes quitte. Aucune sortie involontaire de l'application.
+
 ---
 
 ## 5. Écrans Détaillés
@@ -221,7 +236,6 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 * **Carte Énergie** en tête, en grand : total de la journée en `kcal`, indicateur d'incomplétude le cas échéant (`F-DASH-04`), et barre de grandeur (4.8) avec la cible d'énergie si elle existe (ex. « 1 850 kcal · −150 kcal par rapport à la cible de 2 000 kcal »).
 * **Une barre de grandeur par grandeur** (4.8), dans l'ordre de `RG-REF-01` : Glucides (avec le segment « dont sucres »), Lipides (avec le segment « dont acides gras saturés »), Protéines, Fibres, Sel. Chaque barre montre à la fois la valeur, la cible éventuelle et la position par rapport à celle-ci.
 * Si aucune cible n'est définie, un encart discret propose « Définir mes cibles nutritionnelles » (lien vers 5.6.3). Si une cible relative ne peut pas être calculée pour la journée (aucun `Poids de référence` applicable à cette date, ou cible en pourcentage sans cible d'énergie), la grandeur est affichée sans repère avec la mention « Cible non calculable : poids de référence manquant à cette date » ou « … cible d'énergie manquante » (`RG-CIB-04`, `RG-CIB-06`).
-* **[Proposition]** Répartition de l'énergie par `Type de prise alimentaire` du jour (liste simple : icône, libellé, `kcal`), sous les grandeurs.
 * Lien « Voir le journal du jour » vers E-03 à la même date.
 * **Journée sans prise alimentaire** : valeurs à `0`, mention « Aucune prise alimentaire ce jour », ni indicateur d'incomplétude ni positionnement par rapport aux cibles (`RG-CIB-03`).
 
@@ -250,7 +264,7 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
    * heure (`08:15`), icône et libellé du `Type de prise alimentaire` ;
    * résumé des éléments : 3 premiers noms puis « +2 » ;
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
-   * menu `⋯` : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
+   * menu `⋯` (seul bouton d'action de la carte) : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
    * un tap sur une ligne ouvre une feuille de **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
@@ -260,7 +274,7 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 * **Modifier** : ouvre E-04 en modification.
 * **Dupliquer** : ouvre E-04 en création, pré-rempli avec les éléments, portions, états et notes libres de la prise d'origine (voir parcours P-08).
 * **Supprimer** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? » ; après suppression, notification avec action **Annuler** pendant 4 s **[Proposition]**.
-* Bouton central de la navigation basse : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
+* Bouton central de la navigation basse (**Prise**) : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
 
 **État vide** : « Aucune prise alimentaire ce jour » et bouton **Ajouter une prise alimentaire**.
 

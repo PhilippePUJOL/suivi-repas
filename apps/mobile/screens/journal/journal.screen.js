@@ -152,7 +152,6 @@ export function afficher(conteneur, contexte) {
       el('p', { class: 'resume' }, resumeElements(prise.elements)),
       detail,
       el('div', { class: 'ligne ligne--espacee' },
-        el('button', { class: 'bouton', type: 'button', onclick: () => naviguer(`saisie-prise-alimentaire/${prise.id}`) }, 'Modifier'),
         el('button', {
           class: 'bouton bouton--icone menu-prise', type: 'button', 'aria-haspopup': 'dialog',
           'aria-label': 'Plus d\'actions : modifier, dupliquer, supprimer', onclick: () => ouvrirMenu(prise),

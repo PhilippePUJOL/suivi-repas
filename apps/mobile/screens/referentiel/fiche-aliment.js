@@ -1,7 +1,7 @@
 // E-05 — Fiche aliment (docs/03 §5.5.2, F-CAT-01, RG-REF-*, RG-ETAT-*, RG-SUP-*) :
 // création et édition complètes d'un aliment depuis le référentiel, en feuille plein écran.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, bandeauErreur, confirmer, notifier } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier } from '../../ui.js';
 import {
   creerAliment, modifierAliment, archiverAliment, supprimerAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
@@ -23,7 +23,7 @@ function libelleChamp(g) {
  */
 export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '', surChange }) {
   const creation = !aliment;
-  const { feuille, fermer } = ouvrirFeuille({ titre: creation ? 'Créer un aliment' : aliment.nom, pleine: true });
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer un aliment' : aliment.nom, pleine: true });
   const etat = {
     est_cuisinable: creation ? null : Boolean(aliment.est_cuisinable),
     est_archive: Boolean(aliment?.est_archive),
@@ -237,7 +237,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, creation ? 'Créer un aliment' : 'Fiche aliment'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
     zoneErreur,
     el('div', { class: 'ligne' },
       el('label', { class: 'champ grandit' }, el('span', {}, 'Nom'), nom),
@@ -254,8 +254,8 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
         el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
         el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference))),
     aliment?.est_base_courante && el('p', { class: 'texte-secondaire' }, `Base courante${aliment.grammage_base_defaut ? ` · ${formaterNombre(aliment.grammage_base_defaut)} g par défaut` : ''} (modifiable dans Configuration).`),
-    boutonEnregistrer,
-    actionsAliment);
+    actionsAliment,
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerCuisson();
   majApercu();

@@ -1,6 +1,7 @@
 // Contexte de session partagé et navigation, utilisés par app.js et par les écrans.
 import { deconnexion } from '../../shared/services/auth.service.js';
 import { oublierMandant } from '../../shared/services/mandant.service.js';
+import { apresHistorique, denouer } from './historique.js';
 import { dateLocale } from '../../shared/utils/fenetre-temporelle.js';
 
 export const contexte = {
@@ -9,8 +10,15 @@ export const contexte = {
   dateSelectionnee: dateLocale(new Date()), // date partagée Accueil / Journal (docs/03 §3.5)
   messageConnexion: null, // message à afficher sur l'écran de connexion
   ecranPrecedent: 'accueil', // retour après « Annuler » dans la saisie
+  actionCentrale: null, // fonction du bouton central contextuel (Créer, Type, Base, Poids)
   priseMiseEnEvidence: null, // id de la prise enregistrée, mise en évidence dans le journal
 };
+
+// Action du bouton central du bandeau du bas, propre à l'écran affiché (docs/03 §3.2).
+export function definirActionCentrale(fn) {
+  contexte.actionCentrale = fn;
+  return () => { if (contexte.actionCentrale === fn) contexte.actionCentrale = null; };
+}
 
 let rafraichir = () => {};
 export function definirRafraichissement(fn) {
@@ -18,9 +26,20 @@ export function definirRafraichissement(fn) {
 }
 
 export function naviguer(chemin) {
-  const cible = `#/${chemin}`;
-  if (location.hash === cible) rafraichir();
-  else location.hash = cible;
+  denouer(); // retire les entrées d'historique des feuilles et gardes encore ouvertes
+  apresHistorique(() => {
+    const cible = `#/${chemin}`;
+    if (location.hash === cible) rafraichir();
+    else location.hash = cible;
+  });
+}
+
+/** Redirection sans nouvelle entrée d'historique (route inconnue, accès refusé). */
+export function rediriger(chemin) {
+  apresHistorique(() => {
+    history.replaceState(history.state, '', `#/${chemin}`);
+    rafraichir();
+  });
 }
 
 /** Déconnexion volontaire (ou compte non autorisé) : efface la session et le Mandant mémorisé. */
