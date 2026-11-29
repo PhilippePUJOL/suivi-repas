@@ -266,7 +266,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 #### 5.2.2. Vue Semaine (`F-DASH-03`)
 * Navigation : `‹` semaine précédente, « Semaine du 23 au 29 novembre », `›` semaine suivante. La semaine calendaire va du lundi au dimanche.
 * Carte principale : **`Moyenne journalière`** de chaque grandeur (calculée sur les seuls jours comportant au moins une prise alimentaire), chacune avec sa barre de grandeur, comme dans la vue Jour (`RG-CIB-03`) ; mention du nombre de jours pris en compte (« Moyenne sur 5 jours avec prises »). L'`Agrégat nutritionnel` total de la semaine est affiché en dessous, sans repère de cible (les cibles sont journalières).
-* Liste des 7 jours (lundi à dimanche) : date, indicateur d'incomplétude et énergie du jour (`kcal`), sans positionnement par rapport à la cible d'énergie ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
+* Liste des 7 jours (lundi à dimanche) : date, indicateur d'incomplétude et énergie du jour lue « consommé / cible » comme dans la carte Énergie de la vue Jour (« 1 850 / 2 150 kcal », ou « 1 850 kcal » sans cible d'énergie ou avec une plage cible d'énergie), la cible étant la `Référence énergétique` du jour (cible d'énergie + calories actives, `RG-ACT-03`), sans symbole ✓ / ✗ ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
 * Si aucune prise n'existe dans la semaine : `Moyenne journalière` affichée `—`, sans positionnement.
 
 #### 5.2.3. Vue 7 jours (`F-DASH-03`)

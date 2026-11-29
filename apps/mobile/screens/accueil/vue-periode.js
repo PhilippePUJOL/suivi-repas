@@ -6,7 +6,7 @@ import { listerPrisesPeriode } from '../../../../shared/services/agregat.service
 import { lireCaloriesActivesPeriode } from '../../../../shared/services/calories-actives.service.js';
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
-  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition,
+  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleEnergieSurCible,
 } from '../../../../shared/utils/cible-nutritionnelle.js';
 import {
   agregatsParJour, agregatPeriode, joursDeLaSemaine, septDerniersJours,
@@ -89,14 +89,19 @@ export async function construireVueSemaine({ mandantId, date, cibles, poids, ver
   const periode = agregatPeriode(jours);
 
   const liste = el('ul', { class: 'jours-semaine', 'aria-label': 'Énergie de chaque jour de la semaine' },
-    jours.map((j) => el('li', {},
-      el('button', {
-        class: 'jour-semaine', type: 'button', onclick: () => versJournal(j.date),
-        'aria-label': `${libelleDate(j.date)} : ${j.nbPrises === 0 ? 'aucune prise alimentaire' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kilocalories`}. Ouvrir le journal`,
-      },
-      el('span', { class: 'grandit' }, libelleDate(j.date)),
-      j.nbPrises > 0 && indicateurIncompletude(j.agregat.causes),
-      el('span', { class: 'nombre' }, j.nbPrises === 0 ? '—' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kcal`)))));
+    jours.map((j) => {
+      // « consommé / cible » comme la vue Jour : cible = référence énergétique du jour (cible d'énergie + calories actives, RG-ACT-03).
+      const cibleEnergie = ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0).energie_kcal;
+      const energie = j.nbPrises === 0 ? null : libelleEnergieSurCible(j.agregat.valeurs.energie_kcal, cibleEnergie);
+      return el('li', {},
+        el('button', {
+          class: 'jour-semaine', type: 'button', onclick: () => versJournal(j.date),
+          'aria-label': `${libelleDate(j.date)} : ${energie === null ? 'aucune prise alimentaire' : energie.replace(' / ', ' sur ').replace('kcal', 'kilocalories')}. Ouvrir le journal`,
+        },
+        el('span', { class: 'grandit' }, libelleDate(j.date)),
+        j.nbPrises > 0 && indicateurIncompletude(j.agregat.causes),
+        el('span', { class: 'nombre' }, energie ?? '—')));
+    }));
 
   return {
     titre: libelleSemaine(dates),
