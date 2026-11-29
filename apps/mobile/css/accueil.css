@@ -40,7 +40,6 @@
 .barre__valeur-repere--dont-hors { color: var(--couleur-hors-cible-foncee); }
 .barre__position { font-size: var(--taille-s); font-weight: 700; color: var(--couleur-texte-secondaire); }
 .barre__position--hors { color: var(--couleur-hors-cible-foncee); }
-.badge--hors { color: var(--couleur-hors-cible-foncee); }
 
 /* ---------- Vue Semaine : liste des 7 jours */
 .jours-semaine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

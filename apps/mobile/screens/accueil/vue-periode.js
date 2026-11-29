@@ -6,7 +6,7 @@ import { listerPrisesPeriode } from '../../../../shared/services/agregat.service
 import { lireCaloriesActivesPeriode } from '../../../../shared/services/calories-actives.service.js';
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
-  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleCibleEffective, indicateurPosition,
+  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition,
 } from '../../../../shared/utils/cible-nutritionnelle.js';
 import {
   agregatsParJour, agregatPeriode, joursDeLaSemaine, septDerniersJours,
@@ -73,14 +73,6 @@ function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, tit
   return [moyenne, agregat];
 }
 
-/** Pastille ✓ / ✗ de l'énergie d'un jour face à la cible d'énergie (si elle existe), sans écart chiffré (RG-CIB-03). */
-function pastilleEnergie(jour, cibleEnergie) {
-  if (jour.nbPrises === 0) return null;
-  const i = indicateurPosition('energie_kcal', positionner(jour.agregat.valeurs.energie_kcal, cibleEnergie));
-  if (!i) return null;
-  return el('span', { class: `badge${i.hors ? ' badge--hors' : ''}`, role: 'img', 'aria-label': i.libelle, title: i.libelle }, i.symbole);
-}
-
 // ---------- Vue Semaine
 
 /**
@@ -97,18 +89,14 @@ export async function construireVueSemaine({ mandantId, date, cibles, poids, ver
   const periode = agregatPeriode(jours);
 
   const liste = el('ul', { class: 'jours-semaine', 'aria-label': 'Énergie de chaque jour de la semaine' },
-    jours.map((j) => {
-      const cibleEnergie = ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0).energie_kcal;
-      return el('li', {},
-        el('button', {
-          class: 'jour-semaine', type: 'button', onclick: () => versJournal(j.date),
-          'aria-label': `${libelleDate(j.date)} : ${j.nbPrises === 0 ? 'aucune prise alimentaire' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kilocalories`}. Ouvrir le journal`,
-        },
-        el('span', { class: 'grandit' }, libelleDate(j.date)),
-        pastilleEnergie(j, cibleEnergie),
-        j.nbPrises > 0 && indicateurIncompletude(j.agregat.causes),
-        el('span', { class: 'nombre' }, j.nbPrises === 0 ? '—' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kcal`)));
-    }));
+    jours.map((j) => el('li', {},
+      el('button', {
+        class: 'jour-semaine', type: 'button', onclick: () => versJournal(j.date),
+        'aria-label': `${libelleDate(j.date)} : ${j.nbPrises === 0 ? 'aucune prise alimentaire' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kilocalories`}. Ouvrir le journal`,
+      },
+      el('span', { class: 'grandit' }, libelleDate(j.date)),
+      j.nbPrises > 0 && indicateurIncompletude(j.agregat.causes),
+      el('span', { class: 'nombre' }, j.nbPrises === 0 ? '—' : `${formaterValeur('energie_kcal', j.agregat.valeurs.energie_kcal)} kcal`)))));
 
   return {
     titre: libelleSemaine(dates),
@@ -126,7 +114,8 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const energies = jours.map((j) => j.agregat.valeurs.energie_kcal);
   const effectives = jours.map((j) => ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0).energie_kcal);
   const avecCible = effectives.some((c) => c?.calculable);
-  // Valeur tracée : écart à la cible d'énergie (borne la plus proche), ou énergie du jour sans cible.
+  // Valeur tracée : énergie consommée moins dépense énergétique du jour (cible d'énergie assimilée au
+  // métabolisme de base (BMR) + calories actives, RG-ACT-03), ou énergie du jour sans cible.
   const valeurs = jours.map((j, i) => {
     if (j.nbPrises === 0) return null;
     return avecCible ? ecartACible(energies[i], effectives[i]) : energies[i];
@@ -181,13 +170,12 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const grille = el('div', { class: 'graphe__grille' }, colonnes);
   grille.style.setProperty('--zero', `${positionZero}%`);
 
-  const cibleEnergie = effectives.find((c) => c?.calculable);
   const legende = avecCible
-    ? `Écart à la cible d'énergie (${libelleCibleEffective(cibleEnergie)}) : au-dessus de la ligne, apport supérieur à la cible ; au-dessous, inférieur.`
+    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense ; au-dessous, inférieur.'
     : 'Énergie de chaque jour (kcal). Définissez une cible d\'énergie pour voir les écarts.';
 
   return el('section', { class: `carte pile graphe${avecCible ? ' graphe--ecarts' : ''}`, 'aria-labelledby': 'titre-graphe' },
-    el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la cible d\'énergie' : 'Énergie par jour'),
+    el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la dépense énergétique' : 'Énergie par jour'),
     el('p', { class: 'texte-secondaire' }, legende),
     grille,
     lignePied);
