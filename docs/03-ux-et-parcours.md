@@ -225,6 +225,12 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Actions par ligne** : prise du journal — vers la gauche *Modifier*, *Dupliquer*, *Supprimer* ; vers la droite *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
 * **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
 
+### 4.13. Sélecteur de vues et glissement entre vues (accueil, `F-DASH-05`)
+
+* **Sélecteur** : piste grise arrondie à trois segments (Jour, Semaine, 7 jours) ; une pastille blanche (le curseur) se place sous la vue courante, qui est en bleu ardoise et en gras. Le curseur glisse d'une vue à l'autre ; pendant un glissement, il suit le doigt. Rôle `tablist` / `tab` ; flèches gauche et droite au clavier.
+* **Glissement** : un glissement horizontal sur la zone de contenu (hors navigation de date, hors lignes glissantes) passe à la vue suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage**. Le geste n'est retenu que s'il est nettement horizontal (mêmes seuils que 4.12), le défilement vertical reste au navigateur et aucune entrée d'historique n'est créée : le bouton Retour est inchangé. Un geste franc (au moins 48 px ou un cinquième de la largeur, ou un geste vif) change de vue ; sinon le contenu revient en place. La date et la semaine affichées ne changent pas.
+* **Mouvement réduit** : avec `prefers-reduced-motion`, le contenu et le curseur changent sans animation.
+
 ## 5. Écrans Détaillés
 
 ### 5.1. E-01 — Connexion (`connexion`)
@@ -253,7 +259,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 **Finalité** : lire en un coup d'œil le détail de ses `Valeurs nutritionnelles` de la journée et leur position par rapport à ses `Cibles nutritionnelles` (`F-DASH-01`, `F-DASH-02`, `RG-CIB-01` à `07`). Aucune gestion de prise alimentaire n'y est proposée, hormis le bouton central de la navigation basse.
 
-**Structure** : la **vue Jour détaillée** est la vue principale, affichée à l'ouverture. Un contrôle segmenté discret en haut de l'écran donne accès aux vues **Semaine** et **7 jours** (`F-DASH-03`), qui restent dans le MVP.
+**Structure** : la **vue Jour détaillée** est la vue principale, affichée à l'ouverture. Un **sélecteur segmenté à curseur** en haut de l'écran (4.13) indique la vue courante et donne accès aux vues **Semaine** et **7 jours** (`F-DASH-03`), qui restent dans le MVP ; un glissement horizontal sur la zone de contenu change aussi de vue (`F-DASH-05`).
 
 #### 5.2.1. Vue Jour détaillée (`F-DASH-02`, `RG-CIB-03`)
 * Navigation de date : `‹` jour précédent, date affichée (« Lundi 24 novembre », « Aujourd'hui » le cas échéant), `›` jour suivant ; un tap sur la date ouvre un calendrier.
