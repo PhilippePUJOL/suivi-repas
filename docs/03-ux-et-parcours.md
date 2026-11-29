@@ -221,9 +221,9 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 ### 4.12. Glisser pour agir (swipe-to-action) et copie d'une prise
 
 * **Principe** : sur toute liste d'éléments (prises du journal, aliments / recettes / plats préparés du référentiel, types de prise, bases courantes, cibles, historique du poids), le **tap** reste l'action par défaut (déplier le détail, ou ouvrir la fiche quand il n'y a pas de détail) ; **toutes les autres actions** (Modifier, Archiver, Restaurer, Supprimer, Dupliquer, Copier, Retirer) sont des **boutons dédiés révélés à droite par un glissement de la ligne vers la gauche**.
-* **Second glissement** : un glissement supplémentaire vers la gauche révèle les **actions annexes**, lorsqu'il y en a (Dupliquer et Copier pour une prise ; Supprimer pour un élément du référentiel). Un glissement vers la droite, un tap sur la ligne ou un tap ailleurs referme les boutons. Une seule ligne est ouverte à la fois.
+* **Second glissement** : un glissement supplémentaire vers la gauche révèle les **actions annexes**, lorsqu'il y en a (Supprimer pour un élément du référentiel ; aucune pour une prise). Un **glissement vers la droite** depuis la ligne fermée révèle, à gauche, les actions de ce côté lorsqu'il y en a (Copier pour une prise). Dans un cran ouvert, glisser en sens inverse, taper sur la ligne ou taper ailleurs referme les boutons. Une seule ligne est ouverte à la fois.
 * **Compatibilité** : le geste n'est retenu que s'il est nettement horizontal (le défilement vertical de la page reste libre) ; il ne crée aucune entrée d'historique (le bouton Retour du smartphone garde son comportement, 4.9) ; il est ignoré lorsqu'il démarre dans un champ de saisie ; les boutons restent accessibles au clavier et aux lecteurs d'écran (le focus révèle les actions ; flèche gauche / droite sur la ligne).
-* **Actions par ligne** : prise du journal — *Modifier*, *Supprimer* puis *Dupliquer*, *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
+* **Actions par ligne** : prise du journal — vers la gauche *Modifier*, *Dupliquer*, *Supprimer* ; vers la droite *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
 * **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
 
 ## 5. Écrans Détaillés
@@ -299,7 +299,7 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 * **Modifier** : ouvre E-04 en modification.
 * **Dupliquer** : ouvre E-04 en création, pré-rempli avec les éléments, portions, états et notes libres de la prise d'origine (voir parcours P-08).
 * **Supprimer** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? » ; après suppression, notification avec action **Annuler** pendant 4 s **[Proposition]**.
-* **Copier** (second glissement) : copie dans le presse-papiers « <élément1>(<quantité1>); <élément2>(<quantité2>); … » (4.12).
+* **Copier** (glissement vers la droite) : copie dans le presse-papiers « <élément1>(<quantité1>); <élément2>(<quantité2>); … » (4.12).
 * Bouton central de la navigation basse (**Prise**) : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
 
 **État vide** : « Aucune prise alimentaire ce jour » et bouton **Ajouter une prise alimentaire**.

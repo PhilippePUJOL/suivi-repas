@@ -16,3 +16,5 @@
 .detail-referentiel { padding: var(--espace-2) var(--espace-3) var(--espace-3); border-bottom: 1px solid var(--couleur-bordure); }
 .glisser--carte { border-radius: var(--rayon-m); box-shadow: var(--ombre); }
 .glisser--carte .carte-prise { box-shadow: none; }
+.glisser__piste--gauche { right: auto; left: 0; }
+.glisser__piste--gauche .glisser__action { background: var(--couleur-principale); }
