@@ -9,7 +9,7 @@
 }
 .entete h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-mandant {
-  min-height: 32px; padding: 0 var(--espace-3); border-radius: 999px; cursor: pointer;
+  min-height: var(--cible-tactile); min-width: var(--cible-tactile); padding: 0 var(--espace-3); border-radius: 999px; cursor: pointer;
   border: 1px solid var(--couleur-bordure); background: var(--couleur-fond); font-size: var(--taille-s); font-weight: 600;
 }
 .badge-mandant--test { background: var(--couleur-test); border-color: var(--couleur-test); color: #fff; }
@@ -90,3 +90,6 @@
 .resultat-recherche--creer { color: var(--couleur-principale); font-weight: 600; }
 details.valeurs-facultatives summary { cursor: pointer; min-height: var(--cible-tactile); display: flex; align-items: center; color: var(--couleur-principale); }
 .grille-valeurs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-3); }
+
+/* Écran « Connexion réseau requise » (docs/03 §7) */
+.reseau-requis { display: flex; flex-direction: column; justify-content: center; gap: var(--espace-4); min-height: 100vh; text-align: center; }

@@ -26,13 +26,13 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
   const etat = { base: plat?.base_valeurs ?? 'PAR_100G', est_archive: Boolean(plat?.est_archive) };
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: plat?.nom ?? nomInitial, autocomplete: 'off', required: true });
-  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(plat?.poids_total_g) });
+  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total du plat en grammes', value: formaterNombre(plat?.poids_total_g) });
   const aidePoids = el('small', { class: 'texte-secondaire' });
   const titreValeurs = el('h2', {});
 
   const champs = {};
   for (const g of GRANDEURS_AGREGEABLES) {
-    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(plat?.[g]) });
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(plat?.[g]) });
     saisie.addEventListener('input', dessinerResume);
     const effacer = el('button', {
       class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Effacer ${LIBELLES_GRANDEURS[g]} (non renseigné)`,

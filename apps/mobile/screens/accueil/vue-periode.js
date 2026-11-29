@@ -1,7 +1,7 @@
 // Vues Semaine et 7 jours (docs/03 §5.2.2, §5.2.3, F-DASH-03, F-DASH-04, RG-CIB-03).
 import { el } from '../../dom.js';
 import { indicateurIncompletude, blocValeurs } from '../../ui.js';
-import { construireBarres } from './barres-vue.js';
+import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesPeriode } from '../../../../shared/services/agregat.service.js';
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {

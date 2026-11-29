@@ -33,3 +33,5 @@
 .pied-saisie .pied-contenu { max-height: 45vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: var(--espace-1); }
 .pied-saisie .journee { gap: var(--espace-1); }
 .pied-saisie .journee .barre { padding: 0; }
+.pied-saisie .total { min-height: var(--cible-tactile); align-items: center; }
+.ligne-element .nom { min-height: var(--cible-tactile); }

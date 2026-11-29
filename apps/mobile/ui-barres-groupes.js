@@ -1,7 +1,7 @@
 // Construction des barres de grandeur d'une vue de l'accueil (docs/03 §4.8, §5.2).
-import { el } from '../../dom.js';
-import { barreGrandeur } from '../../ui-barres.js';
-import { positionner, echelleBarre } from '../../../../shared/utils/cible-nutritionnelle.js';
+import { el } from './dom.js';
+import { barreGrandeur } from './ui-barres.js';
+import { positionner, echelleBarre } from '../../shared/utils/cible-nutritionnelle.js';
 
 // Ordre de RG-REF-01 : Glucides (dont sucres), Lipides (dont acides gras saturés), Protéines, Fibres, Sel.
 const GROUPES = Object.freeze([

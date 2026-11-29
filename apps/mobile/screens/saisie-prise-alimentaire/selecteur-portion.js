@@ -99,7 +99,9 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
 
   if (suggestions) {
     suggestions.then((portions) => {
-      const utiles = portions.filter((p) => modes.includes(p.mode_portion));
+      // une part déjà proposée par un raccourci n'est pas répétée en puce suggérée
+      const dejaRaccourci = (p) => avecRaccourcis && p.mode_portion === 'PART' && RACCOURCIS_PARTS.some(([n, d]) => n === p.portion_numerateur && d === p.portion_denominateur);
+      const utiles = portions.filter((p) => modes.includes(p.mode_portion) && !dejaRaccourci(p));
       if (utiles.length === 0) return;
       remplacer(zonePuces, el('div', { class: 'puces', role: 'group', 'aria-label': 'Portions suggérées' },
         utiles.map((p) => el('button', {

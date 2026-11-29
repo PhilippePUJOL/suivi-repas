@@ -14,7 +14,7 @@ import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesA
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { selecteurPortion } from './selecteur-portion.js';
 import { barreGrandeur } from '../../ui-barres.js';
-import { construireBarres } from '../accueil/barres-vue.js';
+import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerTypesPriseAlimentaire } from '../../../../shared/services/configuration.service.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import { listerRecettes } from '../../../../shared/services/recette.service.js';

@@ -7,6 +7,7 @@ import { verifierMandant } from '../../shared/services/mandant.service.js';
 import { el, remplacer } from './dom.js';
 import { bandeauErreur } from './ui.js';
 import { contexte, naviguer, quitterSession, choisirUnMandant, definirRafraichissement } from './navigation.js';
+import { afficherReseauRequis } from './screens/reseau-requis.js';
 import * as ecranConnexion from './screens/connexion/connexion.screen.js';
 import * as ecranAccueil from './screens/accueil/accueil.screen.js';
 import * as ecranJournal from './screens/journal/journal.screen.js';
@@ -27,6 +28,8 @@ const ROUTES = {
 };
 
 let nettoyage = null;
+let applicationOuverte = false; // vrai dès qu'un écran de l'application a été affiché
+let reseauRequisAffiche = false; // l'écran « Connexion réseau requise » est à l'écran
 
 function lireRoute() {
   const [nom, ...params] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -86,9 +89,22 @@ function coquille(route, contenu) {
   return elements;
 }
 
+let dernierHash = null;
+
 async function afficherRoute() {
   nettoyage?.();
   nettoyage = null;
+  // Un changement de route (retour du navigateur, lien) referme les feuilles restées ouvertes.
+  if (location.hash !== dernierHash) document.querySelectorAll('.voile').forEach((v) => v.remove());
+  dernierHash = location.hash;
+  // Hors connexion à l'ouverture : écran dédié, sans aucune donnée (docs/03 §7). Une fois l'application
+  // ouverte, les pannes réseau passent par les bandeaux d'erreur des écrans (saisie conservée).
+  if (navigator.onLine === false && (reseauRequisAffiche || !applicationOuverte)) {
+    reseauRequisAffiche = true;
+    afficherReseauRequis(racine, afficherRoute);
+    return;
+  }
+  reseauRequisAffiche = false;
   const { nom, params } = lireRoute();
   if (!nom) {
     naviguer(contexte.mandant ? 'accueil' : 'connexion');
@@ -98,6 +114,7 @@ async function afficherRoute() {
   if (route.onglet) contexte.ecranPrecedent = route.onglet;
 
   if (route.public) {
+    applicationOuverte = true;
     nettoyage = route.ecran.afficher(racine, contexte) ?? null;
     return;
   }
@@ -106,7 +123,11 @@ async function afficherRoute() {
   try {
     accorde = await etablirContexte();
   } catch (erreur) {
-    remplacer(racine, el('main', { class: 'contenu' }, bandeauErreur(erreur.message, afficherRoute)));
+    if (erreur.type === 'RESEAU' && !applicationOuverte) {
+      reseauRequisAffiche = true;
+      afficherReseauRequis(racine, afficherRoute);
+    }
+    else remplacer(racine, el('main', { class: 'contenu' }, bandeauErreur(erreur.message, afficherRoute)));
     return;
   }
   if (!accorde) {
@@ -117,6 +138,7 @@ async function afficherRoute() {
 
   const contenu = el('main', { class: `contenu${route.pleinEcran ? ' contenu--plein' : ''}`, id: 'contenu' });
   remplacer(racine, coquille(route, contenu));
+  applicationOuverte = true;
   nettoyage = route.ecran.afficher(contenu, contexte, params) ?? null;
 }
 
@@ -144,6 +166,7 @@ async function demarrer() {
   });
   definirRafraichissement(afficherRoute);
   window.addEventListener('hashchange', afficherRoute);
+  window.addEventListener('online', () => { if (reseauRequisAffiche) afficherRoute(); }); // retour du réseau
   await afficherRoute();
 }
 

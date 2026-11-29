@@ -1,6 +1,8 @@
 // Définition des cibles nutritionnelles pour l'écran Configuration (RG-CIB-01, 02, 06).
-// Fonctions pures. Le calcul de positionnement des journées (accueil) est dans cible-nutritionnelle.js (chantier A2).
+// Fonctions pures. Le calcul de la cible effective et du positionnement des journées est unique :
+// il se trouve dans cible-nutritionnelle.js, que ce module réutilise pour les libellés.
 import { formaterNombre, lireNombre } from './calcul-nutritionnel.js';
+import { cibleEffective, libelleCibleEffective, lignePoidsApplicable } from './cible-nutritionnelle.js';
 
 export const GRANDEURS_CIBLE = Object.freeze([
   'ENERGIE_KCAL', 'GLUCIDES_G', 'SUCRES_G', 'LIPIDES_G', 'ACIDES_GRAS_SATURES_G', 'PROTEINES_G', 'FIBRES_G', 'SEL_G',
@@ -12,10 +14,6 @@ export const LIBELLES_CIBLES = Object.freeze({
 export const SOUS_GRANDEURS_CIBLE = new Set(['SUCRES_G', 'ACIDES_GRAS_SATURES_G']);
 export const UNITES_CIBLES = Object.freeze({ ENERGIE_KCAL: 'kcal' });
 export const GRANDEURS_POURCENTAGE = Object.freeze(['GLUCIDES_G', 'SUCRES_G', 'LIPIDES_G', 'ACIDES_GRAS_SATURES_G', 'PROTEINES_G']);
-/** kcal par gramme (RG-CIB-02). */
-export const FACTEURS_ENERGETIQUES = Object.freeze({
-  GLUCIDES_G: 4, SUCRES_G: 4, PROTEINES_G: 4, LIPIDES_G: 9, ACIDES_GRAS_SATURES_G: 9,
-});
 
 export const unite = (grandeur) => UNITES_CIBLES[grandeur] ?? 'g';
 export const basesPossibles = (grandeur) => (grandeur === 'ENERGIE_KCAL' ? ['ABSOLUE']
@@ -47,9 +45,6 @@ export function validerCible({ grandeur, forme, base, valeur, basse, haute }) {
   return { ligne: { grandeur, forme_cible: 'PLAGE', base_cible: base, valeur_cible: null, valeur_basse: b, valeur_haute: h } };
 }
 
-function nombre(v, decimales = 1) {
-  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: decimales }).format(Number(v));
-}
 
 /** Suffixe d'unité selon la base : « g », « g/kg », « % de l'énergie ». */
 function suffixe(cible) {
@@ -69,38 +64,21 @@ export function libelleDefinition(cible) {
   return h != null ? `≤ ${n(h)} ${s}` : `≥ ${n(b)} ${s}`;
 }
 
-/** Poids applicable à une date : date d'effet la plus récente ≤ date (RG-CIB-06) ; null avant la première. */
-export function poidsApplicable(historique, date) {
-  const candidats = historique.filter((p) => p.date_effet <= date).sort((a, b) => (a.date_effet < b.date_effet ? 1 : -1));
-  return candidats[0] ?? null;
-}
+/** Poids applicable à une date (ligne de l'historique) : date d'effet la plus récente ≤ date (RG-CIB-06) ; null avant la première. */
+export const poidsApplicable = lignePoidsApplicable;
 
 /**
- * Cible effective (en unité de la grandeur) d'une définition pour une journée.
- * contexte : { poidsKg, energieKcal }. Renvoie { basse, haute, valeur } ou { manque: 'POIDS' | 'ENERGIE' }.
+ * « 120–150 g », « ≤ 8,9 g », ou la raison de l'absence de calcul. contexte : { poidsKg, energieKcal }.
+ * Calcul délégué à cible-nutritionnelle.js (une seule implémentation de la cible effective).
  */
-export function cibleEffective(cible, { poidsKg = null, energieKcal = null } = {}) {
-  let k = 1;
-  if (cible.base_cible === 'PAR_KG') {
-    if (!poidsKg) return { manque: 'POIDS' };
-    k = poidsKg;
-  } else if (cible.base_cible === 'POURCENTAGE_ENERGIE') {
-    if (!energieKcal) return { manque: 'ENERGIE' };
-    k = energieKcal / 100 / FACTEURS_ENERGETIQUES[cible.grandeur];
+export function libelleEffective(cible, { poidsKg = null, energieKcal = null } = {}) {
+  const effective = cibleEffective({ ...cible, valeur_cible: cible.valeur_cible ?? null }, {
+    poidsKg: poidsKg || null, referenceEnergie: energieKcal || null,
+  });
+  if (!effective.calculable) {
+    return effective.motif === 'POIDS_MANQUANT' ? 'poids de référence manquant' : "cible d'énergie manquante";
   }
-  const f = (v) => (v == null ? null : v * k);
-  return { valeur: f(cible.valeur_cible), basse: f(cible.valeur_basse), haute: f(cible.valeur_haute) };
-}
-
-/** « soit 120 à 150 g », « soit au plus 8,9 g », ou la raison de l'absence de calcul. */
-export function libelleEffective(cible, contexte) {
-  const e = cibleEffective(cible, contexte);
-  if (e.manque === 'POIDS') return 'poids de référence manquant';
-  if (e.manque === 'ENERGIE') return 'cible d\'énergie manquante';
-  const u = unite(cible.grandeur);
-  if (e.valeur != null) return `${nombre(e.valeur)} ${u}`;
-  if (e.basse != null && e.haute != null) return `${nombre(e.basse)}–${nombre(e.haute)} ${u}`;
-  return e.haute != null ? `≤ ${nombre(e.haute)} ${u}` : `≥ ${nombre(e.basse)} ${u}`;
+  return libelleCibleEffective(effective);
 }
 
 /** Un poids est un nombre strictement positif. Renvoie { erreur } ou { poids }. */

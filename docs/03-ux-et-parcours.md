@@ -387,7 +387,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 #### 5.6.3. Cibles nutritionnelles (`F-CFG-04`, `RG-CIB-01` à `06`)
 * **Poids de référence** en tête de section : valeur applicable aujourd'hui (« 75 kg depuis le 24/11/2026 ») et action **Mettre à jour**. La fiche de mise à jour propose le poids et la **date d'effet**, aujourd'hui par défaut ; choisir une date passée affiche « Les cibles par kg seront recalculées à partir du <date>. » (`RG-CIB-06`). Un lien **Historique** liste les valeurs avec leur date d'effet (modification et suppression possibles).
-* Une ligne par grandeur agrégeable (Énergie, Glucides, dont sucres, Lipides, dont acides gras saturés, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 56–78 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas.
+* Une ligne par grandeur agrégeable (Énergie, Glucides, dont sucres, Lipides, dont acides gras saturés, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 55,6–77,8 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas.
 * Fiche d'une cible :
   * contrôle segmenté **Valeur cible** / **Plage cible** ;
   * base : **Valeur absolue**, **Par kg de poids** ou **% de l'énergie** (ce dernier pour les glucides, sucres, lipides, acides gras saturés et protéines seulement) ;

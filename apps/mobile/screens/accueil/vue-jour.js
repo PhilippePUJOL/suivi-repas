@@ -2,7 +2,7 @@
 import { el } from '../../dom.js';
 import { indicateurIncompletude } from '../../ui.js';
 import { barreGrandeur } from '../../ui-barres.js';
-import { construireBarres } from './barres-vue.js';
+import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesDuJour } from '../../../../shared/services/prise-alimentaire.service.js';
 import { agregerElements, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { ciblesEffectivesDuJour, positionner } from '../../../../shared/utils/cible-nutritionnelle.js';

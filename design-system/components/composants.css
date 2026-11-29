@@ -30,13 +30,13 @@ textarea.saisie { padding: var(--espace-2) var(--espace-3); min-height: 64px; }
 /* ---------- Puces et contrôle segmenté */
 .puces { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
 .puce {
-  min-height: 36px; padding: 0 var(--espace-3);
+  min-height: var(--cible-tactile); padding: 0 var(--espace-3);
   border: 1px solid var(--couleur-bordure); border-radius: 999px;
   background: var(--couleur-surface); cursor: pointer;
 }
 .puce[aria-pressed="true"] { background: var(--couleur-principale); color: var(--couleur-principale-texte); border-color: var(--couleur-principale); }
 .segmente { display: inline-flex; border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-s); overflow: hidden; }
-.segmente button { min-height: 36px; min-width: 56px; border: 0; background: var(--couleur-surface); cursor: pointer; }
+.segmente button { min-height: var(--cible-tactile); min-width: 56px; border: 0; background: var(--couleur-surface); cursor: pointer; }
 .segmente button + button { border-left: 1px solid var(--couleur-bordure); }
 .segmente button[aria-pressed="true"] { background: var(--couleur-principale); color: var(--couleur-principale-texte); }
 

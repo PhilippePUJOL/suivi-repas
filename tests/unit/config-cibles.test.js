@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validerCible, libelleDefinition, cibleEffective, libelleEffective, poidsApplicable, validerPoids,
+  validerCible, libelleDefinition, libelleEffective, poidsApplicable, validerPoids,
   dateEffetSuivante, basesPossibles,
 } from '../../shared/utils/cibles-config.js';
 
@@ -48,7 +48,7 @@ test('cible effective (CA-16) : par kg, % de l\'énergie, variables manquantes',
   assert.equal(libelleEffective(lipides, { energieKcal: 2000 }), '55,6–77,8 g');
   assert.equal(libelleEffective(lipides, { poidsKg: 75 }), 'cible d\'énergie manquante');
   const glucides = { grandeur: 'GLUCIDES_G', forme_cible: 'PLAGE', base_cible: 'POURCENTAGE_ENERGIE', valeur_basse: null, valeur_haute: 55 };
-  assert.equal(cibleEffective(glucides, { energieKcal: 2000 }).haute, 275);
+  assert.equal(libelleEffective(glucides, { energieKcal: 2000 }), '≤ 275 g');
   const sel = { grandeur: 'SEL_G', forme_cible: 'PLAGE', base_cible: 'ABSOLUE', valeur_basse: null, valeur_haute: 5 };
   assert.equal(libelleEffective(sel, {}), '≤ 5 g');
 });

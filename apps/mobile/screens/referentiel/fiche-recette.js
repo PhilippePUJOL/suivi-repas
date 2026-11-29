@@ -34,7 +34,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
 
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: recette?.nom ?? '', autocomplete: 'off', required: true });
-  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(recette?.poids_total_net_g) });
+  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total net de la recette en grammes', value: formaterNombre(recette?.poids_total_net_g) });
   const zoneLignes = el('div', { class: 'pile' });
   const zoneResume = el('div', { class: 'pile', 'aria-live': 'polite' });
 

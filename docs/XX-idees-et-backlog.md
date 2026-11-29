@@ -23,6 +23,8 @@ N considère pas ce fichier sauf mention explicite.
     * *Données stockées* : une ligne par jour et par utilisateur (date, calories actives, BMR, total, heure de synchro), rattachée au `Mandant`.
     * *UX* : toujours afficher l'heure réelle de la dernière synchro (« Synchro Garmin : il y a 12 min ») ; ne jamais présenter une donnée périmée comme du direct ; en cas d'échec, afficher les dernières données valides avec un message non bloquant.
 
+13. **Export complet des données** : exporter depuis l'application les prises alimentaires, recettes, plats préparés, cibles et poids (aujourd'hui, seuls les aliments sont exportables ; la sauvegarde complète est manuelle, voir `recette-mvp.md` §3). Non implémenté.
+
 # Idées pour la gestion de la création de l'application
 1. constituer un language commun pour le  (signification de valeur nutritionnel, ingrédient ....)
 2. définir de règles de méthodologie : toujours demander les logiques à implémenter en cas choix possibles. Mettre à jour la documentation en fonction (avoir des documents de design en plus des spécifications).

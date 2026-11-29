@@ -30,11 +30,17 @@ const nombre = (v) => (estRenseigne(v) ? Number(v) : null);
 
 /** Poids de référence applicable à une date (RG-CIB-06) : date d'effet la plus récente ≤ date ; null avant la première. */
 export function poidsApplicable(historique, date) {
+  const ligne = lignePoidsApplicable(historique, date);
+  return ligne ? Number(ligne.poids_kg) : null;
+}
+
+/** Ligne de l'historique du poids applicable à une date (date d'effet la plus récente ≤ date), ou null. */
+export function lignePoidsApplicable(historique, date) {
   let retenu = null;
   for (const p of historique ?? []) {
     if (p.date_effet <= date && (retenu === null || p.date_effet > retenu.date_effet)) retenu = p;
   }
-  return retenu ? Number(retenu.poids_kg) : null;
+  return retenu;
 }
 
 /** Référence énergétique du MVP : valeur de la cible d'énergie, ou null (RG-CIB-02). */

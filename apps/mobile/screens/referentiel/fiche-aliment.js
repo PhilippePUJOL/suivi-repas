@@ -42,7 +42,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const champs = {};
   const lignesCuit = {};
   for (const g of GRANDEURS_ALIMENT) {
-    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(aliment?.[g]) });
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(aliment?.[g]) });
     const effacer = el('button', {
       class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Effacer ${LIBELLES_GRANDEURS[g]} (non renseigné)`,
       onclick: () => { saisie.value = ''; majApercu(); },
@@ -136,8 +136,8 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   }
 
   function calculRendement() {
-    const cru = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
-    const cuit = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off' });
+    const cru = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids cru en grammes' });
+    const cuit = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids cuit en grammes' });
     const calculer = () => {
       const a = lireNombre(cru.value);
       const b = lireNombre(cuit.value);
