@@ -4,12 +4,11 @@
 import { el, remplacer } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
 import {
-  creerPlatPrepare, modifierPlatPrepare, archiverPlatPrepare, supprimerPlatPrepare, compterUtilisationsPlat,
+  creerPlatPrepare, modifierPlatPrepare,
 } from '../../../../shared/services/plat-prepare.service.js';
-import { GRANDEURS_AGREGEABLES, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
+import { GRANDEURS_AGREGEABLES, GRANDEURS_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { erreurPlat, resumePlat } from '../../../../shared/utils/recette-referentiel.js';
-import { decisionSuppression } from './dialogues-referentiel.js';
 
 function libelleChamp(g) {
   const base = g === 'sucres_g' ? 'Dont sucres' : g === 'acides_gras_satures_g' ? 'Dont acides gras saturés' : LIBELLES_GRANDEURS[g];
@@ -103,44 +102,6 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     }
   });
 
-  // ---------------------------------------------------------------- archivage / suppression (docs/03 §4.6)
-  async function archiverOuRestaurer(archive) {
-    try {
-      await archiverPlatPrepare(mandantId, plat.id, archive);
-      fermer();
-      notifier(archive ? `« ${plat.nom} » est archivé : il ne sera plus proposé.` : `« ${plat.nom} » est de nouveau disponible.`);
-      surChange?.();
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  async function supprimer() {
-    remplacer(zoneErreur);
-    let decision;
-    try {
-      decision = await decisionSuppression('plat', plat.nom, await compterUtilisationsPlat(mandantId, plat.id));
-    } catch (erreur) {
-      return remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-    if (decision === 'ARCHIVER') return archiverOuRestaurer(true);
-    if (decision !== 'SUPPRIMER') return;
-    try {
-      await supprimerPlatPrepare(mandantId, plat.id);
-      fermer();
-      notifier(`« ${plat.nom} » est supprimé.`);
-      surChange?.();
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  const actions = creation ? null : el('div', { class: 'pile' },
-    etat.est_archive
-      ? el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(false) }, 'Restaurer')
-      : el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(true) }, 'Archiver'),
-    el('button', { class: 'bouton bouton--danger bouton--large', type: 'button', onclick: supprimer }, 'Supprimer'));
-
   // ---------------------------------------------------------------- assemblage
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
@@ -152,9 +113,8 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     zoneBase,
     el('label', { class: 'champ' }, el('span', {}, 'Poids total (g)'), poidsTotal, aidePoids),
     titreValeurs,
-    el('div', { class: 'grille-valeurs' }, GRANDEURS_AGREGEABLES.map((g) => champs[g].noeud)),
+    el('div', { class: 'grille-valeurs' }, GRANDEURS_AFFICHAGE.map((g) => champs[g].noeud)),
     zoneResume,
-    actions,
     barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerBase();

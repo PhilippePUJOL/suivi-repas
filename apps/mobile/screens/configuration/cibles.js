@@ -13,6 +13,7 @@ import {
 import { formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { dateLocale } from '../../../../shared/utils/fenetre-temporelle.js';
 import { barreSections, avecBouton } from './commun.js';
+import { ligneGlissante } from '../../glisser.js';
 
 const LIBELLES_BASES = { ABSOLUE: 'Valeur absolue', PAR_KG: 'Par kg de poids', POURCENTAGE_ENERGIE: '% de l\'énergie' };
 
@@ -54,6 +55,16 @@ export function afficherCibles(conteneur, contexte) {
     }
   }
 
+  async function retirerCible(grandeur, cible) {
+    remplacer(zoneErreur);
+    if (!(await confirmer({ message: `Supprimer la cible « ${LIBELLES_CIBLES[grandeur]} » ? Elle disparaît pour toutes les dates.`, libelleOui: 'Supprimer', danger: true }))) return;
+    try {
+      await supprimerCible(mandantId, cible.id);
+      notifier('Cible supprimée.');
+      await charger();
+    } catch (erreur) { erreurAffichee(erreur); }
+  }
+
   // ---------------------------------------------------------------- affichage
   function dessiner() {
     const v = variables();
@@ -65,15 +76,23 @@ export function afficherCibles(conteneur, contexte) {
     const lignes = GRANDEURS_CIBLE.map((g) => {
       const c = cibleDe(g);
       const relative = c && c.base_cible !== 'ABSOLUE';
-      return el('li', {},
-        el('button', {
+      const corps = el('button', {
           class: `config-ligne__corps carte${SOUS_GRANDEURS_CIBLE.has(g) ? ' config-cible--sous' : ''}`, type: 'button',
           'aria-label': `Cible ${LIBELLES_CIBLES[g]} : ${libelleDefinition(c)}. Modifier`,
           onclick: () => ouvrirFicheCible(g),
         },
         el('span', { class: 'config-ligne__titre' }, LIBELLES_CIBLES[g]),
         el('span', { class: c ? '' : 'texte-secondaire' }, libelleDefinition(c)),
-        relative && el('span', { class: 'texte-secondaire' }, texteEffectif(c, v))));
+        relative && el('span', { class: 'texte-secondaire' }, texteEffectif(c, v)));
+      return el('li', {}, c
+        ? ligneGlissante({
+          contenu: corps,
+          actions: [
+            { libelle: 'Modifier', ariaLabel: `Modifier la cible ${LIBELLES_CIBLES[g]}`, onclick: () => ouvrirFicheCible(g) },
+            { libelle: 'Supprimer', ariaLabel: `Supprimer la cible ${LIBELLES_CIBLES[g]}`, danger: true, onclick: () => retirerCible(g, c) },
+          ],
+        })
+        : corps);
     });
 
     remplacer(zoneContenu,
@@ -185,18 +204,6 @@ export function afficherCibles(conteneur, contexte) {
     remplacer(feuille,
       el('h2', {}, `Cible : ${LIBELLES_CIBLES[grandeur]}`),
       erreurFiche, zoneForme, zoneBase, zoneChamps, apercu,
-      existante && el('button', {
-        class: 'bouton bouton--large bouton--danger', type: 'button',
-        onclick: async (e) => {
-          if (!(await confirmer({ message: `Supprimer la cible « ${LIBELLES_CIBLES[grandeur]} » ? Elle disparaît pour toutes les dates.`, libelleOui: 'Supprimer', danger: true }))) return;
-          try {
-            await avecBouton(e.currentTarget, () => supprimerCible(mandantId, existante.id));
-            fermer();
-            notifier('Cible supprimée.');
-            await charger();
-          } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
-        },
-      }, 'Supprimer la cible'),
       barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
     dessinerChoix();
   }
@@ -256,24 +263,25 @@ export function afficherCibles(conteneur, contexte) {
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Historique du poids de référence' });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const rouvrir = () => { fermer(); ouvrirHistorique(); };
-    const lignes = poids.map((p) => el('li', { class: 'carte config-ligne' },
-      el('span', { class: 'grandit' }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`),
-        el('br'), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`)),
-      el('button', {
-        class: 'bouton', type: 'button', 'aria-label': `Modifier le poids du ${dateFr(p.date_effet)}`,
-        onclick: () => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); },
-      }, 'Modifier'),
-      el('button', {
-        class: 'bouton bouton--danger', type: 'button', 'aria-label': `Supprimer le poids du ${dateFr(p.date_effet)}`,
-        onclick: async () => {
-          if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
-          try {
-            await supprimerPoidsReference(mandantId, p.id);
-            await charger();
-            rouvrir();
-          } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
+    const lignes = poids.map((p) => el('li', { class: 'config-item carte' }, ligneGlissante({
+      contenu: el('div', { class: 'config-ligne' },
+        el('span', { class: 'grandit' }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`),
+          el('br'), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`))),
+      actions: [
+        { libelle: 'Modifier', ariaLabel: `Modifier le poids du ${dateFr(p.date_effet)}`, onclick: () => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); } },
+        {
+          libelle: 'Supprimer', ariaLabel: `Supprimer le poids du ${dateFr(p.date_effet)}`, danger: true,
+          onclick: async () => {
+            if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
+            try {
+              await supprimerPoidsReference(mandantId, p.id);
+              await charger();
+              rouvrir();
+            } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
+          },
         },
-      }, 'Supprimer')));
+      ],
+    })));
     remplacer(feuille,
       el('h2', {}, 'Historique du poids'),
       erreurFiche,

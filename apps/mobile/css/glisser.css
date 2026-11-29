@@ -1,0 +1,18 @@
+/* Glisser pour agir (docs/03 §3.8) */
+.glisser { position: relative; overflow: hidden; background: var(--couleur-surface); }
+.glisser__contenu {
+  position: relative; z-index: 1; background: var(--couleur-surface); touch-action: pan-y;
+  transition: transform 0.18s ease-out;
+}
+.glisser__piste { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: stretch; }
+.glisser__groupe { display: flex; align-items: stretch; }
+.glisser__action {
+  min-width: 76px; padding: 0 var(--espace-3); border: 0; font: inherit; font-weight: 600; cursor: pointer;
+  background: var(--couleur-principale); color: var(--couleur-principale-texte);
+}
+.glisser__groupe:first-child:not(:last-child) .glisser__action { background: var(--couleur-texte-secondaire); }
+.glisser__action--danger { background: var(--couleur-danger); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .glisser__contenu { transition: none; } }
+.detail-referentiel { padding: var(--espace-2) var(--espace-3) var(--espace-3); border-bottom: 1px solid var(--couleur-bordure); }
+.glisser--carte { border-radius: var(--rayon-m); box-shadow: var(--ombre); }
+.glisser--carte .carte-prise { box-shadow: none; }

@@ -553,7 +553,7 @@ export function afficher(conteneur, contexte, params = []) {
         },
         el('span', { class: 'kcal' }, `${formaterValeur('energie_kcal', v.energie_kcal)} kcal`),
         el('span', { class: 'texte-secondaire' },
-          `G ${formaterValeur('glucides_g', v.glucides_g)} · L ${formaterValeur('lipides_g', v.lipides_g)} · P ${formaterValeur('proteines_g', v.proteines_g)}`),
+          `L ${formaterValeur('lipides_g', v.lipides_g)} · G ${formaterValeur('glucides_g', v.glucides_g)} · P ${formaterValeur('proteines_g', v.proteines_g)}`),
         indicateurIncompletude(prise.causes)),
         detail,
         blocJournee(prise)),

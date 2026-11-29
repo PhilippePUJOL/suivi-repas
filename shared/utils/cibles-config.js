@@ -5,7 +5,7 @@ import { formaterNombre, lireNombre } from './calcul-nutritionnel.js';
 import { cibleEffective, libelleCibleEffective, lignePoidsApplicable } from './cible-nutritionnelle.js';
 
 export const GRANDEURS_CIBLE = Object.freeze([
-  'ENERGIE_KCAL', 'GLUCIDES_G', 'SUCRES_G', 'LIPIDES_G', 'ACIDES_GRAS_SATURES_G', 'PROTEINES_G', 'FIBRES_G', 'SEL_G',
+  'ENERGIE_KCAL', 'LIPIDES_G', 'ACIDES_GRAS_SATURES_G', 'GLUCIDES_G', 'SUCRES_G', 'PROTEINES_G', 'FIBRES_G', 'SEL_G',
 ]);
 export const LIBELLES_CIBLES = Object.freeze({
   ENERGIE_KCAL: 'Énergie', GLUCIDES_G: 'Glucides', SUCRES_G: 'dont sucres', LIPIDES_G: 'Lipides',

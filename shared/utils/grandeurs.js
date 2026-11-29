@@ -13,6 +13,15 @@ export const GRANDEURS_AGREGEABLES = Object.freeze([
   'sel_g',
 ]);
 
+/**
+ * Ordre d'affichage de toute l'application (RG-REF-01) : énergie, lipides (dont saturés), glucides (dont sucres),
+ * protéines, fibres, sel. L'ordre ci-dessus reste celui des colonnes de données (import/export, base).
+ */
+export const GRANDEURS_AFFICHAGE = Object.freeze([
+  'energie_kcal', 'lipides_g', 'acides_gras_satures_g', 'glucides_g', 'sucres_g', 'proteines_g', 'fibres_g', 'sel_g',
+]);
+export const GRANDEURS_ALIMENT_AFFICHAGE = Object.freeze([...GRANDEURS_AFFICHAGE, 'index_glycemique']);
+
 /** Les 9 grandeurs d'un aliment (RG-REF-01). */
 export const GRANDEURS_ALIMENT = Object.freeze([...GRANDEURS_AGREGEABLES, 'index_glycemique']);
 

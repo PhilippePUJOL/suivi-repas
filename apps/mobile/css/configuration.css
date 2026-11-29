@@ -36,3 +36,7 @@
 .config-encart { background: var(--couleur-ambre-douce); color: var(--couleur-ambre); }
 
 details > summary { min-height: var(--cible-tactile); display: flex; align-items: center; cursor: pointer; }
+
+/* Lignes à actions par glissement (types, cibles, poids) */
+.config-item { padding: 0; overflow: hidden; }
+.config-item .config-ligne { padding: var(--espace-3) var(--espace-4); }

@@ -11,6 +11,7 @@ import {
 } from '../../../../shared/utils/types-prise.js';
 import { barreSections, avecBouton } from './commun.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
+import { ligneGlissante } from '../../glisser.js';
 
 export function afficherTypes(conteneur, contexte) {
   const mandantId = contexte.mandant.id;
@@ -110,7 +111,7 @@ export function afficherTypes(conteneur, contexte) {
 
   // ---------------------------------------------------------------- affichage
   function ligneType(t, index, total) {
-    return el('li', { class: 'config-ligne carte', 'data-id': t.id },
+    const contenu = el('div', { class: 'config-ligne' },
       el('span', { class: 'config-poignee', role: 'img', 'aria-label': `Glisser pour réordonner ${t.libelle}`, title: 'Glisser pour réordonner' }, '⠿'),
       el('button', {
         class: 'config-ligne__corps grandit', type: 'button', 'aria-label': `Modifier ${t.libelle}`,
@@ -127,6 +128,13 @@ export function afficherTypes(conteneur, contexte) {
         class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Descendre ${t.libelle}`,
         disabled: index === total - 1, onclick: () => deplacerType(index, index + 1),
       }, '▼'));
+    return el('li', { class: 'config-item carte', 'data-id': t.id }, ligneGlissante({
+      contenu,
+      actions: [
+        { libelle: 'Archiver', ariaLabel: `Archiver ${t.libelle}`, onclick: () => archiver(t) },
+        { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
+      ],
+    }));
   }
 
   function dessiner() {
@@ -139,34 +147,44 @@ export function afficherTypes(conteneur, contexte) {
       el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: () => ouvrirFiche(null) }, 'Ajouter un type'),
       archives.length > 0 && el('details', { class: 'carte pile' },
         el('summary', {}, `Types archivés (${archives.length})`),
-        el('ul', { class: 'config-liste' }, archives.map((t) => el('li', { class: 'config-ligne' },
-          el('span', { class: 'grandit' },
+        el('ul', { class: 'config-liste' }, archives.map((t) => el('li', { class: 'config-item carte' }, ligneGlissante({
+          contenu: el('div', { class: 'config-ligne' }, el('span', { class: 'grandit' },
             el('span', { 'aria-hidden': 'true' }, `${t.icone} `), t.libelle, ' ', el('span', { class: 'badge' }, 'Archivé'),
-            el('br'), el('span', { class: 'texte-secondaire' }, libelleFenetre(t.fenetre_debut, t.fenetre_fin))),
-          el('button', {
-            class: 'bouton', type: 'button', 'aria-label': `Restaurer ${t.libelle}`,
-            onclick: (e) => restaurer(t, e.currentTarget),
-          }, 'Restaurer'),
-          el('button', {
-            class: 'bouton bouton--danger', type: 'button', 'aria-label': `Supprimer ${t.libelle}`,
-            onclick: (e) => retirer(t, e.currentTarget),
-          }, 'Supprimer'))))));
+            el('br'), el('span', { class: 'texte-secondaire' }, libelleFenetre(t.fenetre_debut, t.fenetre_fin)))),
+          actions: [
+            { libelle: 'Restaurer', ariaLabel: `Restaurer ${t.libelle}`, onclick: () => restaurer(t) },
+            { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
+          ],
+        }))))));
   }
 
-  async function restaurer(t, bouton) {
+  async function restaurer(t) {
     remplacer(zoneErreur);
     try {
-      await avecBouton(bouton, () => restaurerType(mandantId, t.id));
+      await restaurerType(mandantId, t.id);
       notifier(`« ${t.libelle} » est restauré, en dernière priorité.`);
       await charger();
     } catch (erreur) { erreurAffichee(erreur); }
   }
 
   /** Suppression d'un type non référencé (après confirmation) ; sinon explication (RG-TMP-07). */
-  async function retirer(t, bouton) {
+  /** Archivage d'un type (après confirmation) ; sinon explication (RG-TMP-07). */
+  async function archiver(t) {
     remplacer(zoneErreur);
     try {
-      const nb = await avecBouton(bouton, () => compterPrisesDuType(mandantId, t.id));
+      const possible = actionsPossibles(t, await compterPrisesDuType(mandantId, t.id));
+      if (!possible.archiver) { notifier(possible.raison); return; }
+      if (!(await confirmer({ message: `Archiver « ${t.libelle} » ? Il ne sera plus proposé pour les nouvelles prises ; l'historique reste intact.`, libelleOui: 'Archiver' }))) return;
+      await archiverType(mandantId, t.id);
+      notifier(`« ${t.libelle} » est archivé.`);
+      await charger();
+    } catch (erreur) { erreurAffichee(erreur); }
+  }
+
+  async function retirer(t) {
+    remplacer(zoneErreur);
+    try {
+      const nb = await compterPrisesDuType(mandantId, t.id);
       const possible = actionsPossibles(t, nb);
       if (!possible.supprimer) { notifier(possible.raison); return false; }
       if (!(await confirmer({ message: `Supprimer définitivement « ${t.libelle} » ? Aucune prise ne l'utilise.`, libelleOui: 'Supprimer', danger: true }))) return false;
@@ -188,7 +206,6 @@ export function afficherTypes(conteneur, contexte) {
     const fin = el('input', { class: 'saisie', type: 'time', value: heureCourte(type?.fenetre_fin ?? '14:00'), required: true });
     const defaut = el('input', { type: 'checkbox', checked: Boolean(type?.est_type_par_defaut), disabled: Boolean(type?.est_type_par_defaut), id: 'type-defaut' });
     const mentionMinuit = el('p', { class: 'texte-secondaire', 'aria-live': 'polite' });
-    const zoneRetrait = el('div', { class: 'pile' });
 
     const majMinuit = () => {
       mentionMinuit.textContent = debut.value && fin.value && debut.value !== fin.value && traverseMinuit(debut.value, fin.value)
@@ -224,32 +241,6 @@ export function afficherTypes(conteneur, contexte) {
       }
     });
 
-    if (!creation) {
-      remplacer(zoneRetrait, chargement('Vérification de l\'usage du type…'));
-      compterPrisesDuType(mandantId, type.id).then((nb) => {
-        if (!actif) return;
-        const possible = actionsPossibles(type, nb);
-        remplacer(zoneRetrait,
-          possible.raison && el('p', { class: 'texte-secondaire', role: 'note' }, possible.raison),
-          el('button', {
-            class: 'bouton bouton--large', type: 'button', disabled: !possible.archiver,
-            onclick: async () => {
-              if (!(await confirmer({ message: `Archiver « ${type.libelle} » ? Il ne sera plus proposé pour les nouvelles prises ; l'historique reste intact.`, libelleOui: 'Archiver' }))) return;
-              try {
-                await archiverType(mandantId, type.id);
-                fermer();
-                notifier(`« ${type.libelle} » est archivé.`);
-                await charger();
-              } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
-            },
-          }, 'Archiver'),
-          el('button', {
-            class: 'bouton bouton--large bouton--danger', type: 'button', disabled: !possible.supprimer,
-            onclick: async (e) => { if (await retirer(type, e.currentTarget)) fermer(); },
-          }, 'Supprimer'));
-      }).catch((erreur) => remplacer(zoneRetrait, bandeauErreur(erreur.message)));
-    }
-
     remplacer(feuille,
       el('h2', {}, creation ? 'Ajouter un type' : 'Modifier le type'),
       erreurFiche,
@@ -262,7 +253,6 @@ export function afficherTypes(conteneur, contexte) {
       el('label', { class: 'ligne', for: 'type-defaut' }, defaut, el('span', {}, 'Type par défaut'),
         type?.est_type_par_defaut && el('span', { class: 'texte-secondaire' }, '— pour en changer, désignez un autre type par défaut')),
       !creation && el('h3', {}, 'Retirer ce type'),
-      zoneRetrait,
       barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
     libelle.focus();
   }

@@ -1,10 +1,12 @@
 // E-03 — Journal (docs/03 §5.3, F-JRN-01 à 03) : liste du jour, détail dépliable, détail complet
-// d'une ligne (dépliable aussi), menu ⋯ (Modifier, Dupliquer, Supprimer), suppression annulable pendant 4 s.
+// d'une ligne (dépliable aussi), actions par glissement (Modifier, Supprimer ; puis Dupliquer, Copier),
+// suppression annulable pendant 4 s.
 import { el, remplacer } from '../../dom.js';
 import {
-  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, ouvrirFeuille,
+  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier,
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
+import { ligneGlissante } from '../../glisser.js';
 import { boutonCaloriesActives } from '../../calories-actives.js';
 import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
 import { listerPrisesDuJour, supprimerPrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
@@ -93,20 +95,25 @@ export function afficher(conteneur, contexte) {
     }
   }
 
-  // ---------------------------------------------------------------- menu ⋯
-  function ouvrirMenu(prise) {
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Actions sur la prise alimentaire' });
-    const action = (libelle, surClic, classe = '') => el('button', {
-      class: `bouton bouton--large ${classe}`.trim(), type: 'button', onclick: () => { fermer(); surClic(); },
-    }, libelle);
-    remplacer(feuille,
-      el('div', { class: 'ligne ligne--espacee' },
-        el('h2', {}, `${heureLocale(new Date(prise.horodatage_prise))} · ${prise.type_prise_alimentaire?.libelle ?? ''}`),
-        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
-      el('div', { class: 'menu-actions' },
-        action('Modifier', () => naviguer(`saisie-prise-alimentaire/${prise.id}`)),
-        action('Dupliquer', () => naviguer(`saisie-prise-alimentaire/dupliquer/${prise.id}`)),
-        action('Supprimer', () => supprimer(prise), 'bouton--danger')));
+  // ---------------------------------------------------------------- copie dans le presse-papiers
+  /** Format compact « élément1(qté1); élément2(qté2); … » */
+  const formatCompact = (prise) => prise.elements.map((e) => `${nomElement(e)}(${libellePortion(e)})`).join('; ');
+
+  async function copier(prise) {
+    const texte = formatCompact(prise);
+    try {
+      await navigator.clipboard.writeText(texte);
+    } catch {
+      // Contexte sans accès au presse-papiers asynchrone : repli par sélection d'un champ temporaire.
+      const zone = el('textarea', { style: 'position:fixed;opacity:0', 'aria-hidden': 'true' });
+      zone.value = texte;
+      document.body.append(zone);
+      zone.select();
+      const ok = document.execCommand?.('copy');
+      zone.remove();
+      if (!ok) { notifier("La copie n'a pas pu être faite."); return; }
+    }
+    notifier('Prise alimentaire copiée.');
   }
 
   // ---------------------------------------------------------------- carte de prise (F-JRN-01)
@@ -140,20 +147,11 @@ export function afficher(conteneur, contexte) {
     el('span', { class: 'grandit' }, `${prise.type_prise_alimentaire?.icone ?? ''} ${prise.type_prise_alimentaire?.libelle ?? ''}`),
     el('span', {}, `${formaterValeur('energie_kcal', agregat.valeurs.energie_kcal)} kcal`),
     indicateurIncompletude(agregat.causes));
-    // Repliée : le bouton d'actions est sur la ligne de la liste raccourcie des éléments (docs/03 §5.3).
-    // Étendue : le détail remplace cette ligne et le bouton passe en bas du détail.
-    const resume = el('p', { class: 'resume grandit' }, resumeElements(prise.elements));
-    const actions = el('button', {
-      class: 'bouton bouton--icone menu-prise', type: 'button', 'aria-haspopup': 'dialog',
-      'aria-label': 'Plus d\'actions : modifier, dupliquer, supprimer', onclick: () => ouvrirMenu(prise),
-    }, '⋯');
-    const ligneResume = el('div', { class: 'ligne-resume' }, resume, actions);
-    const piedDetail = el('div', { class: 'pied-prise' });
-    detail.append(piedDetail);
+    // Les actions sont révélées par un glissement vers la gauche (docs/03 §5.3).
+    const ligneResume = el('div', { class: 'ligne-resume' }, el('p', { class: 'resume grandit' }, resumeElements(prise.elements)));
     function basculer() {
       detail.hidden = !detail.hidden;
       ligneResume.hidden = !detail.hidden;
-      (detail.hidden ? ligneResume : piedDetail).append(actions);
       ouvrir.setAttribute('aria-expanded', String(!detail.hidden));
     }
     const carte = el('article', { class: 'carte carte-prise' }, ouvrir, ligneResume, detail);
@@ -162,7 +160,17 @@ export function afficher(conteneur, contexte) {
       setTimeout(() => { carte.style.outline = ''; }, 2500);
       contexte.priseMiseEnEvidence = null;
     }
-    return carte;
+    return ligneGlissante({
+      contenu: carte, classe: 'glisser--carte',
+      actions: [
+        { libelle: 'Modifier', ariaLabel: 'Modifier la prise alimentaire', onclick: () => naviguer(`saisie-prise-alimentaire/${prise.id}`) },
+        { libelle: 'Supprimer', ariaLabel: 'Supprimer la prise alimentaire', danger: true, onclick: () => supprimer(prise) },
+      ],
+      annexes: [
+        { libelle: 'Dupliquer', ariaLabel: 'Dupliquer la prise alimentaire', onclick: () => naviguer(`saisie-prise-alimentaire/dupliquer/${prise.id}`) },
+        { libelle: 'Copier', ariaLabel: 'Copier la prise alimentaire dans le presse-papiers', onclick: () => copier(prise) },
+      ],
+    });
   };
 
   async function charger() {

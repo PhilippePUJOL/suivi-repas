@@ -3,7 +3,9 @@
 // (F-CAT-03). Adresses : #/referentiel, #/referentiel/recettes, #/referentiel/plats,
 // #/referentiel/import.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { bandeauErreur, chargement, notifier } from '../../ui.js';
+import { bandeauErreur, chargement, notifier, blocValeurs } from '../../ui.js';
+import { ligneGlissante } from '../../glisser.js';
+import { archiverOuRestaurer, supprimerOuArchiver } from './actions-referentiel.js';
 import { naviguer, definirActionCentrale } from '../../navigation.js';
 import { listerTousAliments } from '../../../../shared/services/aliment.service.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
@@ -80,9 +82,15 @@ function afficherAliments(conteneur, contexte) {
     const cuisson = a.est_cuisinable
       ? (a.rendement_cuisson ? `Se cuisine · × ${formaterNombre(a.rendement_cuisson)}` : 'Se cuisine · rendement à renseigner')
       : null;
-    return el('button', {
+    const panneau = el('div', { class: 'detail-referentiel pile', hidden: true },
+      el('h3', {}, a.est_cuisinable ? "Aux 100 g (à l'état cru)" : 'Aux 100 g'),
+      blocValeurs(a, { indexGlycemique: a.index_glycemique }),
+      (a.reference_externe || a.source) && el('span', { class: 'texte-secondaire' },
+        [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · ')));
+    const ligne = el('button', {
       class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
-      'aria-label': `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a),
+      'aria-label': `Détail de ${a.nom}`, 'aria-expanded': 'false',
+      onclick: () => { panneau.hidden = !panneau.hidden; ligne.setAttribute('aria-expanded', String(!panneau.hidden)); },
     },
     el('div', { class: 'ligne' },
       el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom),
@@ -94,6 +102,17 @@ function afficherAliments(conteneur, contexte) {
       a.est_archive && el('span', { class: 'badge' }, 'Archivé')),
     (a.reference_externe || a.source) && el('span', { class: 'texte-secondaire' },
       [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · ')));
+    const id = contexte.mandant.id;
+    return ligneGlissante({
+      contenu: [ligne, panneau],
+      actions: [
+        { libelle: 'Modifier', ariaLabel: `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a) },
+        a.est_archive
+          ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, false)) charger(); } }
+          : { libelle: 'Archiver', ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true)) charger(); } },
+      ],
+      annexes: [{ libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } }],
+    });
   }
 
   function dessinerListe() {

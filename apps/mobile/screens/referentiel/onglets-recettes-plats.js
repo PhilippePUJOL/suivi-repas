@@ -2,7 +2,9 @@
 // liste avec recherche, filtre « Afficher les archivés », badges, restauration (RG-SUP-04).
 import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { bandeauErreur, chargement, notifier } from '../../ui.js';
+import { bandeauErreur, chargement, notifier, blocValeurs } from '../../ui.js';
+import { ligneGlissante } from '../../glisser.js';
+import { archiverOuRestaurer, supprimerOuArchiver } from './actions-referentiel.js';
 import { listerRecettes, archiverRecette } from '../../../../shared/services/recette.service.js';
 import { listerPlatsPrepares, archiverPlatPrepare } from '../../../../shared/services/plat-prepare.service.js';
 import { formaterValeur, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
@@ -21,7 +23,7 @@ const NATURES = {
     archiver: archiverRecette,
     resume: (r) => {
       const res = resumeRecette({ poidsTotalNet: r.poids_total_net_g, lignes: r.compositions.map((c) => ({ ...c, poids_g: c.poids_g })) });
-      return { partiel: res.partiellementEvalue, valeurs: res.valeurs, poids: r.poids_total_net_g };
+      return { partiel: res.partiellementEvalue, valeurs: res.valeurs, poids: r.poids_total_net_g, pour100g: res.valeursPour100g };
     },
   },
   plat: {
@@ -32,7 +34,7 @@ const NATURES = {
     archiver: archiverPlatPrepare,
     resume: (p) => {
       const res = resumePlat({ baseValeurs: p.base_valeurs, poidsTotal: p.poids_total_g, valeurs: Object.fromEntries(GRANDEURS_AGREGEABLES.map((g) => [g, p[g]])) });
-      return { partiel: res.partiellementEvalue, valeurs: res.valeurs, poids: p.poids_total_g };
+      return { partiel: res.partiellementEvalue, valeurs: res.valeurs, poids: p.poids_total_g, pour100g: res.valeursPour100g };
     },
   },
 };
@@ -74,10 +76,14 @@ function afficherListe(conteneur, contexte, nature) {
   }
 
   function ligneElement(e) {
-    const { partiel, valeurs, poids } = n.resume(e);
+    const { partiel, valeurs, poids, pour100g } = n.resume(e);
+    const panneau = el('div', { class: 'detail-referentiel pile', hidden: true },
+      el('h3', {}, nature === 'recette' ? 'Recette entière' : 'Plat entier'), blocValeurs(valeurs),
+      pour100g && [el('h3', {}, 'Aux 100 g'), blocValeurs(pour100g)]);
     const detail = el('button', {
-      class: 'resultat-recherche grandit', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
-      'aria-label': `Modifier ${e.nom}`, onclick: () => ouvrirFiche(e),
+      class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
+      'aria-label': `Détail de ${e.nom}`, 'aria-expanded': 'false',
+      onclick: () => { panneau.hidden = !panneau.hidden; detail.setAttribute('aria-expanded', String(!panneau.hidden)); },
     },
     el('div', { class: 'ligne' },
       el('span', { class: 'grandit' }, `${n.icone} `, e.nom),
@@ -85,8 +91,17 @@ function afficherListe(conteneur, contexte, nature) {
     el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
       partiel && el('span', { class: 'badge badge--ambre' }, 'Partiellement évalué'),
       e.est_archive && el('span', { class: 'badge' }, 'Archivé')));
-    return el('div', { class: 'ligne' }, detail,
-      e.est_archive && el('button', { class: 'bouton', type: 'button', 'aria-label': `Restaurer ${e.nom}`, onclick: () => restaurer(e) }, 'Restaurer'));
+    const id = contexte.mandant.id;
+    return ligneGlissante({
+      contenu: [detail, panneau],
+      actions: [
+        { libelle: 'Modifier', ariaLabel: `Modifier ${e.nom}`, onclick: () => ouvrirFiche(e) },
+        e.est_archive
+          ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${e.nom}`, onclick: () => restaurer(e) }
+          : { libelle: 'Archiver', ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true)) charger(); } },
+      ],
+      annexes: [{ libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } }],
+    });
   }
 
   function dessinerListe() {

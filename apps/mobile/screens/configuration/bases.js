@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/services/configuration.service.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { barreSections } from './commun.js';
+import { ligneGlissante } from '../../glisser.js';
 
 const ERREUR_GRAMMAGE = 'Le grammage doit être un nombre strictement positif (en g), ou rester vide.';
 
@@ -58,14 +59,17 @@ export function afficherBases(conteneur, contexte) {
         aide.textContent = erreur.message;
       }
     });
-    return el('li', { class: 'carte config-ligne config-ligne--base' },
+    const contenu = el('div', { class: 'config-ligne config-ligne--base' },
       el('div', { class: 'grandit pile' },
         el('span', { class: 'config-ligne__titre' }, a.icone ? `${a.icone} ` : '', a.nom, ' ', el('span', { class: 'badge' }, 'Base courante')),
         el('label', { class: 'ligne' }, el('span', { class: 'texte-secondaire' }, 'Grammage par défaut'),
           el('span', { class: 'config-grammage' }, champ), el('span', {}, 'g')),
-        aide),
-      el('button', {
-        class: 'bouton bouton--danger', type: 'button', 'aria-label': `Retirer ${a.nom} des bases courantes`,
+        aide)
+    );
+    return el('li', { class: 'config-item carte' }, ligneGlissante({
+      contenu,
+      actions: [{
+        libelle: 'Retirer', ariaLabel: `Retirer ${a.nom} des bases courantes`, danger: true,
         onclick: async () => {
           try {
             await definirBaseCourante(mandantId, a.id, false);
@@ -73,7 +77,8 @@ export function afficherBases(conteneur, contexte) {
             await charger();
           } catch (erreur) { erreurAffichee(erreur); }
         },
-      }, 'Retirer'));
+      }],
+    }));
   }
 
   function dessiner() {

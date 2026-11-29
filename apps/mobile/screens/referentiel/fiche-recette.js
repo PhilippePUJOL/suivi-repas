@@ -5,13 +5,12 @@ import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import {
-  enregistrerRecette, archiverRecette, supprimerRecette, compterUtilisationsRecette,
+  enregistrerRecette,
 } from '../../../../shared/services/recette.service.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { erreurRecette, resumeRecette, etatRequis, LIBELLE_ELEMENT_SUPPRIME } from '../../../../shared/utils/recette-referentiel.js';
 import { ouvrirFicheAliment } from './fiche-aliment.js';
-import { decisionSuppression } from './dialogues-referentiel.js';
 
 /**
  * Ouvre la fiche d'une recette : { mandantId, recette (absente = création), surChange }.
@@ -186,44 +185,6 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     }
   });
 
-  // ---------------------------------------------------------------- archivage / suppression (docs/03 §4.6)
-  async function archiverOuRestaurer(archive) {
-    try {
-      await archiverRecette(mandantId, recette.id, archive);
-      fermer();
-      notifier(archive ? `« ${recette.nom} » est archivée : elle ne sera plus proposée.` : `« ${recette.nom} » est de nouveau disponible.`);
-      surChange?.();
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  async function supprimer() {
-    remplacer(zoneErreur);
-    let decision;
-    try {
-      decision = await decisionSuppression('recette', recette.nom, await compterUtilisationsRecette(mandantId, recette.id));
-    } catch (erreur) {
-      return remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-    if (decision === 'ARCHIVER') return archiverOuRestaurer(true);
-    if (decision !== 'SUPPRIMER') return;
-    try {
-      await supprimerRecette(mandantId, recette.id);
-      fermer();
-      notifier(`« ${recette.nom} » est supprimée.`);
-      surChange?.();
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  const actions = creation ? null : el('div', { class: 'pile' },
-    etat.est_archive
-      ? el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(false) }, 'Restaurer')
-      : el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(true) }, 'Archiver'),
-    el('button', { class: 'bouton bouton--danger bouton--large', type: 'button', onclick: supprimer }, 'Supprimer'));
-
   // ---------------------------------------------------------------- assemblage
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
@@ -239,7 +200,6 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
       el('span', {}, 'Poids total net (g, facultatif)'), poidsTotal,
       el('small', { class: 'texte-secondaire' }, 'Renseignez-le pour pouvoir saisir une portion en grammes.')),
     zoneResume,
-    actions,
     barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerLignes();

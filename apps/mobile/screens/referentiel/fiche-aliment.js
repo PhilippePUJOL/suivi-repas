@@ -1,12 +1,12 @@
 // E-05 — Fiche aliment (docs/03 §5.5.2, F-CAT-01, RG-REF-*, RG-ETAT-*, RG-SUP-*) :
 // création et édition complètes d'un aliment depuis le référentiel, en feuille plein écran.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier } from '../../ui.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import {
-  creerAliment, modifierAliment, archiverAliment, supprimerAliment, compterUtilisations,
+  creerAliment, modifierAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
-import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
+import { GRANDEURS_ALIMENT, GRANDEURS_ALIMENT_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { statutAliment, grandeursManquantes } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 
@@ -199,52 +199,6 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     }
   });
 
-  // ---------------------------------------------------------------- archivage / suppression (docs/03 §4.6)
-  async function archiverOuRestaurer(archive) {
-    try {
-      const resultat = await archiverAliment(mandantId, aliment.id, archive);
-      fermer();
-      notifier(archive ? `« ${aliment.nom} » est archivé : il ne sera plus proposé.` : `« ${aliment.nom} » est de nouveau disponible.`);
-      surChange?.(resultat);
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  async function supprimer() {
-    remplacer(zoneErreur);
-    const { prises, recettes } = etat.utilisations;
-    const utilise = prises > 0 || recettes > 0;
-    if (!utilise) {
-      if (!(await confirmer({ message: `Supprimer définitivement « ${aliment.nom} » ?`, libelleOui: 'Supprimer', danger: true }))) return;
-    } else {
-      const parties = [];
-      if (prises > 0) parties.push(`${prises} prise${prises > 1 ? 's' : ''} alimentaire${prises > 1 ? 's' : ''}`);
-      if (recettes > 0) parties.push(`${recettes} recette${recettes > 1 ? 's' : ''}`);
-      const choix = await choisirModeSuppression(`Cet aliment est utilisé dans ${parties.join(' et ')}.`);
-      if (choix === 'ARCHIVER') return archiverOuRestaurer(true);
-      if (choix !== 'SUPPRIMER') return;
-      if (!(await confirmer({
-        message: 'Les lignes concernées afficheront « Élément supprimé » et compteront pour 0. Cette action est définitive.',
-        libelleOui: 'Supprimer définitivement', danger: true,
-      }))) return;
-    }
-    try {
-      await supprimerAliment(mandantId, aliment.id);
-      fermer();
-      notifier(`« ${aliment.nom} » est supprimé.`);
-      surChange?.(null);
-    } catch (erreur) {
-      remplacer(zoneErreur, bandeauErreur(erreur.message));
-    }
-  }
-
-  const actionsAliment = creation ? null : el('div', { class: 'pile' },
-    etat.est_archive
-      ? el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(false) }, 'Restaurer')
-      : el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => archiverOuRestaurer(true) }, 'Archiver'),
-    el('button', { class: 'bouton bouton--danger bouton--large', type: 'button', onclick: supprimer }, 'Supprimer'));
-
   // ---------------------------------------------------------------- assemblage
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
@@ -259,7 +213,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     zoneCuisson,
     zoneRendement,
     titreValeurs,
-    el('div', { class: 'grille-valeurs' }, GRANDEURS_ALIMENT.map((g) => champs[g].noeud)),
+    el('div', { class: 'grille-valeurs' }, GRANDEURS_ALIMENT_AFFICHAGE.map((g) => champs[g].noeud)),
     el('details', {},
       el('summary', { style: 'cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--couleur-principale)' }, 'Source et référence (informatif)'),
       el('div', { class: 'pile' },
@@ -267,7 +221,6 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
         el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference))),
     el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante (accès rapide « Bases » de la saisie)')),
     zoneGrammage,
-    actionsAliment,
     barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
 
   dessinerCuisson();
@@ -282,21 +235,4 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     });
   }
   nom.focus();
-}
-
-/** Dialogue de suppression d'un aliment référencé : Archiver (recommandé) / Supprimer définitivement / Annuler. */
-function choisirModeSuppression(message) {
-  return new Promise((resoudre) => {
-    let reponse = 'ANNULER';
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Supprimer un aliment utilisé', surFermeture: () => resoudre(reponse) });
-    const choisir = (valeur) => () => { reponse = valeur; fermer(); };
-    remplacer(feuille,
-      el('p', {}, message),
-      el('div', { class: 'pile' },
-        el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: choisir('ARCHIVER') }, 'Archiver'),
-        el('p', { class: 'texte-secondaire' }, 'Il ne sera plus proposé, l\'historique reste intact.'),
-        el('button', { class: 'bouton bouton--danger bouton--large', type: 'button', onclick: choisir('SUPPRIMER') }, 'Supprimer définitivement'),
-        el('p', { class: 'texte-secondaire' }, 'Les lignes concernées afficheront « Élément supprimé » et compteront pour 0.'),
-        el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Annuler')));
-  });
 }

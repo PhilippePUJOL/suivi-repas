@@ -4,7 +4,7 @@ import { ouvrirFeuille, confirmer } from '../../ui.js';
 import { phraseUsage } from '../../../../shared/utils/recette-referentiel.js';
 
 /** Dialogue de suppression d'un élément référencé : Archiver (recommandé) / Supprimer définitivement / Annuler. */
-function choisirModeSuppression(titre, message) {
+export function choisirModeSuppression(titre, message) {
   return new Promise((resoudre) => {
     let reponse = 'ANNULER';
     const { feuille, fermer } = ouvrirFeuille({ titre, surFermeture: () => resoudre(reponse) });

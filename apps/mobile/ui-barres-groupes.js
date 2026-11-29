@@ -3,10 +3,10 @@ import { el } from './dom.js';
 import { barreGrandeur } from './ui-barres.js';
 import { positionner, echelleBarre } from '../../shared/utils/cible-nutritionnelle.js';
 
-// Ordre de RG-REF-01 : Glucides (dont sucres), Lipides (dont acides gras saturés), Protéines, Fibres, Sel.
+// Ordre de RG-REF-01 : Lipides (dont saturés), Glucides (dont sucres), Protéines, Fibres, Sel.
 const GROUPES = Object.freeze([
-  { grandeur: 'glucides_g', dont: 'sucres_g' },
   { grandeur: 'lipides_g', dont: 'acides_gras_satures_g' },
+  { grandeur: 'glucides_g', dont: 'sucres_g' },
   { grandeur: 'proteines_g' },
   { grandeur: 'fibres_g' },
   { grandeur: 'sel_g' },

@@ -31,7 +31,7 @@
   * Gestion des **aliments non évalués** : création à la volée lors d'une prise alimentaire sans bloquer la saisie, signalement explicite lorsque des valeurs nutritionnelles sont incomplètes dans un calcul, et gestion dédiée pour compléter leurs valeurs nutritionnelles a posteriori.
   * Ajout de **notes libres** non interprétées pour préciser le contexte ou la nature de préparation/cuisson.
 * **Grandeurs nutritionnelles suivies (strictement alignées sur le dictionnaire)** :
-  * Énergie (kcal), glucides (dont sucres), lipides (dont acides gras saturés), protéines, fibres et sel.
+  * Énergie (kcal), lipides (dont acides gras saturés), glucides (dont sucres), protéines, fibres et sel.
   * Index glycémique (renseigné au niveau des aliments).
   * Affichage des valeurs brutes et des **agrégats nutritionnels** (par prise alimentaire, journée, semaine calendaire, période glissante de 7 jours), chaque grandeur pouvant être située visuellement par rapport à une **cible nutritionnelle** définie par l'utilisateur : fixe, rapportée à son poids de référence ou à la référence énergétique, avec des cibles de départ modifiables.
 * **Accélérateurs de saisie** : Suggestions rapides d'éléments de prise alimentaire et de portions basées sur le type de prise alimentaire et l'historique, duplication de prises alimentaires récentes et accès rapide aux bases courantes.

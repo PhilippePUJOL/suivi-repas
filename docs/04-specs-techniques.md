@@ -30,7 +30,7 @@ Ce document définit l'architecture technique, l'organisation du dépôt, le mod
   - `shared/lib/` : initialisation du client Supabase (`supabase-client.js`) avec URL publique et clé publique (`anon` / publishable).
   - `shared/services/` : appels asynchrones Auth et CRUD métier, filtrage systématique par `mandant_id`, vérification des erreurs Supabase (`error`), validation aux frontières ; **aucun accès au DOM**.
   - `shared/utils/` : fonctions pures et déterministes (calculs nutritionnels en flottant sans arrondi intermédiaire, arrondi uniquement à l'affichage, fenêtres horaires et passage de minuit, moteurs de suggestions `RG-SUG-01` à `03`, règles de statut `Évalué` / `Aliment non évalué` / `NULL` vs `0`) ; **aucune dépendance au DOM ni au client Supabase**.
-- **`apps/mobile/`** : assemblage des écrans de la PWA mobile (MVP), routage, gestion sécurisée du DOM (`textContent` / `createElement`, sans `innerHTML` non fiable ni `eval`), affichage permanent du `Mandant` actif.
+- **`apps/mobile/`** : assemblage des écrans de la PWA mobile (MVP), routage, gestion sécurisée du DOM (`textContent` / `createElement`, sans `innerHTML` non fiable ni `eval`), affichage permanent du `Mandant` actif, composant commun `glisser.js` (glisser pour agir, docs/03 §4.12 : événements pointeur, `touch-action: pan-y`, une seule ligne ouverte, accessible au clavier) et ordre d'affichage unique des grandeurs `GRANDEURS_AFFICHAGE` (`shared/utils/grandeurs.js`).
 - **`apps/desktop/`** : structure réservée pour une évolution ultérieure (V2+), hors périmètre MVP.
 - **`supabase/`** : configuration locale (`config.toml`), migrations SQL versionnées (`migrations/*.sql`), jeu de données (`seed.sql`) et tests SQL (`tests/`).
 
@@ -333,7 +333,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
 
 ### 3.8. Format d'import / export de la table d'aliments (`RG-REF-07`, `F-CAT-04`)
 
-L'import et l'export couvrent uniquement la table d'aliments du `Mandant` actif. Un fichier exporté est réimportable tel quel. Le même format sert aux outils externes de préparation du référentiel (hors application, voir `docs/01-vision-produit.md` §3.3).
+L'ordre des colonnes du fichier (ci-dessous) est un ordre de données, distinct de l'ordre d'affichage de l'application (énergie, lipides, glucides, protéines, fibres, sel) : il est inchangé pour rester compatible avec le Préparateur. L'import et l'export couvrent uniquement la table d'aliments du `Mandant` actif. Un fichier exporté est réimportable tel quel. Le même format sert aux outils externes de préparation du référentiel (hors application, voir `docs/01-vision-produit.md` §3.3).
 
 **Champs d'un aliment** (identiques en JSON et en CSV) :
 

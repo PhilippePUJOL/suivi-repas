@@ -132,7 +132,7 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 ### 4.3. Bloc de valeurs nutritionnelles
 
 * **Format compact** (cartes, lignes) : énergie en `kcal` seule.
-* **Format complet** (détail) : les grandeurs dans l'ordre de `RG-REF-01` — Énergie, Glucides (dont sucres), Lipides (dont acides gras saturés), Protéines, Fibres, Sel — avec les sous-grandeurs en retrait. L'index glycémique n'apparaît que sur une ligne d'`Aliment` (jamais sur une recette, un plat préparé, une prise ou un agrégat, `RG-CAL-03`).
+* **Format complet** (détail) : les grandeurs dans l'ordre de `RG-REF-01` — Énergie, Lipides (dont acides gras saturés), Glucides (dont sucres), Protéines, Fibres, Sel — avec les sous-grandeurs en retrait. L'index glycémique n'apparaît que sur une ligne d'`Aliment` (jamais sur une recette, un plat préparé, une prise ou un agrégat, `RG-CAL-03`).
 * **Arrondis** (`RG-CAL-01`) : entier pour `kcal` et IG, une décimale pour les grammes. Séparateur décimal : virgule.
 * **Valeur non renseignée** : affichée `—` (tiret cadratin) dans une fiche d'aliment ou de plat préparé, distincte de `0` (`RG-REF-03`).
 
@@ -186,7 +186,7 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 
 * **Échelle** : de `0` à 1,2 fois la plus grande des valeurs affichées (valeur, borne haute ou valeur cible), afin que la cible reste toujours visible.
 * **Remplissage principal** : la valeur de la grandeur (ex. glucides), depuis `0`.
-* **Segment « dont »** : pour les glucides (dont sucres) et les lipides (dont acides gras saturés), la sous-grandeur est dessinée à l'intérieur du remplissage, depuis `0`, dans une teinte plus foncée de la même couleur. Il n'y a donc plus de ligne séparée pour les sucres ni pour les acides gras saturés.
+* **Segment « dont »** : pour les lipides (dont acides gras saturés) et les glucides (dont sucres), la sous-grandeur est dessinée à l'intérieur du remplissage, depuis `0`, dans une teinte plus foncée de la même couleur. Il n'y a donc plus de ligne séparée pour les sucres ni pour les acides gras saturés.
 * **Cible de la grandeur** : en arrière-plan, une **bande hachurée** entre la valeur basse et la valeur haute pour une plage cible (une plage ouverte va jusqu'au bord de la barre ou part de `0`), ou un **trait vertical** pour une valeur cible.
 * **Cible de la sous-grandeur** (ex. sucres ≤ 50 g) : petit repère triangulaire sous la barre (ou fine bande pour une plage), à la même échelle, avec sa valeur repère dessous.
 * **Couleurs** : **[Proposition]** remplissage neutre (bleu ardoise) dans la plage ou sans cible ; **ambre** lorsque la grandeur est sous ou au-dessus de sa plage ; le segment « dont » passe en ambre foncé lorsque la sous-grandeur est hors de sa propre cible. Pas de rouge ni de vert.
@@ -197,7 +197,7 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 
 ### 4.9. Ergonomie mobile : actions fixes, annulation et bouton Retour
 
-* **Barre d'action fixe** : sur toute feuille ou tout écran d'édition, les boutons de validation (Enregistrer, Créer, Ajouter…) et **Annuler** sont regroupés dans une barre collée en bas, toujours visible sans défiler ; les actions destructrices (Archiver, Supprimer) restent dans le contenu défilant.
+* **Barre d'action fixe** : sur toute feuille ou tout écran d'édition, les boutons de validation (Enregistrer, Créer, Ajouter…) et **Annuler** sont regroupés dans une barre collée en bas, toujours visible sans défiler ; les actions destructrices (Archiver, Supprimer) ne figurent plus dans les fiches : ce sont des actions de ligne, révélées par glissement (4.12).
 * **Annuler partout** : chaque feuille et chaque écran d'édition propose **Annuler** (et ✕ en en-tête) sans recharger l'application. Si des champs ont été modifiés, une confirmation « Abandonner les modifications en cours ? » est demandée ; les feuilles de simple recherche n'en demandent pas.
 * **Bouton Retour du smartphone** (historique du navigateur) : Retour ferme d'abord la feuille ou la boîte de dialogue ouverte (avec la même confirmation qu'Annuler), puis, pendant une saisie de prise alimentaire modifiée, demande de confirmer l'abandon, puis revient à l'écran précédent. Sur l'écran racine, un premier Retour affiche « Appuyez encore sur Retour pour quitter l'application. » ; un second dans les 3 secondes quitte. Aucune sortie involontaire de l'application.
 * **Clavier virtuel** : quand le clavier s'ouvre, l'écran ou la feuille reste défilable jusqu'en bas, le champ actif est amené au centre de la zone visible et la barre d'action reste accessible au-dessus du clavier ; la navigation basse et le bloc de suggestions du pied de saisie sont masqués tant que le clavier est ouvert. Tous les champs numériques utilisent le clavier décimal (`inputmode="decimal"`, `numeric` pour les parts).
@@ -217,6 +217,14 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 * Message « Aucune icône ne correspond. Essayez un autre mot ou collez un emoji ci-dessous. » si la recherche est vide ; saisie libre de plus de 8 caractères ou avec espace refusée.
 * Les suggestions rapides de la fiche type (puces d'emoji) restent affichées sous le bouton.
 * **Icônes fixes** : 🥣 pour les recettes, 🍱 pour les plats préparés, partout (listes du référentiel, recherche unifiée de la saisie, lignes de prise) ; 🥄 pour un aliment sans icône dans la recherche.
+
+### 4.12. Glisser pour agir (swipe-to-action) et copie d'une prise
+
+* **Principe** : sur toute liste d'éléments (prises du journal, aliments / recettes / plats préparés du référentiel, types de prise, bases courantes, cibles, historique du poids), le **tap** reste l'action par défaut (déplier le détail, ou ouvrir la fiche quand il n'y a pas de détail) ; **toutes les autres actions** (Modifier, Archiver, Restaurer, Supprimer, Dupliquer, Copier, Retirer) sont des **boutons dédiés révélés à droite par un glissement de la ligne vers la gauche**.
+* **Second glissement** : un glissement supplémentaire vers la gauche révèle les **actions annexes**, lorsqu'il y en a (Dupliquer et Copier pour une prise ; Supprimer pour un élément du référentiel). Un glissement vers la droite, un tap sur la ligne ou un tap ailleurs referme les boutons. Une seule ligne est ouverte à la fois.
+* **Compatibilité** : le geste n'est retenu que s'il est nettement horizontal (le défilement vertical de la page reste libre) ; il ne crée aucune entrée d'historique (le bouton Retour du smartphone garde son comportement, 4.9) ; il est ignoré lorsqu'il démarre dans un champ de saisie ; les boutons restent accessibles au clavier et aux lecteurs d'écran (le focus révèle les actions ; flèche gauche / droite sur la ligne).
+* **Actions par ligne** : prise du journal — *Modifier*, *Supprimer* puis *Dupliquer*, *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
+* **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
 
 ## 5. Écrans Détaillés
 
@@ -251,7 +259,7 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
 #### 5.2.1. Vue Jour détaillée (`F-DASH-02`, `RG-CIB-03`)
 * Navigation de date : `‹` jour précédent, date affichée (« Lundi 24 novembre », « Aujourd'hui » le cas échéant), `›` jour suivant ; un tap sur la date ouvre un calendrier.
 * **Carte Énergie** en tête, en grand : total de la journée en `kcal`, indicateur d'incomplétude le cas échéant (`F-DASH-04`), **calories actives du jour** à droite (4.10, `RG-ACT-02`), et barre de grandeur (4.8) avec la cible d'énergie si elle existe (ex. « 1 850 kcal ▼ 150 » au-dessus de la barre, « 2 000 » sous le trait de la cible).
-* **Une barre de grandeur par grandeur** (4.8), dans l'ordre de `RG-REF-01` : Glucides (avec le segment « dont sucres »), Lipides (avec le segment « dont acides gras saturés »), Protéines, Fibres, Sel. Chaque barre montre à la fois la valeur en cours (au-dessus), la position par symbole et écart chiffré, et les valeurs repères de la cible éventuelle (en dessous), sans phrase (4.8).
+* **Une barre de grandeur par grandeur** (4.8), dans l'ordre de `RG-REF-01` : Lipides (avec le segment « dont acides gras saturés »), Glucides (avec le segment « dont sucres »), Protéines, Fibres, Sel. Chaque barre montre à la fois la valeur en cours (au-dessus), la position par symbole et écart chiffré, et les valeurs repères de la cible éventuelle (en dessous), sans phrase (4.8).
 * Si aucune cible n'est définie, un encart discret propose « Définir mes cibles nutritionnelles » (lien vers 5.6.3). Si une cible relative ne peut pas être calculée pour la journée (aucun `Poids de référence` applicable à cette date, ou cible en pourcentage sans cible d'énergie), la grandeur est affichée sans repère avec la mention « Cible non calculable : poids de référence manquant à cette date » ou « … cible d'énergie manquante » (`RG-CIB-04`, `RG-CIB-06`).
 * Lien « Voir le journal du jour » vers E-03 à la même date.
 * **Journée sans prise alimentaire** : valeurs à `0`, mention « Aucune prise alimentaire ce jour », ni indicateur d'incomplétude ni positionnement par rapport aux cibles (`RG-CIB-03`).
@@ -287,10 +295,11 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
    * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) et le menu `⋯` passe en bas du détail ;
    * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
 
-**Actions** :
+**Actions** (révélées par le glissement de la carte vers la gauche, 4.12) :
 * **Modifier** : ouvre E-04 en modification.
 * **Dupliquer** : ouvre E-04 en création, pré-rempli avec les éléments, portions, états et notes libres de la prise d'origine (voir parcours P-08).
 * **Supprimer** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? » ; après suppression, notification avec action **Annuler** pendant 4 s **[Proposition]**.
+* **Copier** (second glissement) : copie dans le presse-papiers « <élément1>(<quantité1>); <élément2>(<quantité2>); … » (4.12).
 * Bouton central de la navigation basse (**Prise**) : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
 
 **État vide** : « Aucune prise alimentaire ce jour » et bouton **Ajouter une prise alimentaire**.
@@ -316,7 +325,7 @@ Glucides 180 g ▼ 40     dont sucres 35 g ✓
    * **Champ de recherche** « Ajouter un aliment, une recette ou un plat préparé » : ouvre la recherche unifiée (4.5).
 4. **Liste des lignes** (`Éléments de prise alimentaire`) : nom, énergie, badges, et **directement sur la ligne** deux sélecteurs compacts, `Portion` (ouvre le sélecteur de portion 4.4 avec ses suggestions) et état à la pesée (aliment cuisinable seulement, bascule **Cru** / **Cuit**), puis la `Note libre` en sous-titre ; une icône ⓘ ouvre le détail des valeurs et une icône de corbeille retire la ligne ; avertissement non bloquant en ligne si un même couple `(Aliment, état)` figure deux fois (`RG-REC-04`, `CA-07`) : « Cet aliment figure déjà dans la prise avec le même état. » Un tap sur le nom ouvre la feuille d'élément complète (5.4.2) pour la note libre ou le complément de l'aliment.
 5. **Pied fixe** (`F-EDIT-05`) :
-   * total de la prise recalculé à chaque modification : `kcal` en grand, glucides / lipides / protéines en petit, indicateur d'incomplétude ; un tap déploie le bloc complet ;
+   * total de la prise recalculé à chaque modification : `kcal` en grand, lipides / glucides / protéines en petit, indicateur d'incomplétude ; un tap déploie le bloc complet ;
    * **total de la journée avec cette prise** (« Journée : 1 750 kcal ») sur une barre de grandeur (4.8) face à la cible d'énergie si elle existe ; le déploiement montre les barres de toutes les grandeurs de la journée ;
    * bouton **Enregistrer**. S'il est indisponible, une ligne explique pourquoi : « Ajoutez au moins un élément », « Choisissez un type de prise alimentaire », « Choisissez l'état de *Riz* (Cru ou Cuit) ».
 
@@ -409,23 +418,23 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * Liste ordonnée par `Priorité` (1 en haut) : icône, libellé, fenêtre temporelle (« 16:00 – 18:00 » ; « 23:00 – 05:00 · traverse minuit »), badge `Par défaut`.
 * Réordonnancement par poignée de glisser-déposer, doublée de boutons **Monter** / **Descendre** pour l'accessibilité ; les priorités sont renumérotées automatiquement et restent uniques.
 * Fiche d'un type : libellé, icône (sélecteur d'icône, 4.11, obligatoire), heure de début, heure de fin, interrupteur **Type par défaut**. Validation : début et fin identiques refusés (« L'heure de début et l'heure de fin doivent être différentes. ») ; si début > fin, mention « Cette fenêtre traverse minuit » (`RG-TMP-03`).
-* Retrait d'un type : **Supprimer** s'il n'est référencé par aucune prise, sinon **Archiver** seulement, avec explication (`RG-TMP-07`, `CA-12`) ; le `Type par défaut` ne peut être ni archivé ni supprimé : « Désignez d'abord un autre type par défaut. »
-* Section repliée « Types archivés », chaque type portant une action **Restaurer** : il revient en bas de la liste, avec la priorité la plus basse, et peut ensuite être réordonné (`RG-TMP-07`).
+* Retrait d'un type (actions révélées par glissement de la ligne, 4.12) : **Supprimer** s'il n'est référencé par aucune prise, sinon **Archiver** seulement, avec explication (`RG-TMP-07`, `CA-12`) ; le `Type par défaut` ne peut être ni archivé ni supprimé : « Désignez d'abord un autre type par défaut. »
+* Section repliée « Types archivés », chaque type portant, au glissement, les actions **Restaurer** et **Supprimer** : il revient en bas de la liste, avec la priorité la plus basse, et peut ensuite être réordonné (`RG-TMP-07`).
 
 #### 5.6.2. Bases courantes (`F-CFG-02`, `RG-REF-06`)
-* Une base peut aussi être désignée depuis la fiche aliment (5.5.2). Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** ; **Ajouter une base courante** via la recherche unifiée restreinte aux aliments actifs.
+* Une base peut aussi être désignée depuis la fiche aliment (5.5.2). Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** (glissement de la ligne, 4.12) ; **Ajouter une base courante** via la recherche unifiée restreinte aux aliments actifs.
 * L'ordre de la liste est celui des puces dans E-04.
 
 #### 5.6.3. Cibles nutritionnelles (`F-CFG-04`, `RG-CIB-01` à `06`)
-* **Poids de référence** en tête de section : valeur applicable aujourd'hui (« 75 kg depuis le 24/11/2026 ») et action **Mettre à jour**. La fiche de mise à jour propose le poids et la **date d'effet**, aujourd'hui par défaut ; choisir une date passée affiche « Les cibles par kg seront recalculées à partir du <date>. » (`RG-CIB-06`). Un lien **Historique** liste les valeurs avec leur date d'effet (modification et suppression possibles).
-* Une ligne par grandeur agrégeable (Énergie, Glucides, dont sucres, Lipides, dont acides gras saturés, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 55,6–77,8 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas.
+* **Poids de référence** en tête de section : valeur applicable aujourd'hui (« 75 kg depuis le 24/11/2026 ») et action **Mettre à jour**. Dans l'**Historique** du poids, **Modifier** et **Supprimer** une valeur sont révélés par le glissement de sa ligne (4.12). La fiche de mise à jour propose le poids et la **date d'effet**, aujourd'hui par défaut ; choisir une date passée affiche « Les cibles par kg seront recalculées à partir du <date>. » (`RG-CIB-06`). Un lien **Historique** liste les valeurs avec leur date d'effet (modification et suppression possibles).
+* Une ligne par grandeur agrégeable (Énergie, Lipides, dont acides gras saturés, Glucides, dont sucres, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 55,6–77,8 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas.
 * Fiche d'une cible :
   * contrôle segmenté **Valeur cible** / **Plage cible** ;
-  * base : **Valeur absolue**, **Par kg de poids** ou **% de l'énergie** (ce dernier pour les glucides, sucres, lipides, acides gras saturés et protéines seulement) ;
+  * base : **Valeur absolue**, **Par kg de poids** ou **% de l'énergie** (ce dernier pour les lipides, acides gras saturés, glucides, sucres et protéines seulement) ;
   * un champ pour la valeur cible, ou deux champs « Valeur basse » et « Valeur haute » dont un seul peut rester vide ;
   * la cible effective du jour est affichée en direct (« soit 120 à 150 g aujourd'hui ») ;
   * l'énergie n'accepte qu'une valeur cible absolue, avec la mention « Sert de référence aux cibles en % de l'énergie. À partir de la V2, la dépense énergétique du jour prendra ce rôle. » ;
-  * action **Supprimer la cible**.
+  * la suppression d'une cible se fait depuis la liste : **Supprimer** est révélée, avec **Modifier**, par le glissement de la ligne (4.12).
 * Validation : valeur cible strictement positive ; en plage, au moins une borne, et valeur basse strictement inférieure à la valeur haute (« La valeur basse doit être inférieure à la valeur haute. »).
 * Mention sous la liste : « La définition des cibles s'applique à toutes les dates, y compris passées. Un changement de poids s'applique à partir de sa date d'effet. » (`RG-CIB-05`, `RG-CIB-06`).
 * **Cibles de départ** (`RG-CIB-07`) : à la première connexion, la liste est déjà remplie avec : lipides 25 à 35 % de l'énergie ; dont acides gras saturés ≤ 8 % de l'énergie ; glucides 35 à 55 % de l'énergie ; dont sucres ≤ 50 g (sucres totaux) ; protéines 1,6 à 2 g/kg ; fibres 25 à 38 g ; sel ≤ 5 g. Tant que la cible d'énergie et le poids de référence ne sont pas saisis, un encart en tête de section invite à les renseigner (« Renseignez votre cible d'énergie et votre poids pour calculer les cibles en % et par kg »). En bas de section, le bouton **Rétablir les cibles de départ** remplace, après confirmation (« Vos cibles de lipides, glucides, protéines, fibres et sel seront remplacées par les valeurs de départ. La cible d'énergie et votre poids ne changent pas. »), les cibles de ces sept grandeurs.

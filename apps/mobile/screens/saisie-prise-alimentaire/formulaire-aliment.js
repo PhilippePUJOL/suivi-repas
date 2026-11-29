@@ -3,7 +3,7 @@
 import { el, remplacer } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur } from '../../ui.js';
 import { creerAliment, modifierAliment } from '../../../../shared/services/aliment.service.js';
-import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
+import { GRANDEURS_ALIMENT_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 
 function champNombre(libelle, valeur, aide) {
@@ -27,7 +27,7 @@ function lireValeurs(champs) {
 
 function grilleValeurs(aliment) {
   const champs = {};
-  for (const g of GRANDEURS_ALIMENT) {
+  for (const g of GRANDEURS_ALIMENT_AFFICHAGE) {
     const unite = UNITES_GRANDEURS[g];
     champs[g] = champNombre(`${LIBELLES_GRANDEURS[g]}${unite ? ` (${unite})` : ''}`, aliment?.[g]);
   }

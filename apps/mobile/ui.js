@@ -1,6 +1,6 @@
 // Briques d'interface partagées par les écrans (docs/03 §4).
 import { el, remplacer } from './dom.js';
-import { GRANDEURS_AGREGEABLES, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../shared/utils/grandeurs.js';
+import { GRANDEURS_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../shared/utils/grandeurs.js';
 import { formaterValeur, LIBELLES_CAUSES } from '../../shared/utils/calcul-nutritionnel.js';
 import { libelleDate, decalerDate } from '../../shared/utils/fenetre-temporelle.js';
 import { inscrire } from './historique.js';
@@ -39,7 +39,7 @@ export function indicateurIncompletude(causes, surTap) {
 const SOUS_GRANDEURS = new Set(['sucres_g', 'acides_gras_satures_g']);
 export function blocValeurs(valeurs, { indexGlycemique } = {}) {
   const lignes = [];
-  for (const g of GRANDEURS_AGREGEABLES) {
+  for (const g of GRANDEURS_AFFICHAGE) {
     const unite = UNITES_GRANDEURS[g];
     lignes.push(
       el('span', { class: SOUS_GRANDEURS.has(g) ? 'retrait' : '' }, LIBELLES_GRANDEURS[g]),

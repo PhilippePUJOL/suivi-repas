@@ -51,7 +51,7 @@
 - **Synonymes proscrits** : *Prorata*.
 
 ### Valeurs nutritionnelles
-- **Définition** : Ensemble des grandeurs nutritives associées à un élément ou une prise alimentaire : énergie/calories, glucides (dont sucres), lipides (dont acides gras saturés), protéines, fibres et sel. L'index glycémique est inclus pour les aliments uniquement.
+- **Définition** : Ensemble des grandeurs nutritives associées à un élément ou une prise alimentaire : énergie/calories, lipides (dont acides gras saturés), glucides (dont sucres), protéines, fibres et sel (ordre d'affichage unique de l'application). L'index glycémique est inclus pour les aliments uniquement.
 - **Périmètre / Exclusions** : Couvre les grandeurs unitaires ou calculées d'un aliment, d'une recette, d'un plat préparé ou d'une prise alimentaire. Ne désigne ni la somme consolidée multi-niveaux (*agrégat nutritionnel*) ni la *dépense énergétique*.
 - **Synonymes proscrits** : *Nutriments*, *Macros*.
 
@@ -124,6 +124,11 @@
 - **Définition** : Recette contenant au moins un aliment non évalué ou un élément supprimé, ou plat préparé dont au moins une valeur nutritionnelle n'est pas renseignée.
 - **Périmètre / Exclusions** : Indicateur d'incomplétude propagé aux prises alimentaires et aux agrégats nutritionnels concernés. Ne bloque aucune fonctionnalité. Ne s'applique pas aux aliments, qui relèvent du statut *aliment non évalué*.
 - **Synonymes proscrits** : *Recette partiellement évaluée*.
+
+### Action de ligne
+- **Définition** : Action disponible sur un élément d'une liste autre que le tap (modifier, archiver, restaurer, supprimer, dupliquer, copier, retirer). Elle est portée par un bouton dédié révélé par le glissement de la ligne vers la gauche ; un second glissement révèle les actions annexes.
+- **Périmètre / Exclusions** : Le tap sur la ligne n'est pas une action de ligne : il déplie le détail ou ouvre la fiche. Ne s'applique pas aux boutons des barres d'action des fiches (Enregistrer, Annuler).
+- **Synonymes proscrits** : menu `⋯`, swipe (terme d'interface uniquement dans les docs techniques).
 
 ### Élément supprimé
 - **Définition** : Mention affichée à la place d'un aliment, d'une recette ou d'un plat préparé supprimé définitivement, dans les prises alimentaires et les recettes qui le contenaient. Sa contribution aux valeurs nutritionnelles vaut `0`.
