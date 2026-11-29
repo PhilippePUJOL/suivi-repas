@@ -27,7 +27,9 @@
   width: var(--cible-tactile); min-height: var(--cible-tactile);
   cursor: grab; touch-action: none; user-select: none; color: var(--couleur-texte-secondaire); font-size: var(--taille-l);
 }
-.config-ligne--glissee { opacity: 0.7; box-shadow: var(--ombre); }
+.config-ligne--glissee { opacity: 0.85; box-shadow: var(--ombre); position: relative; z-index: 5; }
+.config-ligne--avant { box-shadow: 0 -3px 0 0 var(--couleur-principale); }
+.config-ligne--apres { box-shadow: 0 3px 0 0 var(--couleur-principale); }
 
 /* Cibles : sous-grandeurs en retrait, encart d'invitation */
 .config-liste > li > .config-cible--sous.carte { margin-left: var(--espace-4); width: calc(100% - var(--espace-4)); }

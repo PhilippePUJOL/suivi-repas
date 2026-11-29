@@ -53,38 +53,56 @@ export function afficherTypes(conteneur, contexte) {
     enregistrerOrdre(ordre);
   }
 
+  // Glisser-déposer : la ligne déplacée suit le pointeur (transformation visuelle) et n'est
+  // jamais déplacée dans le DOM pendant le geste, sinon le navigateur perd la capture du
+  // pointeur et la fin du geste n'est plus reçue. L'ordre n'est écrit qu'au relâchement.
   function activerGlisser(liste) {
     liste.addEventListener('pointerdown', (e) => {
       const poignee = e.target.closest('.config-poignee');
-      if (!poignee) return;
+      if (!poignee || e.button > 0) return;
       const ligne = poignee.closest('li');
-      const depart = [...liste.children].map((li) => li.dataset.id);
+      const lignes = [...liste.children];
+      const autres = lignes.filter((li) => li !== ligne);
+      const centres = autres.map((li) => { const r = li.getBoundingClientRect(); return r.top + r.height / 2; });
+      const depart = lignes.map((li) => li.dataset.id);
+      const y0 = e.clientY;
+      let cible = autres.length === lignes.length ? 0 : lignes.indexOf(ligne); // index d'insertion parmi `autres`
       e.preventDefault();
-      poignee.setPointerCapture(e.pointerId);
+      try { poignee.setPointerCapture(e.pointerId); } catch { /* le suivi par transformation fonctionne sans capture */ }
       ligne.classList.add('config-ligne--glissee');
-      const deplacerVers = (ev) => {
-        const autres = [...liste.children].filter((li) => li !== ligne);
-        const apres = autres.find((li) => {
-          const r = li.getBoundingClientRect();
-          return ev.clientY < r.top + r.height / 2;
-        });
-        if (apres) liste.insertBefore(ligne, apres); else liste.append(ligne);
+
+      const marquer = () => {
+        autres.forEach((li) => li.classList.remove('config-ligne--avant', 'config-ligne--apres'));
+        if (cible < autres.length) autres[cible].classList.add('config-ligne--avant');
+        else if (autres.length > 0) autres[autres.length - 1].classList.add('config-ligne--apres');
       };
-      const terminer = () => {
+      const deplacerVers = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        ligne.style.transform = `translateY(${ev.clientY - y0}px)`;
+        cible = centres.filter((c) => c < ev.clientY).length;
+        marquer();
+      };
+      const terminer = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
         poignee.removeEventListener('pointermove', deplacerVers);
         poignee.removeEventListener('pointerup', terminer);
         poignee.removeEventListener('pointercancel', terminer);
+        ligne.style.transform = '';
         ligne.classList.remove('config-ligne--glissee');
-        const fin = [...liste.children].map((li) => li.dataset.id);
-        if (fin.join() !== depart.join()) {
-          types = types.map((t) => (fin.includes(t.id) ? { ...t, priorite: fin.indexOf(t.id) + 1 } : t));
+        autres.forEach((li) => li.classList.remove('config-ligne--avant', 'config-ligne--apres'));
+        if (ev.type === 'pointercancel') return;
+        const ids = autres.map((li) => li.dataset.id);
+        ids.splice(cible, 0, ligne.dataset.id);
+        if (ids.join() !== depart.join()) {
+          types = types.map((t) => (ids.includes(t.id) ? { ...t, priorite: ids.indexOf(t.id) + 1 } : t));
           dessiner();
-          enregistrerOrdre(fin);
+          enregistrerOrdre(ids);
         }
       };
       poignee.addEventListener('pointermove', deplacerVers);
       poignee.addEventListener('pointerup', terminer);
       poignee.addEventListener('pointercancel', terminer);
+      marquer();
     });
   }
 
