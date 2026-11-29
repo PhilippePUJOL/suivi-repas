@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   poidsApplicable, referenceEnergetique, cibleEffective, ciblesEffectivesDuJour, moyenneCiblesEffectives,
-  positionner, ecartACible, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, echelleBarre,
+  positionner, ecartACible, nuanceEcart, sommesEnergieEtDepense, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, echelleBarre,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import {
   lundiDeLaSemaine, joursDeLaSemaine, septDerniersJours, agregatsParJour, agregatPeriode, repartitionParType,
@@ -223,4 +223,29 @@ test('libelleEnergieSurCible : « consommé / cible »', async () => {
   const cible = { calculable: true, forme: 'VALEUR', grandeur: 'energie_kcal', valeur: 1841 };
   assert.equal(libelleEnergieSurCible(1214.4, cible).replace(/\s/g, ' '), '1 214 / 1 841 kcal');
   assert.equal(libelleEnergieSurCible(1214.4, null).replace(/\s/g, ' '), '1 214 kcal');
+});
+
+test('nuance du graphique d\'écart : 4 niveaux par sens, bornes 100 / 300 / 500 kcal incluses', () => {
+  assert.equal(nuanceEcart(null), null);
+  assert.deepEqual(nuanceEcart(0), { sens: 'nul', niveau: 1 });
+  assert.deepEqual(nuanceEcart(100), { sens: 'positif', niveau: 1 });
+  assert.deepEqual(nuanceEcart(-100), { sens: 'negatif', niveau: 1 });
+  assert.deepEqual(nuanceEcart(100.4), { sens: 'positif', niveau: 2 });
+  assert.deepEqual(nuanceEcart(-300), { sens: 'negatif', niveau: 2 });
+  assert.deepEqual(nuanceEcart(301), { sens: 'positif', niveau: 3 });
+  assert.deepEqual(nuanceEcart(-500), { sens: 'negatif', niveau: 3 });
+  assert.deepEqual(nuanceEcart(-501), { sens: 'negatif', niveau: 4 });
+});
+
+test('sommes énergie consommée / dépense énergétique : seuls les jours où les deux sont connues', () => {
+  const v = (valeur) => ({ calculable: true, forme: 'VALEUR', valeur });
+  const s = sommesEnergieEtDepense([
+    { energie: 1850, nbPrises: 3, cible: v(2150) },
+    { energie: 2100, nbPrises: 2, cible: v(2000) },
+    { energie: 0, nbPrises: 0, cible: v(2000) },                 // aucune prise : exclu
+    { energie: 1500, nbPrises: 1, cible: { calculable: false } }, // dépense inconnue : exclu
+    { energie: 1700, nbPrises: 1, cible: { calculable: true, forme: 'PLAGE', basse: 1800, haute: 2200 } }, // plage : exclu
+  ]);
+  assert.deepEqual(s, { consommee: 3950, depense: 4150, nbJours: 2 });
+  assert.equal(sommesEnergieEtDepense([{ energie: 1000, nbPrises: 0, cible: v(2000) }]), null);
 });

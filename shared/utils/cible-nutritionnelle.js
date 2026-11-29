@@ -135,6 +135,38 @@ export function ecartACible(valeur, cible) {
   return p ? p.ecart : null;
 }
 
+/** Seuils (kcal, bornes incluses) des nuances du graphique d'écart de la vue 7 jours : claire, normale, sombre ; au-delà, très sombre. */
+export const SEUILS_NUANCE_ECART = [100, 300, 500];
+
+/**
+ * Nuance d'une barre du graphique d'écart : { sens: 'positif'|'negatif'|'nul', niveau: 1 (claire) à 4 (très sombre) },
+ * ou null si l'écart est absent. |écart| ≤ 100 → 1 ; ≤ 300 → 2 ; ≤ 500 → 3 ; au-delà → 4.
+ */
+export function nuanceEcart(ecart) {
+  if (ecart === null || ecart === undefined || !Number.isFinite(Number(ecart))) return null;
+  const e = Number(ecart);
+  const a = Math.abs(e);
+  const niveau = 1 + SEUILS_NUANCE_ECART.filter((s) => a > s).length;
+  return { sens: e > 0 ? 'positif' : e < 0 ? 'negatif' : 'nul', niveau };
+}
+
+/**
+ * Sommes de l'énergie consommée et de la dépense énergétique sur les seuls jours où les deux sont connues :
+ * au moins une prise alimentaire et cible effective d'énergie calculable sous forme de valeur cible
+ * (référence énergétique = cible d'énergie + calories actives, RG-ACT-03).
+ * @param {{ energie: number|null, nbPrises: number, cible: object|null }[]} jours
+ * @returns {{ consommee: number, depense: number, nbJours: number } | null} null si aucun jour ne convient.
+ */
+export function sommesEnergieEtDepense(jours) {
+  const retenus = jours.filter((j) => j.nbPrises > 0 && j.cible?.calculable && j.cible.forme === 'VALEUR');
+  if (retenus.length === 0) return null;
+  return {
+    consommee: retenus.reduce((t, j) => t + (estRenseigne(j.energie) ? Number(j.energie) : 0), 0),
+    depense: retenus.reduce((t, j) => t + j.cible.valeur, 0),
+    nbJours: retenus.length,
+  };
+}
+
 // ---------- Affichage
 
 const FORMAT_ENTIER = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0, useGrouping: 'always' });

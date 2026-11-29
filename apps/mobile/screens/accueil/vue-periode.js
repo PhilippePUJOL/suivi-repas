@@ -7,6 +7,7 @@ import { lireCaloriesActivesPeriode } from '../../../../shared/services/calories
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
   ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleEnergieSurCible,
+  nuanceEcart, sommesEnergieEtDepense, formaterCompact,
 } from '../../../../shared/utils/cible-nutritionnelle.js';
 import {
   agregatsParJour, agregatPeriode, joursDeLaSemaine, septDerniersJours,
@@ -142,7 +143,9 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
     const texteJour = !aDesPrises
       ? `${libelleDate(j.date)} : aucune prise alimentaire`
       : `${libelleDate(j.date)} : ${formaterValeur('energie_kcal', energies[i])} kcal${avecCible && effectives[i]?.calculable ? ` (${libellePosition('energie_kcal', positionner(energies[i], effectives[i]))})` : ''}`;
-    const barre = el('span', { class: `graphe__barre${v !== null && v < 0 ? ' graphe__barre--negative' : ''}` });
+    // Nuance par sens et par seuil d'écart (100 / 300 / 500 kcal) ; sans cible d'énergie, couleur unique.
+    const nuance = avecCible ? nuanceEcart(v) : null;
+    const barre = el('span', { class: `graphe__barre${nuance ? ` graphe__barre--${nuance.sens}-${nuance.niveau}` : ''}` });
     if (v !== null && v !== 0) {
       const hauteur = (Math.abs(v) / etendue) * 100;
       Object.assign(barre.style, v >= 0
@@ -175,13 +178,25 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const grille = el('div', { class: 'graphe__grille' }, colonnes);
   grille.style.setProperty('--zero', `${positionZero}%`);
 
+  // Énergie consommée / dépense énergétique cumulées, sur les seuls jours où les deux sont connues.
+  const sommes = avecCible
+    ? sommesEnergieEtDepense(jours.map((j, i) => ({ energie: energies[i], nbPrises: j.nbPrises, cible: effectives[i] })))
+    : null;
+  const ligneSommes = sommes && el('p', {
+    class: 'graphe__sommes',
+    'aria-label': `Sur ${sommes.nbJours} jour${sommes.nbJours > 1 ? 's' : ''} : ${formaterCompact('energie_kcal', sommes.consommee)} kilocalories consommées sur ${formaterCompact('energie_kcal', sommes.depense)} kilocalories dépensées`,
+  },
+  el('span', { class: 'texte-secondaire' }, `Consommé / dépensé sur ${sommes.nbJours} jour${sommes.nbJours > 1 ? 's' : ''} : `),
+  el('strong', {}, `${formaterCompact('energie_kcal', sommes.consommee)} / ${formaterCompact('energie_kcal', sommes.depense)} kcal`));
+
   const legende = avecCible
-    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense ; au-dessous, inférieur.'
+    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense (orange) ; au-dessous, inférieur (bleu). Plus la teinte est foncée, plus l\'écart est grand (seuils 100, 300 et 500 kcal).'
     : 'Énergie de chaque jour (kcal). Définissez une cible d\'énergie pour voir les écarts.';
 
   return el('section', { class: `carte pile graphe${avecCible ? ' graphe--ecarts' : ''}`, 'aria-labelledby': 'titre-graphe' },
     el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la dépense énergétique' : 'Énergie par jour'),
     el('p', { class: 'texte-secondaire' }, legende),
+    ligneSommes,
     grille,
     lignePied);
 }

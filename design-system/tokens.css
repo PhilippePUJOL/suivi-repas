@@ -23,6 +23,9 @@
   --couleur-danger: #b3261e;             /* actions destructrices uniquement */
   --couleur-danger-douce: #fdecea;
   --couleur-test: #e8730c;               /* bandeau du mandant TEST */
+  /* Graphique d'écart de la vue 7 jours (docs/03 §5.2.3) : |écart| ≤ 100, ≤ 300, ≤ 500, au-delà (kcal). */
+  --ecart-positif-1: #f7c98c; --ecart-positif-2: #e08a1e; --ecart-positif-3: #a85f00; --ecart-positif-4: #5c3300;
+  --ecart-negatif-1: #a9c8e6; --ecart-negatif-2: #5b8fc4; --ecart-negatif-3: #2f5d8a; --ecart-negatif-4: #16314d;
 
   --espace-1: 4px;
   --espace-2: 8px;

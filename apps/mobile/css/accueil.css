@@ -62,7 +62,17 @@
   content: ''; position: absolute; left: 0; right: 0; top: var(--zero); border-top: 2px solid var(--couleur-texte-secondaire);
 }
 .graphe__barre { position: absolute; left: 22%; right: 22%; background: var(--couleur-principale); border-radius: 3px; }
-.graphe__barre--negative { background: var(--couleur-ambre); }
+.graphe__barre--nul { background: var(--couleur-texte-secondaire); }
+/* Nuances claire et normale : liseré de la nuance sombre, pour un contraste ≥ 3:1 sur la surface (WCAG 1.4.11). */
+.graphe__barre--positif-1 { background: var(--ecart-positif-1); box-shadow: inset 0 0 0 1px var(--ecart-positif-3); }
+.graphe__barre--positif-2 { background: var(--ecart-positif-2); box-shadow: inset 0 0 0 1px var(--ecart-positif-3); }
+.graphe__barre--positif-3 { background: var(--ecart-positif-3); }
+.graphe__barre--positif-4 { background: var(--ecart-positif-4); }
+.graphe__barre--negatif-1 { background: var(--ecart-negatif-1); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
+.graphe__barre--negatif-2 { background: var(--ecart-negatif-2); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
+.graphe__barre--negatif-3 { background: var(--ecart-negatif-3); }
+.graphe__barre--negatif-4 { background: var(--ecart-negatif-4); }
+.graphe__sommes { margin: 0; font-variant-numeric: tabular-nums; }
 .graphe__jour { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); text-transform: capitalize; }
 .graphe__date { font-size: var(--taille-s); font-weight: 600; }
 .graphe__detail { margin: 0; font-weight: 600; }
