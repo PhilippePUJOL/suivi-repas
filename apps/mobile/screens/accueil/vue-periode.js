@@ -3,6 +3,7 @@ import { el } from '../../dom.js';
 import { indicateurIncompletude, blocValeurs } from '../../ui.js';
 import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesPeriode } from '../../../../shared/services/agregat.service.js';
+import { lireCaloriesActivesPeriode } from '../../../../shared/services/calories-actives.service.js';
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
   ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleCibleEffective, indicateurPosition,
@@ -28,8 +29,8 @@ export function libelleSemaine(jours) {
 }
 
 /** Cibles effectives moyennes des jours avec prises (RG-CIB-03) : { grandeur: cible }. */
-function ciblesMoyennes(cibles, poids, joursAvecPrises) {
-  const parJour = joursAvecPrises.map((j) => ciblesEffectivesDuJour(cibles, poids, j.date));
+function ciblesMoyennes(cibles, poids, joursAvecPrises, actives) {
+  const parJour = joursAvecPrises.map((j) => ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0));
   const resultat = {};
   for (const g of GRANDEURS_AGREGEABLES) {
     const duGrandeur = parJour.map((c) => c[g]).filter(Boolean);
@@ -44,7 +45,7 @@ function premierJourIncomplet(jours) {
 }
 
 /** Carte « Moyenne journalière » + agrégat de la période, communes aux vues Semaine et 7 jours. */
-function blocsMoyenne({ jours, periode, cibles, poids, versJournal, titrePeriode }) {
+function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode }) {
   const avecPrises = jours.filter((j) => j.nbPrises > 0);
   const surIncompletude = () => versJournal(premierJourIncomplet(jours));
 
@@ -59,7 +60,7 @@ function blocsMoyenne({ jours, periode, cibles, poids, versJournal, titrePeriode
     moyenne.append(
       el('p', { class: 'texte-secondaire' }, `Moyenne sur ${n} jour${n > 1 ? 's' : ''} avec prises`),
       construireBarres({
-        valeurs: periode.moyenne, cibles: ciblesMoyennes(cibles, poids, avecPrises), avecEnergie: true,
+        valeurs: periode.moyenne, cibles: ciblesMoyennes(cibles, poids, avecPrises, actives), avecEnergie: true,
         causes: periode.causes, surIncompletude,
       }));
   }
@@ -72,13 +73,12 @@ function blocsMoyenne({ jours, periode, cibles, poids, versJournal, titrePeriode
   return [moyenne, agregat];
 }
 
-/** Pastille de position de l'énergie d'un jour par rapport à la cible d'énergie (si elle existe). */
+/** Pastille ✓ / ✗ de l'énergie d'un jour face à la cible d'énergie (si elle existe), sans écart chiffré (RG-CIB-03). */
 function pastilleEnergie(jour, cibleEnergie) {
   if (jour.nbPrises === 0) return null;
-  const p = positionner(jour.agregat.valeurs.energie_kcal, cibleEnergie);
-  if (!p) return null;
-  const i = indicateurPosition('energie_kcal', p);
-  return el('span', { class: 'badge', role: 'img', 'aria-label': i.libelle, title: i.libelle }, i.ecart ? `${i.symbole} ${i.ecart}` : i.symbole);
+  const i = indicateurPosition('energie_kcal', positionner(jour.agregat.valeurs.energie_kcal, cibleEnergie));
+  if (!i) return null;
+  return el('span', { class: `badge${i.hors ? ' badge--hors' : ''}`, role: 'img', 'aria-label': i.libelle, title: i.libelle }, i.symbole);
 }
 
 // ---------- Vue Semaine
@@ -89,13 +89,16 @@ function pastilleEnergie(jour, cibleEnergie) {
  */
 export async function construireVueSemaine({ mandantId, date, cibles, poids, versJournal }) {
   const dates = joursDeLaSemaine(date);
-  const prises = await listerPrisesPeriode(mandantId, dates[0], dates[6]);
+  const [prises, actives] = await Promise.all([
+    listerPrisesPeriode(mandantId, dates[0], dates[6]),
+    lireCaloriesActivesPeriode(mandantId, dates[0], dates[6]).catch(() => ({})),
+  ]);
   const jours = agregatsParJour(prises, dates);
   const periode = agregatPeriode(jours);
 
   const liste = el('ul', { class: 'jours-semaine', 'aria-label': 'Énergie de chaque jour de la semaine' },
     jours.map((j) => {
-      const cibleEnergie = ciblesEffectivesDuJour(cibles, poids, j.date).energie_kcal;
+      const cibleEnergie = ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0).energie_kcal;
       return el('li', {},
         el('button', {
           class: 'jour-semaine', type: 'button', onclick: () => versJournal(j.date),
@@ -110,7 +113,7 @@ export async function construireVueSemaine({ mandantId, date, cibles, poids, ver
   return {
     titre: libelleSemaine(dates),
     blocs: [
-      ...blocsMoyenne({ jours, periode, cibles, poids, versJournal, titrePeriode: 'de la semaine' }),
+      ...blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode: 'de la semaine' }),
       el('section', { class: 'carte pile', 'aria-labelledby': 'titre-jours' },
         el('h2', { id: 'titre-jours', class: 'texte-secondaire' }, 'Les 7 jours'), liste),
     ],
@@ -119,9 +122,9 @@ export async function construireVueSemaine({ mandantId, date, cibles, poids, ver
 
 // ---------- Vue 7 jours
 
-function graphique({ jours, cibles, poids, versJournal }) {
+function graphique({ jours, cibles, poids, actives, versJournal }) {
   const energies = jours.map((j) => j.agregat.valeurs.energie_kcal);
-  const effectives = jours.map((j) => ciblesEffectivesDuJour(cibles, poids, j.date).energie_kcal);
+  const effectives = jours.map((j) => ciblesEffectivesDuJour(cibles, poids, j.date, actives[j.date] ?? 0).energie_kcal);
   const avecCible = effectives.some((c) => c?.calculable);
   // Valeur tracée : écart à la cible d'énergie (borne la plus proche), ou énergie du jour sans cible.
   const valeurs = jours.map((j, i) => {
@@ -196,14 +199,17 @@ function graphique({ jours, cibles, poids, versJournal }) {
  */
 export async function construireVue7Jours({ mandantId, cibles, poids, versJournal, aujourdhui = dateLocale(new Date()) }) {
   const dates = septDerniersJours(aujourdhui);
-  const prises = await listerPrisesPeriode(mandantId, dates[0], dates[6]);
+  const [prises, actives] = await Promise.all([
+    listerPrisesPeriode(mandantId, dates[0], dates[6]),
+    lireCaloriesActivesPeriode(mandantId, dates[0], dates[6]).catch(() => ({})),
+  ]);
   const jours = agregatsParJour(prises, dates);
   const periode = agregatPeriode(jours);
   return {
     titre: '7 derniers jours',
     blocs: [
-      graphique({ jours, cibles, poids, versJournal }),
-      ...blocsMoyenne({ jours, periode, cibles, poids, versJournal, titrePeriode: 'des 7 jours' }),
+      graphique({ jours, cibles, poids, actives, versJournal }),
+      ...blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode: 'des 7 jours' }),
     ],
   };
 }

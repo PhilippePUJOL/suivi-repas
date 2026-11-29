@@ -72,7 +72,7 @@
 
 ### Référence énergétique
 - **Définition** : Énergie journalière (en kcal) servant de base aux *cibles nutritionnelles* exprimées en pourcentage de l'énergie (ex. lipides de `25` à `35` % de la référence énergétique).
-- **Périmètre / Exclusions** : Dans le MVP, c'est la valeur cible d'énergie définie par l'utilisateur. À partir de la V2, ce sera la *dépense énergétique* de la journée. Ne désigne ni l'énergie consommée (*agrégat nutritionnel*) ni une *cible calorique dynamique*.
+- **Périmètre / Exclusions** : Dans le MVP, c'est la valeur cible d'énergie définie par l'utilisateur (assimilée au *métabolisme de base (BMR)*) augmentée des *calories actives* de la journée, soit la *dépense énergétique* de la journée telle qu'elle est connue dans le MVP ; elle sert aussi de cible effective d'énergie de la journée. À partir de la V2, le métabolisme de base sera fourni par l'intégration et non plus saisi comme cible. Ne désigne ni l'énergie consommée (*agrégat nutritionnel*) ni une *cible calorique dynamique*.
 - **Synonymes proscrits** : *Cible calorique dynamique*, *Besoin calorique*.
 
 ### Dépense énergétique
@@ -87,7 +87,7 @@
 
 ### Calories actives
 - **Définition** : Part de la dépense énergétique journalière (en kcal, de minuit à minuit) issue des activités physiques, additionnée au métabolisme de base (BMR) pour former la dépense énergétique journalière.
-- **Périmètre / Exclusions** : Couvre uniquement l'énergie liée aux activités physiques sur la journée. Ne désigne pas le *métabolisme de base (BMR)* ni la *dépense énergétique* totale. Saisie manuellement par l'utilisateur, jour par jour (`0` par défaut) ; dans le MVP, valeur **informative** sans effet sur les *cibles nutritionnelles*, la *référence énergétique* ni l'*agrégat nutritionnel* (`RG-ACT-01` à `03`).
+- **Périmètre / Exclusions** : Couvre uniquement l'énergie liée aux activités physiques sur la journée. Ne désigne pas le *métabolisme de base (BMR)* ni la *dépense énergétique* totale. Saisie manuellement par l'utilisateur, jour par jour (`0` par défaut) ; elles s'ajoutent à la cible d'énergie pour former la *référence énergétique* de la journée, et modifient donc la cible effective d'énergie et les *cibles nutritionnelles* en pourcentage de l'énergie ; sans effet sur l'*agrégat nutritionnel* (`RG-ACT-01` à `03`).
 - **Synonymes proscrits** : *Métabolisme de base*, *BMR*.
 
 ### Mandant

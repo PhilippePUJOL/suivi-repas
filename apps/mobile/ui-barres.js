@@ -4,7 +4,7 @@
 import { el } from './dom.js';
 import { LIBELLES_GRANDEURS, UNITES_GRANDEURS, estRenseigne } from '../../shared/utils/grandeurs.js';
 import {
-  formaterCompact, indicateurPosition, estHorsCible, echelleBarre, MOTIFS_NON_CALCULABLE,
+  formaterCompact, indicateurPosition, estHorsCible, echelleBarre, libelleEnergieSurCible, MOTIFS_NON_CALCULABLE,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import { indicateurIncompletude } from './ui.js';
 
@@ -42,31 +42,39 @@ export function echellePropre(valeur, cible, dont) {
   return echelleBarre(valeursEchelle(valeur, cible, dont));
 }
 
-function reperePetit(cible, echelle) {
-  if (!cible?.calculable) return null;
-  if (cible.forme === 'PLAGE' && cible.basse !== null && cible.haute !== null) {
-    return bande('barre__repere-bande', cible.basse, cible.haute, echelle);
-  }
-  const position = cible.forme === 'VALEUR' ? cible.valeur : (cible.haute ?? cible.basse);
-  return placer(el('span', { class: 'barre__repere-triangle' }), { left: pourcent(position, echelle) });
+/** Positions des repères d'une cible : valeur cible, ou bornes renseignées d'une plage (ouverte ou non). */
+function positionsCible(cible) {
+  if (!cible?.calculable) return [];
+  if (cible.forme === 'VALEUR') return [cible.valeur];
+  return [cible.basse, cible.haute].filter((v) => v !== null && v !== undefined);
 }
 
+/** Zone hachurée de la plage cible de la grandeur (plage ouverte : de 0 ou jusqu'au bord de la barre). */
 function bandeCible(cible, echelle) {
-  if (!cible?.calculable) return null;
-  if (cible.forme === 'VALEUR') return placer(el('span', { class: 'barre__trait' }), { left: pourcent(cible.valeur, echelle) });
-  // plage ouverte : part de 0 ou va jusqu'au bord de la barre
+  if (!cible?.calculable || cible.forme === 'VALEUR') return null;
   return bande('barre__plage', cible.basse ?? 0, cible.haute ?? echelle, echelle);
 }
 
-/** Valeurs repères d'une cible (nombres seuls), centrées sous leur repère ; collées au bord près des extrémités. */
-function valeursReperes(grandeur, cible, echelle) {
-  if (!cible?.calculable) return [];
-  const positions = cible.forme === 'VALEUR' ? [cible.valeur] : [cible.basse, cible.haute].filter((v) => v !== null && v !== undefined);
-  return positions.map((v) => {
+/** Traits verticaux sur la barre : valeur cible ou bornes de la plage (même épaisseur que l'énergie). */
+function traitsCible(cible, echelle, classe = '') {
+  return positionsCible(cible).map((v) => placer(el('span', { class: `barre__trait${classe}` }), { left: pourcent(v, echelle) }));
+}
+
+/** Valeurs repères (nombres seuls), centrées sous leur trait ; collées au bord près des extrémités. */
+function valeursReperes(grandeur, cible, echelle, classe = '') {
+  return positionsCible(cible).map((v) => {
     const x = part(v, echelle);
-    const classe = x < 10 ? 'barre__valeur-repere barre__valeur-repere--gauche' : x > 90 ? 'barre__valeur-repere barre__valeur-repere--droite' : 'barre__valeur-repere';
-    return placer(el('span', { class: classe }, formaterCompact(grandeur, v)), { left: `${x}%` });
+    const bord = x < 10 ? ' barre__valeur-repere--gauche' : x > 90 ? ' barre__valeur-repere--droite' : '';
+    return placer(el('span', { class: `barre__valeur-repere${bord}${classe}` }, formaterCompact(grandeur, v)), { left: `${x}%` });
   });
+}
+
+/** Indicateur ✓ (dans la cible) ou ✗ (hors cible), sans écart chiffré (RG-CIB-03). */
+function pastillePosition(grandeur, positionnement) {
+  const p = indicateurPosition(grandeur, positionnement);
+  return p && el('span', {
+    class: `barre__position${p.hors ? ' barre__position--hors' : ''}`, role: 'img', 'aria-label': p.libelle, title: p.libelle,
+  }, p.symbole);
 }
 
 /**
@@ -79,35 +87,31 @@ function valeursReperes(grandeur, cible, echelle) {
  * @param {number} [p.echelleCommune] échelle utilisée lorsqu'aucune cible calculable n'est affichée
  * @param {string[]} [p.causes] causes d'incomplétude à signaler à côté d'un positionnement (RG-CIB-04)
  * @param {Function} [p.surIncompletude] tap sur l'indicateur (mène au journal)
- * @param {boolean} [p.masquerValeur] n'affiche pas la valeur dans l'en-tête (carte Énergie : total déjà en grand)
+ * @param {boolean} [p.sansEntete] barre seule : l'en-tête est porté ailleurs (carte Énergie, pied de saisie)
  * @param {string} [p.titre] libellé (par défaut celui de la grandeur)
  */
 export function barreGrandeur({
   grandeur, valeur, cible = null, positionnement = null, dont = null, echelleCommune = null,
-  causes = [], surIncompletude = null, masquerValeur = false, titre = LIBELLES_GRANDEURS[grandeur],
+  causes = [], surIncompletude = null, sansEntete = false, titre = LIBELLES_GRANDEURS[grandeur],
 }) {
   const avecCible = Boolean(cible?.calculable || dont?.cible?.calculable); // échelle propre dès qu'une cible est dessinée
   const echelle = avecCible ? echellePropre(valeur, cible, dont) : (echelleCommune ?? echelleBarre(valeursEchelle(valeur, null, dont)));
   const v = estRenseigne(valeur) ? Number(valeur) : 0;
   const hors = estHorsCible(positionnement);
   const dontHors = dont ? estHorsCible(dont.positionnement) : false;
+  const estEnergie = grandeur === 'energie_kcal';
 
-  // Au-dessus de la barre : valeurs seulement (valeur en cours, position en symbole + écart chiffré).
-  const entete = [el('span', { class: 'barre__titre' }, titre)];
-  if (!masquerValeur) entete.push(el('span', { class: 'barre__valeur' }, avecUnite(grandeur, valeur)));
-  const pastillePosition = (g, pos, hors) => {
-    const p = indicateurPosition(g, pos);
-    return p && el('span', {
-      class: `barre__position${hors ? ' barre__position--hors' : ''}`, role: 'img', 'aria-label': p.libelle, title: p.libelle,
-    }, p.ecart ? `${p.symbole} ${p.ecart}` : p.symbole);
-  };
-  entete.push(pastillePosition(grandeur, positionnement, hors));
-  if (dont) {
-    entete.push(el('span', { class: 'barre__dont-texte' },
-      `${LIBELLES_GRANDEURS[dont.grandeur]} ${avecUnite(dont.grandeur, dont.valeur)}`),
-    pastillePosition(dont.grandeur, dont.positionnement, dontHors));
-  }
-  if (positionnement && causes.length > 0) entete.push(indicateurIncompletude(causes, surIncompletude));
+  // En-tête : libellé, valeur (énergie : « consommé / cible »), ✓ ou ✗.
+  const entete = sansEntete ? null : el('div', { class: 'barre__entete' },
+    el('span', { class: 'barre__titre' }, titre),
+    el('span', { class: 'barre__valeur' }, estEnergie ? libelleEnergieSurCible(valeur, cible) : avecUnite(grandeur, valeur)),
+    pastillePosition(grandeur, positionnement),
+    positionnement && causes.length > 0 && indicateurIncompletude(causes, surIncompletude));
+
+  // Sous-grandeur sur sa propre ligne, dans la couleur de son segment (légende de la barre).
+  const ligneDont = dont && el('div', { class: `barre__dont-ligne${dontHors ? ' barre__dont-ligne--hors' : ''}` },
+    el('span', {}, `${LIBELLES_GRANDEURS[dont.grandeur]} ${avecUnite(dont.grandeur, dont.valeur)}`),
+    pastillePosition(dont.grandeur, dont.positionnement));
 
   // Cible non calculable : seule mention textuelle conservée (elle dit quoi renseigner).
   const nonCalculable = [cible, dont?.cible].find((c) => c && !c.calculable);
@@ -116,18 +120,21 @@ export function barreGrandeur({
   const piste = el('div', { class: 'barre__piste', 'aria-hidden': 'true' },
     bandeCible(cible, echelle),
     placer(el('span', { class: `barre__remplissage${hors ? ' barre__remplissage--hors' : ''}` }), { width: pourcent(v, echelle) }),
-    dont && placer(el('span', { class: `barre__dont${dontHors ? ' barre__dont--hors' : ''}` }), { width: pourcent(dont.valeur, echelle) }));
+    dont && placer(el('span', { class: `barre__dont${dontHors ? ' barre__dont--hors' : ''}` }), { width: pourcent(dont.valeur, echelle) }),
+    traitsCible(cible, echelle),
+    dont && traitsCible(dont.cible, echelle));
 
-  // Sous la barre : les valeurs repères, chacune sous son repère.
-  const reperesCible = valeursReperes(grandeur, cible, echelle);
-  const reperesDont = dont?.cible?.calculable
-    ? el('div', { class: 'barre__reperes barre__reperes--dont', 'aria-hidden': 'true' }, reperePetit(dont.cible, echelle), valeursReperes(dont.grandeur, dont.cible, echelle))
-    : null;
+  // Sous la barre, sur une seule ligne : valeurs des bornes de la grandeur et de la cible de la sous-grandeur
+  // (cette dernière dans la couleur de la sous-grandeur). L'énergie n'en a pas : sa cible est dans l'en-tête.
+  const reperes = estEnergie ? [] : [
+    ...valeursReperes(grandeur, cible, echelle),
+    ...(dont ? valeursReperes(dont.grandeur, dont.cible, echelle, ` barre__valeur-repere--dont${dontHors ? ' barre__valeur-repere--dont-hors' : ''}`) : []),
+  ];
 
   return el('div', { class: 'barre', 'data-grandeur': grandeur },
-    el('div', { class: 'barre__entete' }, entete),
+    entete,
+    ligneDont,
     mention,
     piste,
-    reperesCible.length > 0 && el('div', { class: 'barre__reperes', 'aria-hidden': 'true' }, reperesCible),
-    reperesDont);
+    reperes.length > 0 && el('div', { class: 'barre__reperes', 'aria-hidden': 'true' }, reperes));
 }

@@ -43,10 +43,14 @@ export function lignePoidsApplicable(historique, date) {
   return retenu;
 }
 
-/** Référence énergétique du MVP : valeur de la cible d'énergie, ou null (RG-CIB-02). */
-export function referenceEnergetique(cibles) {
+/**
+ * Référence énergétique d'une journée (RG-CIB-02, RG-ACT-03) : cible d'énergie saisie + calories actives
+ * de la journée, ou null sans cible d'énergie.
+ */
+export function referenceEnergetique(cibles, caloriesActives = 0) {
   const c = (cibles ?? []).find((x) => x.grandeur === 'ENERGIE_KCAL');
-  return c && c.forme_cible === 'VALEUR' ? nombre(c.valeur_cible) : null;
+  const base = c && c.forme_cible === 'VALEUR' ? nombre(c.valeur_cible) : null;
+  return base === null ? null : base + (nombre(caloriesActives) ?? 0);
 }
 
 /** Cible effective d'une cible, pour un poids et une référence énergétique donnés. */
@@ -73,13 +77,16 @@ export function cibleEffective(cible, { poidsKg = null, referenceEnergie = null 
 
 /**
  * Cibles effectives d'une journée : { <grandeur>: cible effective } pour chaque grandeur dotée d'une cible.
- * Le poids est celui applicable à la date ; la référence énergétique est la cible d'énergie.
+ * Le poids est celui applicable à la date ; la référence énergétique est la cible d'énergie augmentée des
+ * calories actives de la journée, et la cible effective d'énergie est cette référence (RG-CIB-02, RG-ACT-03).
  */
-export function ciblesEffectivesDuJour(cibles, historiquePoids, date) {
-  const contexte = { poidsKg: poidsApplicable(historiquePoids, date), referenceEnergie: referenceEnergetique(cibles) };
+export function ciblesEffectivesDuJour(cibles, historiquePoids, date, caloriesActives = 0) {
+  const referenceEnergie = referenceEnergetique(cibles, caloriesActives);
+  const contexte = { poidsKg: poidsApplicable(historiquePoids, date), referenceEnergie };
   const resultat = {};
   for (const c of cibles ?? []) {
     const eff = cibleEffective(c, contexte);
+    if (eff.grandeur === 'energie_kcal' && eff.calculable && eff.forme === 'VALEUR') eff.valeur = referenceEnergie;
     resultat[eff.grandeur] = eff;
   }
   return resultat;
@@ -145,6 +152,14 @@ function avecUnite(grandeur, v) {
   return `${formaterCompact(grandeur, v)} ${UNITES_GRANDEURS[grandeur]}`;
 }
 
+/** « 1 214 / 1 841 kcal » (énergie consommée / cible effective d'énergie), ou « 1 214 kcal » sans cible calculable. */
+export function libelleEnergieSurCible(valeur, cible) {
+  const consomme = formaterCompact('energie_kcal', estRenseigne(valeur) ? valeur : 0);
+  return cible?.calculable && cible.forme === 'VALEUR'
+    ? `${consomme} / ${formaterCompact('energie_kcal', cible.valeur)} kcal`
+    : `${consomme} kcal`;
+}
+
 /** « 25–38 g », « ≤ 5 g », « ≥ 25 g », « 2 000 kcal » : cible effective, sans le mot « Cible ». */
 export function libelleCibleEffective(cible) {
   const g = cible.grandeur;
@@ -172,19 +187,22 @@ export function libellePosition(grandeur, positionnement) {
 }
 
 /**
- * Indicateur de position sans phrase (RG-CIB-03, docs/03 §4.8) : un symbole et l'écart chiffré seul.
- * ✓ dans la plage ou égale à la cible ; ▼ sous la borne ou la valeur cible ; ▲ au-dessus.
- * Renvoie { symbole, ecart (texte sans unité, '' si ✓), libelle (texte complet pour les lecteurs d'écran) } ou null.
+ * Indicateur de position (RG-CIB-03, docs/03 §4.8) : un symbole seul, sans écart chiffré.
+ * ✓ dans la plage ou égale à la cible ; ✗ hors de la plage ; rien pour une valeur cible non atteinte
+ * exactement (énergie : la barre et le trait suffisent).
+ * Renvoie { symbole, hors, libelle (texte pour les lecteurs d'écran) } ou null.
  */
 export function indicateurPosition(grandeur, positionnement) {
   if (!positionnement) return null;
-  const libelle = libellePosition(grandeur, positionnement);
   const { position, ecart } = positionnement;
-  if (position === 'DANS' || (position === 'VALEUR' && Math.abs(ecart) < EPSILON)) return { symbole: '✓', ecart: '', libelle };
-  return { symbole: ecart < 0 ? '▼' : '▲', ecart: formaterCompact(grandeur, Math.abs(ecart)), libelle };
+  if (position === 'DANS') return { symbole: '✓', hors: false, libelle: 'Dans la cible' };
+  if (position === 'SOUS') return { symbole: '✗', hors: true, libelle: 'Hors cible, en dessous' };
+  if (position === 'AU_DESSUS') return { symbole: '✗', hors: true, libelle: 'Hors cible, au-dessus' };
+  if (Math.abs(ecart) < EPSILON) return { symbole: '✓', hors: false, libelle: 'Égale à la cible' };
+  return null;
 }
 
-/** Vrai si la valeur est hors cible (sous ou au-dessus d'une plage) : colore la barre en ambre (docs/03 §4.8). */
+/** Vrai si la valeur est hors cible (sous ou au-dessus d'une plage) : colore la barre en rouge (docs/03 §4.8). */
 export function estHorsCible(positionnement) {
   return positionnement?.position === 'SOUS' || positionnement?.position === 'AU_DESSUS';
 }

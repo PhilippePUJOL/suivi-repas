@@ -55,9 +55,21 @@ test('cible relative non calculable : poids ou énergie manquants (RG-CIB-04)', 
   assert.equal(positionner(50, undefined), null);
 });
 
-test('référence énergétique = cible d\'énergie en valeur', () => {
+test('référence énergétique = cible d\'énergie + calories actives (RG-ACT-03)', () => {
   assert.equal(referenceEnergetique([valeurCible('ENERGIE_KCAL', 2000)]), 2000);
+  assert.equal(referenceEnergetique([valeurCible('ENERGIE_KCAL', 1706)], 135), 1841);
   assert.equal(referenceEnergetique([plage('FIBRES_G', 25, 38)]), null);
+  assert.equal(referenceEnergetique([plage('FIBRES_G', 25, 38)], 300), null);
+});
+
+test('calories actives : cible d\'énergie et cibles en % de l\'énergie du jour', () => {
+  const cibles = [valeurCible('ENERGIE_KCAL', 1706), plage('GLUCIDES_G', 35, 55, 'POURCENTAGE_ENERGIE')];
+  const sans = ciblesEffectivesDuJour(cibles, [], '2026-11-29');
+  const avec = ciblesEffectivesDuJour(cibles, [], '2026-11-29', 135);
+  assert.equal(sans.energie_kcal.valeur, 1706);
+  assert.equal(avec.energie_kcal.valeur, 1841);
+  proche(sans.glucides_g.basse, 1706 * 0.35 / 4);
+  proche(avec.glucides_g.basse, 1841 * 0.35 / 4);
 });
 
 test('cibles effectives d\'une journée selon le poids applicable à la date', () => {
@@ -192,19 +204,23 @@ test('répartition de l\'énergie par type de prise', () => {
   assert.deepEqual(r.map((x) => [x.libelle, x.energie_kcal]), [['Déjeuner', 200], ['Dîner', 300]]);
 });
 
-test('indicateurPosition : symbole et écart chiffré seuls', async () => {
+test('indicateurPosition : ✓ ou ✗ seuls, sans écart chiffré', async () => {
   const { indicateurPosition } = await import('../../shared/utils/cible-nutritionnelle.js');
   const plage = { calculable: true, forme: 'PLAGE', grandeur: 'fibres_g', basse: 25, haute: 38 };
-  assert.deepEqual(
-    (({ symbole, ecart }) => ({ symbole, ecart }))(indicateurPosition('fibres_g', positionner(22.4, plage))), { symbole: '▼', ecart: '2,6' });
-  assert.deepEqual(
-    (({ symbole, ecart }) => ({ symbole, ecart }))(indicateurPosition('fibres_g', positionner(40, plage))), { symbole: '▲', ecart: '2' });
-  assert.deepEqual(
-    (({ symbole, ecart }) => ({ symbole, ecart }))(indicateurPosition('fibres_g', positionner(30, plage))), { symbole: '✓', ecart: '' });
+  const resume = (i) => i && { symbole: i.symbole, hors: i.hors };
+  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(22.4, plage))), { symbole: '✗', hors: true });
+  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(40, plage))), { symbole: '✗', hors: true });
+  assert.deepEqual(resume(indicateurPosition('fibres_g', positionner(30, plage))), { symbole: '✓', hors: false });
+  assert.equal(indicateurPosition('fibres_g', positionner(22.4, plage)).ecart, undefined);
   const valeur = { calculable: true, forme: 'VALEUR', grandeur: 'energie_kcal', valeur: 2000 };
-  assert.equal(indicateurPosition('energie_kcal', positionner(1850, valeur)).ecart, '150');
-  assert.equal(indicateurPosition('energie_kcal', positionner(1850, valeur)).symbole, '▼');
+  assert.equal(indicateurPosition('energie_kcal', positionner(1850, valeur)), null);
   assert.equal(indicateurPosition('energie_kcal', positionner(2000, valeur)).symbole, '✓');
   assert.equal(indicateurPosition('fibres_g', null), null);
-  assert.match(indicateurPosition('fibres_g', positionner(22.4, plage)).libelle, /Sous la plage de 2,6 g/);
+});
+
+test('libelleEnergieSurCible : « consommé / cible »', async () => {
+  const { libelleEnergieSurCible } = await import('../../shared/utils/cible-nutritionnelle.js');
+  const cible = { calculable: true, forme: 'VALEUR', grandeur: 'energie_kcal', valeur: 1841 };
+  assert.equal(libelleEnergieSurCible(1214.4, cible).replace(/\s/g, ' '), '1 214 / 1 841 kcal');
+  assert.equal(libelleEnergieSurCible(1214.4, null).replace(/\s/g, ' '), '1 214 kcal');
 });

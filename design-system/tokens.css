@@ -15,7 +15,10 @@
   --couleur-principale: #2f5d8a;        /* bleu ardoise */
   --couleur-principale-texte: #ffffff;
   --couleur-principale-douce: #e6eef6;
-  --couleur-ambre: #b26a00;              /* hors cible / avertissement (jamais rouge ni vert) */
+  --couleur-ambre: #b26a00;              /* avertissement (incomplétude, encarts) */
+  --couleur-dans-cible-foncee: #1f4468;  /* sous-grandeur dans la cible : bleu ardoise foncé */
+  --couleur-hors-cible: #d64541;         /* barre hors cible : rouge clair (docs/03 §4.8) */
+  --couleur-hors-cible-foncee: #8e1c17;  /* sous-grandeur hors cible, ✗ : rouge foncé */
   --couleur-ambre-douce: #fff4e0;
   --couleur-danger: #b3261e;             /* actions destructrices uniquement */
   --couleur-danger-douce: #fdecea;

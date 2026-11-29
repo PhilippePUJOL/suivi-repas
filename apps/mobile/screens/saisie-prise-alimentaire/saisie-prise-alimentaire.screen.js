@@ -29,7 +29,8 @@ import { choisirMandant } from '../../../../shared/services/mandant.service.js';
 import {
   agregerElements, agregerAgregats, contributionElement, formaterValeur, formaterNombre, lireNombre, libellePortion,
 } from '../../../../shared/utils/calcul-nutritionnel.js';
-import { ciblesEffectivesDuJour, positionner } from '../../../../shared/utils/cible-nutritionnelle.js';
+import { ciblesEffectivesDuJour, positionner, libelleEnergieSurCible } from '../../../../shared/utils/cible-nutritionnelle.js';
+import { lireCaloriesActives } from '../../../../shared/services/calories-actives.service.js';
 import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
 import { rechercherElements, badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
 import { typePreselectionne, dateLocale, heureLocale, instantLocal, libelleDate } from '../../../../shared/utils/fenetre-temporelle.js';
@@ -88,6 +89,7 @@ export function afficher(conteneur, contexte, params = []) {
   let poids = [];
   let detailPiedOuvert = false;
   let autresPrisesDuJour = []; // pour le total de la journée avec cette prise
+  let caloriesActivesDuJour = 0; // référence énergétique de la journée (RG-ACT-03)
   const etat = {
     id: idPrise,
     date: contexte.ecranPrecedent === 'journal' ? contexte.dateSelectionnee : dateLocale(new Date()),
@@ -181,8 +183,12 @@ export function afficher(conteneur, contexte, params = []) {
 
   async function chargerJournee() {
     try {
-      const prises = await listerPrisesDuJour(contexte.mandant.id, etat.date);
+      const [prises, kcalActives] = await Promise.all([
+        listerPrisesDuJour(contexte.mandant.id, etat.date),
+        lireCaloriesActives(contexte.mandant.id, etat.date).catch(() => 0),
+      ]);
       autresPrisesDuJour = prises.filter((p) => p.id !== etat.id);
+      caloriesActivesDuJour = kcalActives;
     } catch {
       autresPrisesDuJour = null; // total de la journée indisponible, sans bloquer la saisie
     }
@@ -517,19 +523,19 @@ export function afficher(conteneur, contexte, params = []) {
   function blocJournee(prise) {
     if (!autresPrisesDuJour) return null; // total de la journée indisponible, sans bloquer la saisie
     const total = agregerAgregats([prise, ...autresPrisesDuJour.map((p) => agregerElements(p.elements))]);
-    const effectives = ciblesEffectivesDuJour(cibles, poids, etat.date);
+    const effectives = ciblesEffectivesDuJour(cibles, poids, etat.date, caloriesActivesDuJour);
     const avecPositionnement = etat.lignes.length > 0 || autresPrisesDuJour.length > 0;
     const energie = effectives.energie_kcal && barreGrandeur({
       grandeur: 'energie_kcal', valeur: total.valeurs.energie_kcal, cible: effectives.energie_kcal,
       positionnement: avecPositionnement ? positionner(total.valeurs.energie_kcal, effectives.energie_kcal) : null,
-      causes: total.causes, masquerValeur: true, titre: 'Cible d\'énergie',
+      causes: total.causes, sansEntete: true,
     });
     const detail = detailPiedOuvert
       ? el('div', { class: 'pile', 'aria-label': 'Grandeurs de la journée' },
         construireBarres({ valeurs: total.valeurs, cibles: effectives, avecPositionnement, causes: total.causes }))
       : null;
     return el('div', { class: 'journee pile' },
-      el('p', { class: 'texte-secondaire' }, `Journée : ${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal `, indicateurIncompletude(total.causes)),
+      el('p', { class: 'texte-secondaire' }, `Journée : ${libelleEnergieSurCible(total.valeurs.energie_kcal, effectives.energie_kcal)} `, indicateurIncompletude(total.causes)),
       energie,
       detail);
   }

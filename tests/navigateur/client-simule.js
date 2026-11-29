@@ -68,6 +68,8 @@ class Requete {
   }
   select() { if (this.operation === 'select') this.operation = 'select'; this.retour = true; return this; }
   eq(col, val) { this.filtres.push((r) => r[col] === val); return this; }
+  gte(col, val) { this.filtres.push((r) => r[col] >= val); return this; }
+  lte(col, val) { this.filtres.push((r) => r[col] <= val); return this; }
   not(col, op, val) { this.filtres.push((r) => !(op === 'is' && val === null ? r[col] == null : r[col] === val)); return this; }
   order(col) { this.tri.push(col); return this; }
   limit(nb) { this.limite = nb; return this; }

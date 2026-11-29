@@ -52,7 +52,7 @@ export function afficher(conteneur, contexte) {
     try {
       const mandantId = contexte.mandant.id;
       const [cibles, poids] = await Promise.all([listerCibles(mandantId), listerPoidsReference(mandantId)]);
-      const parametres = { mandantId, date, cibles, poids, versJournal, versCibles };
+      const parametres = { mandantId, date, cibles, poids, versJournal, versCibles, rafraichir: charger };
       let blocs;
       if (vue === 'jour') blocs = await construireVueJour(parametres);
       else if (vue === 'semaine') blocs = (await construireVueSemaine(parametres)).blocs;
