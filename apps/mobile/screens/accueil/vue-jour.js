@@ -1,6 +1,7 @@
 // Vue Jour détaillée (docs/03 §5.2.1, F-DASH-02, RG-CIB-03).
 import { el } from '../../dom.js';
 import { indicateurIncompletude } from '../../ui.js';
+import { boutonCaloriesActives } from '../../calories-actives.js';
 import { barreGrandeur } from '../../ui-barres.js';
 import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesDuJour } from '../../../../shared/services/prise-alimentaire.service.js';
@@ -21,9 +22,10 @@ export async function construireVueJour({ mandantId, date, cibles, poids, versJo
 
   const energie = el('section', { class: 'carte pile', 'aria-labelledby': 'titre-energie' },
     el('h2', { id: 'titre-energie', class: 'texte-secondaire' }, 'Énergie'),
-    el('div', { class: 'ligne' },
+    el('div', { class: 'ligne-total' },
       el('span', { class: 'total-jour' }, `${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal`),
-      avecPrises && indicateurIncompletude(causes, surIncompletude)),
+      avecPrises && indicateurIncompletude(causes, surIncompletude),
+      boutonCaloriesActives({ mandantId, date }).noeud),
     effectives.energie_kcal && barreGrandeur({
       grandeur: 'energie_kcal', valeur: total.valeurs.energie_kcal, cible: effectives.energie_kcal ?? null,
       positionnement: avecPrises ? positionner(total.valeurs.energie_kcal, effectives.energie_kcal) : null,

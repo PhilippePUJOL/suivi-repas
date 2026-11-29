@@ -87,7 +87,7 @@
 
 ### Calories actives
 - **Définition** : Part de la dépense énergétique journalière (en kcal, de minuit à minuit) issue des activités physiques, additionnée au métabolisme de base (BMR) pour former la dépense énergétique journalière.
-- **Périmètre / Exclusions** : Couvre uniquement l'énergie liée aux activités physiques sur la journée. Ne désigne pas le *métabolisme de base (BMR)* ni la *dépense énergétique* totale.
+- **Périmètre / Exclusions** : Couvre uniquement l'énergie liée aux activités physiques sur la journée. Ne désigne pas le *métabolisme de base (BMR)* ni la *dépense énergétique* totale. Saisie manuellement par l'utilisateur, jour par jour (`0` par défaut) ; dans le MVP, valeur **informative** sans effet sur les *cibles nutritionnelles*, la *référence énergétique* ni l'*agrégat nutritionnel* (`RG-ACT-01` à `03`).
 - **Synonymes proscrits** : *Métabolisme de base*, *BMR*.
 
 ### Mandant
@@ -154,6 +154,11 @@
 - **Définition** : Type de prise alimentaire présélectionné lorsqu'aucune fenêtre temporelle ne couvre l'heure choisie.
 - **Périmètre / Exclusions** : Un et un seul par utilisateur et par mandant. Reste librement modifiable lors de la saisie.
 - **Synonymes proscrits** : Aucun à ce stade.
+
+### Icône
+- **Définition** : Petit pictogramme (un emoji) qui illustre un type de prise alimentaire ou un aliment, choisi dans la banque d'icônes avec une aide à la saisie (recherche par mot-clé, catégories) ou saisi librement.
+- **Périmètre / Exclusions** : Obligatoire pour un type de prise alimentaire, facultative pour un aliment. Les recettes et les plats préparés ont une icône fixe (🥣 et 🍱) qui ne se choisit pas. Ne désigne pas l'icône de l'application (écran de connexion) ni les icônes de navigation (`RG-ICO-01` à `03`).
+- **Synonymes proscrits** : *Pictogramme*, *Logo*.
 
 ### Référentiel alimentaire
 - **Définition** : Ensemble des aliments (table d'aliments), recettes et plats préparés d'un utilisateur dans un mandant, ainsi que l'écran qui permet de les gérer.

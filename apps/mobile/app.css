@@ -63,6 +63,8 @@
 .ligne-detail { display: flex; justify-content: space-between; gap: var(--espace-2); padding: var(--espace-2) 0; border-top: 1px solid var(--couleur-bordure); font-size: var(--taille-s); }
 .element-supprime { font-style: italic; color: var(--couleur-texte-secondaire); }
 .total-jour { font-size: var(--taille-xl); font-weight: 700; }
+.ligne-total { display: flex; align-items: center; gap: var(--espace-3); }
+.calories-actives { margin-left: auto; min-height: 44px; gap: var(--espace-1); }
 
 /* ---------- Saisie d'une prise alimentaire (docs/03 §5.4) */
 .saisie-ecran { display: flex; flex-direction: column; gap: var(--espace-4); padding-bottom: 180px; }
@@ -100,3 +102,10 @@ details.valeurs-facultatives summary { cursor: pointer; min-height: var(--cible-
 .clavier-ouvert .contenu { padding-bottom: 40vh; }
 .clavier-ouvert .saisie-ecran { padding-bottom: 40vh; }
 .clavier-ouvert .pied-saisie .pied-contenu { display: none; }
+
+/* Sélecteur d'icône (docs/03 §4.11) */
+.selecteur-icone { min-width: var(--cible-tactile); min-height: var(--cible-tactile); font-size: var(--taille-xl); padding: 0 var(--espace-3); }
+.grille-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--espace-1); }
+.puce--icone { font-size: 1.5rem; padding: 0; min-width: 48px; border-radius: var(--rayon-s); }
+.feuille .puces.defilant { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--espace-1); scrollbar-width: thin; }
+.feuille .puces.defilant .puce { flex: 0 0 auto; white-space: nowrap; }

@@ -16,3 +16,9 @@
 .notification.notification--action .bouton { min-height: 44px; color: #fff; border-color: #fff; background: transparent; }
 
 .carte-prise .detail-ligne { padding: var(--espace-2) 0 var(--espace-2) var(--espace-3); border-top: 1px dashed var(--couleur-bordure); }
+
+/* Carte de prise : liste raccourcie et bouton d actions sur la même ligne ; rupture avant les valeurs de la prise */
+.carte-prise .ligne-resume { display: flex; align-items: center; gap: var(--espace-2); }
+.carte-prise .ligne-resume .resume { margin: 0; }
+.carte-prise .valeurs-prise { margin-top: var(--espace-1); padding-top: var(--espace-2); border-top: 1px solid var(--couleur-bordure); }
+.carte-prise .pied-prise { display: flex; justify-content: flex-end; }

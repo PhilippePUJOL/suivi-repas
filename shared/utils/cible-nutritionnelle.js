@@ -171,6 +171,19 @@ export function libellePosition(grandeur, positionnement) {
   }
 }
 
+/**
+ * Indicateur de position sans phrase (RG-CIB-03, docs/03 §4.8) : un symbole et l'écart chiffré seul.
+ * ✓ dans la plage ou égale à la cible ; ▼ sous la borne ou la valeur cible ; ▲ au-dessus.
+ * Renvoie { symbole, ecart (texte sans unité, '' si ✓), libelle (texte complet pour les lecteurs d'écran) } ou null.
+ */
+export function indicateurPosition(grandeur, positionnement) {
+  if (!positionnement) return null;
+  const libelle = libellePosition(grandeur, positionnement);
+  const { position, ecart } = positionnement;
+  if (position === 'DANS' || (position === 'VALEUR' && Math.abs(ecart) < EPSILON)) return { symbole: '✓', ecart: '', libelle };
+  return { symbole: ecart < 0 ? '▼' : '▲', ecart: formaterCompact(grandeur, Math.abs(ecart)), libelle };
+}
+
 /** Vrai si la valeur est hors cible (sous ou au-dessus d'une plage) : colore la barre en ambre (docs/03 §4.8). */
 export function estHorsCible(positionnement) {
   return positionnement?.position === 'SOUS' || positionnement?.position === 'AU_DESSUS';

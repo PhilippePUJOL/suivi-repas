@@ -5,6 +5,7 @@ import {
   bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, ouvrirFeuille,
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
+import { boutonCaloriesActives } from '../../calories-actives.js';
 import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
 import { listerPrisesDuJour, supprimerPrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
 import {
@@ -130,7 +131,7 @@ export function afficher(conteneur, contexte) {
         el('span', {}, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal `, indicateurIncompletude(c.causes)));
         return el('div', {}, ligne, panneau);
       }),
-      el('div', { style: 'padding-top: 8px' }, blocValeurs(agregat.valeurs)));
+      el('div', { class: 'valeurs-prise' }, blocValeurs(agregat.valeurs)));
     const ouvrir = el('div', {
       class: 'entete-prise', role: 'button', tabindex: '0', 'aria-expanded': 'false',
       onclick: () => basculer(), onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); basculer(); } },
@@ -139,19 +140,23 @@ export function afficher(conteneur, contexte) {
     el('span', { class: 'grandit' }, `${prise.type_prise_alimentaire?.icone ?? ''} ${prise.type_prise_alimentaire?.libelle ?? ''}`),
     el('span', {}, `${formaterValeur('energie_kcal', agregat.valeurs.energie_kcal)} kcal`),
     indicateurIncompletude(agregat.causes));
+    // Repliée : le bouton d'actions est sur la ligne de la liste raccourcie des éléments (docs/03 §5.3).
+    // Étendue : le détail remplace cette ligne et le bouton passe en bas du détail.
+    const resume = el('p', { class: 'resume grandit' }, resumeElements(prise.elements));
+    const actions = el('button', {
+      class: 'bouton bouton--icone menu-prise', type: 'button', 'aria-haspopup': 'dialog',
+      'aria-label': 'Plus d\'actions : modifier, dupliquer, supprimer', onclick: () => ouvrirMenu(prise),
+    }, '⋯');
+    const ligneResume = el('div', { class: 'ligne-resume' }, resume, actions);
+    const piedDetail = el('div', { class: 'pied-prise' });
+    detail.append(piedDetail);
     function basculer() {
       detail.hidden = !detail.hidden;
+      ligneResume.hidden = !detail.hidden;
+      (detail.hidden ? ligneResume : piedDetail).append(actions);
       ouvrir.setAttribute('aria-expanded', String(!detail.hidden));
     }
-    const carte = el('article', { class: 'carte carte-prise' },
-      ouvrir,
-      el('p', { class: 'resume' }, resumeElements(prise.elements)),
-      detail,
-      el('div', { class: 'ligne ligne--espacee' },
-        el('button', {
-          class: 'bouton bouton--icone menu-prise', type: 'button', 'aria-haspopup': 'dialog',
-          'aria-label': 'Plus d\'actions : modifier, dupliquer, supprimer', onclick: () => ouvrirMenu(prise),
-        }, '⋯')));
+    const carte = el('article', { class: 'carte carte-prise' }, ouvrir, ligneResume, detail);
     if (contexte.priseMiseEnEvidence === prise.id) {
       carte.style.outline = '3px solid var(--couleur-principale)';
       setTimeout(() => { carte.style.outline = ''; }, 2500);
@@ -167,9 +172,10 @@ export function afficher(conteneur, contexte) {
       const prises = await listerPrisesDuJour(contexte.mandant.id, contexte.dateSelectionnee);
       if (!actif) return;
       const total = agregerAgregats(prises.map((p) => agregerElements(p.elements)));
-      remplacer(zoneTotal, el('div', { class: 'ligne' },
+      remplacer(zoneTotal, el('div', { class: 'ligne-total' },
         el('span', { class: 'total-jour' }, `${formaterValeur('energie_kcal', total.valeurs.energie_kcal)} kcal`),
-        prises.length > 0 && indicateurIncompletude(total.causes)));
+        prises.length > 0 && indicateurIncompletude(total.causes),
+        boutonCaloriesActives({ mandantId: contexte.mandant.id, date: contexte.dateSelectionnee }).noeud));
       remplacer(zoneListe, prises.length === 0
         ? el('div', { class: 'carte pile' },
           el('p', {}, 'Aucune prise alimentaire ce jour'),

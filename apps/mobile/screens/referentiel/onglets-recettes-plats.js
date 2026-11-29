@@ -8,12 +8,13 @@ import { listerPlatsPrepares, archiverPlatPrepare } from '../../../../shared/ser
 import { formaterValeur, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { resumeRecette, resumePlat } from '../../../../shared/utils/recette-referentiel.js';
 import { GRANDEURS_AGREGEABLES } from '../../../../shared/utils/grandeurs.js';
+import { ICONE_RECETTE, ICONE_PLAT_PREPARE } from '../../../../shared/utils/banque-icones.js';
 import { ouvrirFicheRecette } from './fiche-recette.js';
 import { ouvrirFichePlat } from './fiche-plat.js';
 
 const NATURES = {
   recette: {
-    singulier: 'recette', pluriel: 'recettes', icone: '🍲', genre: 'f',
+    singulier: 'recette', pluriel: 'recettes', icone: ICONE_RECETTE, genre: 'f',
     creer: '+ Créer une recette', recherche: 'Rechercher une recette',
     vide: 'Aucune recette pour l\'instant. Créez-en une avec le bouton « + Créer une recette ».',
     lister: listerRecettes,
@@ -24,7 +25,7 @@ const NATURES = {
     },
   },
   plat: {
-    singulier: 'plat préparé', pluriel: 'plats préparés', icone: '🥘', genre: 'm',
+    singulier: 'plat préparé', pluriel: 'plats préparés', icone: ICONE_PLAT_PREPARE, genre: 'm',
     creer: '+ Créer un plat préparé', recherche: 'Rechercher un plat préparé',
     vide: 'Aucun plat préparé pour l\'instant. Créez-en un avec le bouton « + Créer un plat préparé ».',
     lister: listerPlatsPrepares,

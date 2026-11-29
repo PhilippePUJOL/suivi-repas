@@ -177,20 +177,22 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 Brique utilisée dans E-02 et dans le pied de E-04 pour lire **sur une seule barre** la valeur en cours, sa `Cible nutritionnelle` et, le cas échéant, la sous-grandeur « dont » (`RG-CIB-03`).
 
 ```text
-Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de 40 g
+Glucides 180 g ▼ 40     dont sucres 35 g ✓
 |█████▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓      ░░░░░░░░░░░                |
- └ dont ┘└──── glucides ────┘       └ plage cible ┘
-       ▲ cible sucres ≤ 50 g
+                                  220         260
+       ▲
+       50
 ```
 
 * **Échelle** : de `0` à 1,2 fois la plus grande des valeurs affichées (valeur, borne haute ou valeur cible), afin que la cible reste toujours visible.
 * **Remplissage principal** : la valeur de la grandeur (ex. glucides), depuis `0`.
 * **Segment « dont »** : pour les glucides (dont sucres) et les lipides (dont acides gras saturés), la sous-grandeur est dessinée à l'intérieur du remplissage, depuis `0`, dans une teinte plus foncée de la même couleur. Il n'y a donc plus de ligne séparée pour les sucres ni pour les acides gras saturés.
 * **Cible de la grandeur** : en arrière-plan, une **bande hachurée** entre la valeur basse et la valeur haute pour une plage cible (une plage ouverte va jusqu'au bord de la barre ou part de `0`), ou un **trait vertical** pour une valeur cible.
-* **Cible de la sous-grandeur** (ex. sucres ≤ 50 g) : petit repère triangulaire sous la barre (ou fine bande pour une plage), à la même échelle.
+* **Cible de la sous-grandeur** (ex. sucres ≤ 50 g) : petit repère triangulaire sous la barre (ou fine bande pour une plage), à la même échelle, avec sa valeur repère dessous.
 * **Couleurs** : **[Proposition]** remplissage neutre (bleu ardoise) dans la plage ou sans cible ; **ambre** lorsque la grandeur est sous ou au-dessus de sa plage ; le segment « dont » passe en ambre foncé lorsque la sous-grandeur est hors de sa propre cible. Pas de rouge ni de vert.
-* **Texte** toujours présent au-dessus de la barre, pour ne pas reposer sur la couleur seule : valeur, « dont » entre parenthèses, cible et position (« Dans la plage », « Sous la plage de 40 g », « Au-dessus de la plage de 1,2 g », « −150 kcal par rapport à la cible »).
-* **Sans cible** : la barre n'affiche que la valeur et le « dont » ; l'échelle est alors commune aux grandeurs exprimées en grammes de la vue.
+* **Au-dessus de la barre : des valeurs seulement.** Le titre de la grandeur, sa **valeur en cours** avec l'unité, puis la **position** par un symbole et l'écart chiffré seul : `✓` dans la plage ou égale à la valeur cible (aucun écart), `▼ 40` sous la borne basse ou la valeur cible, `▲ 1,2` au-dessus de la borne haute ou de la valeur cible (écart à la borne la plus proche, sans unité). La sous-grandeur « dont » suit sur la même ligne, avec sa valeur et sa propre position. Le symbole ne repose pas sur la couleur seule ; son libellé complet (« Sous la plage de 40 g », « Dans la plage », « −150 kcal par rapport à la cible ») reste porté par le libellé accessible (`aria-label`, infobulle) pour les lecteurs d'écran.
+* **Sous la barre : les valeurs repères**, chacune placée sous son repère (nombres seuls, l'unité étant celle de la valeur en cours) : les deux bornes d'une plage (`220` et `260`), la borne unique d'une plage ouverte, la valeur d'une valeur cible. Pour la sous-grandeur « dont », le repère (triangle ou fine bande) et sa valeur sont sur une seconde ligne en dessous. Seule mention textuelle conservée : « Cible non calculable… » lorsque la cible ne peut pas être calculée (5.2.1).
+* **Sans cible** : la barre n'affiche que la valeur et le « dont », sans position ni valeur repère ; l'échelle est alors commune aux grandeurs exprimées en grammes de la vue.
 * Si l'agrégat comparé est incomplet, l'indicateur d'incomplétude (4.1) accompagne la barre (`RG-CIB-04`).
 
 ### 4.9. Ergonomie mobile : actions fixes, annulation et bouton Retour
@@ -201,6 +203,20 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 * **Clavier virtuel** : quand le clavier s'ouvre, l'écran ou la feuille reste défilable jusqu'en bas, le champ actif est amené au centre de la zone visible et la barre d'action reste accessible au-dessus du clavier ; la navigation basse et le bloc de suggestions du pied de saisie sont masqués tant que le clavier est ouvert. Tous les champs numériques utilisent le clavier décimal (`inputmode="decimal"`, `numeric` pour les parts).
 * **Touche d'action du clavier** : « Suivant » passe au champ de saisie suivant de la feuille ou de l'écran ; sur le **dernier** champ, la touche affiche « OK » et ferme le clavier **sans enregistrer** (l'enregistrement reste une action explicite de la barre d'action, qui vérifie les champs invalides). Dans un champ de recherche, la touche affiche « Rechercher » et ferme le clavier.
 ---
+
+### 4.10. Calories actives du jour (`RG-ACT-01` à `03`)
+
+* Bouton discret « 🔥 320 kcal actives » placé **à droite du total d'énergie du jour** (accueil vue Jour, carte Énergie ; journal, rappel du total), `0 kcal actives` par défaut ; cible tactile ≥ 44 px, libellé accessible « Calories actives du jour : 320 kcal. Modifier ».
+* Un clic ouvre une **feuille** « Calories actives » : rappel de la date, champ numérique décimal (virgule acceptée, vide = 0), mention « Information seule : elle ne modifie ni les cibles ni les valeurs du jour », barre d'action **Annuler** / **Enregistrer** (4.9). Valeur refusée hors de `0` à `20 000` avec un message en français ; en cas d'échec réseau, la feuille reste ouverte avec l'erreur (jamais de fausse réussite). Après enregistrement, la nouvelle valeur apparaît sur le bouton sans recharger l'écran.
+* La valeur suit la **date affichée** (jour précédent / suivant compris). Un échec de lecture n'empêche pas l'écran de s'afficher : le bouton reste à `0` et une notification signale l'erreur.
+
+### 4.11. Sélecteur d'icône et banque d'icônes (`RG-ICO-01` à `03`)
+
+* Un **bouton carré** affiche l'icône courante (ou « ＋ » si aucune) ; il remplace les champs « Icône » de la fiche d'un type de prise alimentaire (obligatoire) et de la fiche aliment (facultative).
+* Un tap ouvre une **feuille pleine** : champ de recherche (« pâtes, pomme, soupe… », insensible à la casse et aux accents, tous les mots saisis doivent correspondre), puces de catégories défilantes (**Toutes**, Moments, Fruits, Légumes, Féculents, Viandes poissons œufs, Laitages, Plats, Douceurs, Boissons, Divers), grille d'icônes (cibles ≥ 48 px, libellé accessible « Icône 🍝 (pates, spaghetti) »), champ « ou collez un emoji » avec **Utiliser**, et **Aucune icône** lorsque l'icône est facultative. Un tap sur une icône la choisit et ferme la feuille ; aucun message « Abandonner les modifications ? » pour cette feuille de simple choix.
+* Message « Aucune icône ne correspond. Essayez un autre mot ou collez un emoji ci-dessous. » si la recherche est vide ; saisie libre de plus de 8 caractères ou avec espace refusée.
+* Les suggestions rapides de la fiche type (puces d'emoji) restent affichées sous le bouton.
+* **Icônes fixes** : 🥣 pour les recettes, 🍱 pour les plats préparés, partout (listes du référentiel, recherche unifiée de la saisie, lignes de prise) ; 🥄 pour un aliment sans icône dans la recherche.
 
 ## 5. Écrans Détaillés
 
@@ -234,8 +250,8 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 
 #### 5.2.1. Vue Jour détaillée (`F-DASH-02`, `RG-CIB-03`)
 * Navigation de date : `‹` jour précédent, date affichée (« Lundi 24 novembre », « Aujourd'hui » le cas échéant), `›` jour suivant ; un tap sur la date ouvre un calendrier.
-* **Carte Énergie** en tête, en grand : total de la journée en `kcal`, indicateur d'incomplétude le cas échéant (`F-DASH-04`), et barre de grandeur (4.8) avec la cible d'énergie si elle existe (ex. « 1 850 kcal · −150 kcal par rapport à la cible de 2 000 kcal »).
-* **Une barre de grandeur par grandeur** (4.8), dans l'ordre de `RG-REF-01` : Glucides (avec le segment « dont sucres »), Lipides (avec le segment « dont acides gras saturés »), Protéines, Fibres, Sel. Chaque barre montre à la fois la valeur, la cible éventuelle et la position par rapport à celle-ci.
+* **Carte Énergie** en tête, en grand : total de la journée en `kcal`, indicateur d'incomplétude le cas échéant (`F-DASH-04`), **calories actives du jour** à droite (4.10, `RG-ACT-02`), et barre de grandeur (4.8) avec la cible d'énergie si elle existe (ex. « 1 850 kcal ▼ 150 » au-dessus de la barre, « 2 000 » sous le trait de la cible).
+* **Une barre de grandeur par grandeur** (4.8), dans l'ordre de `RG-REF-01` : Glucides (avec le segment « dont sucres »), Lipides (avec le segment « dont acides gras saturés »), Protéines, Fibres, Sel. Chaque barre montre à la fois la valeur en cours (au-dessus), la position par symbole et écart chiffré, et les valeurs repères de la cible éventuelle (en dessous), sans phrase (4.8).
 * Si aucune cible n'est définie, un encart discret propose « Définir mes cibles nutritionnelles » (lien vers 5.6.3). Si une cible relative ne peut pas être calculée pour la journée (aucun `Poids de référence` applicable à cette date, ou cible en pourcentage sans cible d'énergie), la grandeur est affichée sans repère avec la mention « Cible non calculable : poids de référence manquant à cette date » ou « … cible d'énergie manquante » (`RG-CIB-04`, `RG-CIB-06`).
 * Lien « Voir le journal du jour » vers E-03 à la même date.
 * **Journée sans prise alimentaire** : valeurs à `0`, mention « Aucune prise alimentaire ce jour », ni indicateur d'incomplétude ni positionnement par rapport aux cibles (`RG-CIB-03`).
@@ -260,16 +276,16 @@ Glucides 180 g (dont sucres 35 g)          Cible 220–260 g · sous la plage de
 
 **Contenu** :
 1. Navigation de date identique à la vue Jour de E-02 (date partagée, 3.5).
-2. Rappel compact du total du jour (`kcal` + indicateur d'incomplétude).
+2. Rappel compact du total du jour (`kcal` + indicateur d'incomplétude) et, à sa droite, les **calories actives** du jour modifiables au clic (4.10, `RG-ACT-02`).
 3. Liste chronologique des **cartes de prise alimentaire** (`F-JRN-01`) :
    * heure (`08:15`), icône et libellé du `Type de prise alimentaire` ;
-   * résumé des éléments : 3 premiers noms puis « +2 » ;
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
-   * menu `⋯` (seul bouton d'action de la carte) : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
+   * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 ») et, à droite, le menu `⋯` (seul bouton d'action de la carte) : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
    * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
-   * bloc de valeurs complet de la prise en pied de carte.
+   * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) et le menu `⋯` passe en bas du détail ;
+   * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
 
 **Actions** :
 * **Modifier** : ouvre E-04 en modification.
@@ -350,7 +366,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * **Restauration** (`RG-SUP-04`) : avec le filtre « Afficher les archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (également présente dans sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
 
 #### 5.5.2. Fiche aliment (`F-CAT-01`, `RG-REF-*`, `RG-ETAT-*`)
-* Nom, icône facultative.
+* Nom, icône facultative (sélecteur d'icône, 4.11).
 * **Statut** : badge `Évalué` ou `Non évalué` calculé automatiquement (`RG-REF-04`), avec la liste des valeurs manquantes (« Manquent : fibres, rendement de cuisson » ; l'IG n'en fait pas partie, `RG-REF-04`) ; interrupteur **« Marquer comme non évalué (estimation à vérifier) »** pour la dérogation manuelle (`CA-05`).
 * **Cuisson** : contrôle segmenté **« Se cuisine »** / **« État unique »** (`RG-ETAT-01`). Si l'aliment est utilisé dans une prise alimentaire ou une recette, le contrôle porte un cadenas et ne peut pas être changé ; l'explication s'affiche au tap : « Cet aliment est utilisé dans 3 prises alimentaires. Pour ne plus l'utiliser, archivez-le. » (`RG-ETAT-05`, `CA-14`).
 * **Rendement de cuisson** (aliment qui se cuisine seulement) : champ décimal strictement positif, avec l'aide « Poids cuit = poids cru × rendement (ex. riz 2,3 ; lentilles 2,6 ; viande 0,8) » et l'aide de calcul « Poids cru pesé / Poids cuit pesé » ; toujours modifiable, la modification recalculant l'historique (`RG-CAL-06`).
@@ -392,7 +408,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 #### 5.6.1. Types de prise alimentaire (`F-CFG-01`, `RG-TMP-02` à `07`)
 * Liste ordonnée par `Priorité` (1 en haut) : icône, libellé, fenêtre temporelle (« 16:00 – 18:00 » ; « 23:00 – 05:00 · traverse minuit »), badge `Par défaut`.
 * Réordonnancement par poignée de glisser-déposer, doublée de boutons **Monter** / **Descendre** pour l'accessibilité ; les priorités sont renumérotées automatiquement et restent uniques.
-* Fiche d'un type : libellé, icône (sélecteur), heure de début, heure de fin, interrupteur **Type par défaut**. Validation : début et fin identiques refusés (« L'heure de début et l'heure de fin doivent être différentes. ») ; si début > fin, mention « Cette fenêtre traverse minuit » (`RG-TMP-03`).
+* Fiche d'un type : libellé, icône (sélecteur d'icône, 4.11, obligatoire), heure de début, heure de fin, interrupteur **Type par défaut**. Validation : début et fin identiques refusés (« L'heure de début et l'heure de fin doivent être différentes. ») ; si début > fin, mention « Cette fenêtre traverse minuit » (`RG-TMP-03`).
 * Retrait d'un type : **Supprimer** s'il n'est référencé par aucune prise, sinon **Archiver** seulement, avec explication (`RG-TMP-07`, `CA-12`) ; le `Type par défaut` ne peut être ni archivé ni supprimé : « Désignez d'abord un autre type par défaut. »
 * Section repliée « Types archivés », chaque type portant une action **Restaurer** : il revient en bas de la liste, avec la priorité la plus basse, et peut ensuite être réordonné (`RG-TMP-07`).
 
@@ -512,7 +528,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 
 ### P-11 — Définir ses cibles et lire sa journée
 1. E-06 → **Cibles nutritionnelles** → Énergie : **Valeur cible** `2 000` kcal ; Lipides : **Plage cible** `25` – `35` **% de l'énergie** (soit 55,6 à 77,8 g) ; Fibres : **Plage cible** `25` – `38` g ; Sel : **Plage cible** avec valeur haute `5` g seule ; Protéines : **Plage cible** `1,6` – `2` **par kg**, avec un poids de référence de `75` kg saisi aujourd'hui (soit 120 à 150 g à partir d'aujourd'hui).
-2. E-02 vue Jour : énergie « 1 850 kcal · −150 kcal par rapport à la cible », fibres « 22,4 g · Sous la plage de 2,6 g », sel « 4,8 g · Dans la plage » (aucun écart affiché dans la plage), protéines « 110 g · Sous la plage de 10 g », glucides et sucres lus sur la même barre.
+2. E-02 vue Jour : énergie « 1 850 kcal ▼ 150 », fibres « 22,4 g ▼ 2,6 » avec les repères 25 et 38 sous la barre, sel « 4,8 g ✓ » (aucun écart affiché dans la plage), protéines « 110 g ▼ 10 », glucides et sucres lus sur la même barre.
 3. Vue Semaine : moyenne journalière de chaque grandeur positionnée par rapport à la moyenne des cibles effectives des jours avec prises ; les jours antérieurs au premier poids de référence n'ont pas de cible de protéines.
 4. Le poids passe à `73` kg avec date d'effet aujourd'hui : les cibles de protéines des jours passés ne changent pas. Variante : date d'effet choisie au 1er du mois, les jours depuis cette date sont recalculés.
 5. Une journée contenant un aliment non évalué affiche la barre accompagnée de l'indicateur d'incomplétude.
@@ -557,7 +573,9 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 | Fonctionnalité | Écran / section |
 | :--- | :--- |
 | `F-AUTH-01` à `04` | E-01 (5.1), 3.3, 7 |
-| `F-DASH-01` à `04` | E-02 (5.2), 4.1, 4.8 |
+| `F-DASH-01` à `04` | E-02 (5.2), 4.1, 4.8, 4.10 |
+| `RG-ACT-01` à `03` | 4.10, E-02 (5.2.1), E-03 (5.3) |
+| `RG-ICO-01` à `03` | 4.11, 5.5.1, 5.5.2, 5.6.1 |
 | `F-JRN-01` à `03` | E-03 (5.3) |
 | `F-EDIT-01` à `05` | E-04 (5.4), 4.4, 4.5 |
 | `F-CAT-01` à `04` | E-05 (5.5), 4.6 |

@@ -1,6 +1,7 @@
 // Recherche unifiée (docs/03 §4.5) : aliments, recettes et plats préparés actifs. Fonction pure.
 import { valeursRecetteEntiere, valeursPlatEntier } from './calcul-nutritionnel.js';
 import { statutAliment } from './statut-aliment.js';
+import { ICONE_RECETTE, ICONE_PLAT_PREPARE } from './banque-icones.js';
 
 /** Minuscules sans accents, pour une correspondance insensible à la casse et aux accents. */
 export function normaliser(texte) {
@@ -9,8 +10,8 @@ export function normaliser(texte) {
 
 export const NATURES = Object.freeze({
   ALIMENT: { icone: '🥄', libelle: 'Aliment' },
-  RECETTE: { icone: '📖', libelle: 'Recette' },
-  PLAT_PREPARE: { icone: '🍱', libelle: 'Plat préparé' },
+  RECETTE: { icone: ICONE_RECETTE, libelle: 'Recette' },
+  PLAT_PREPARE: { icone: ICONE_PLAT_PREPARE, libelle: 'Plat préparé' },
 });
 
 const BADGE_NON_EVALUE = 'Non évalué';

@@ -4,7 +4,7 @@
 import { el } from './dom.js';
 import { LIBELLES_GRANDEURS, UNITES_GRANDEURS, estRenseigne } from '../../shared/utils/grandeurs.js';
 import {
-  formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, echelleBarre, MOTIFS_NON_CALCULABLE,
+  formaterCompact, indicateurPosition, estHorsCible, echelleBarre, MOTIFS_NON_CALCULABLE,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import { indicateurIncompletude } from './ui.js';
 
@@ -42,18 +42,6 @@ export function echellePropre(valeur, cible, dont) {
   return echelleBarre(valeursEchelle(valeur, cible, dont));
 }
 
-/** Texte de cible : « Cible 25–38 g · Sous la plage de 2,6 g », ou la mention « Cible non calculable… ». */
-function texteCible(grandeur, cible, positionnement) {
-  if (!cible) return null;
-  if (!cible.calculable) return MOTIFS_NON_CALCULABLE[cible.motif];
-  const libelle = libelleCibleEffective(cible);
-  const position = libellePosition(grandeur, positionnement);
-  if (cible.forme === 'VALEUR' && position) {
-    return `${position} de ${libelle}`;
-  }
-  return position ? `Cible ${libelle} · ${position}` : `Cible ${libelle}`;
-}
-
 function reperePetit(cible, echelle) {
   if (!cible?.calculable) return null;
   if (cible.forme === 'PLAGE' && cible.basse !== null && cible.haute !== null) {
@@ -68,6 +56,17 @@ function bandeCible(cible, echelle) {
   if (cible.forme === 'VALEUR') return placer(el('span', { class: 'barre__trait' }), { left: pourcent(cible.valeur, echelle) });
   // plage ouverte : part de 0 ou va jusqu'au bord de la barre
   return bande('barre__plage', cible.basse ?? 0, cible.haute ?? echelle, echelle);
+}
+
+/** Valeurs repères d'une cible (nombres seuls), centrées sous leur repère ; collées au bord près des extrémités. */
+function valeursReperes(grandeur, cible, echelle) {
+  if (!cible?.calculable) return [];
+  const positions = cible.forme === 'VALEUR' ? [cible.valeur] : [cible.basse, cible.haute].filter((v) => v !== null && v !== undefined);
+  return positions.map((v) => {
+    const x = part(v, echelle);
+    const classe = x < 10 ? 'barre__valeur-repere barre__valeur-repere--gauche' : x > 90 ? 'barre__valeur-repere barre__valeur-repere--droite' : 'barre__valeur-repere';
+    return placer(el('span', { class: classe }, formaterCompact(grandeur, v)), { left: `${x}%` });
+  });
 }
 
 /**
@@ -93,37 +92,42 @@ export function barreGrandeur({
   const hors = estHorsCible(positionnement);
   const dontHors = dont ? estHorsCible(dont.positionnement) : false;
 
+  // Au-dessus de la barre : valeurs seulement (valeur en cours, position en symbole + écart chiffré).
   const entete = [el('span', { class: 'barre__titre' }, titre)];
   if (!masquerValeur) entete.push(el('span', { class: 'barre__valeur' }, avecUnite(grandeur, valeur)));
+  const pastillePosition = (g, pos, hors) => {
+    const p = indicateurPosition(g, pos);
+    return p && el('span', {
+      class: `barre__position${hors ? ' barre__position--hors' : ''}`, role: 'img', 'aria-label': p.libelle, title: p.libelle,
+    }, p.ecart ? `${p.symbole} ${p.ecart}` : p.symbole);
+  };
+  entete.push(pastillePosition(grandeur, positionnement, hors));
   if (dont) {
     entete.push(el('span', { class: 'barre__dont-texte' },
-      `(${LIBELLES_GRANDEURS[dont.grandeur]} ${avecUnite(dont.grandeur, dont.valeur)})`));
+      `${LIBELLES_GRANDEURS[dont.grandeur]} ${avecUnite(dont.grandeur, dont.valeur)}`),
+    pastillePosition(dont.grandeur, dont.positionnement, dontHors));
   }
   if (positionnement && causes.length > 0) entete.push(indicateurIncompletude(causes, surIncompletude));
 
-  const lignesCible = [];
-  const texte = texteCible(grandeur, cible, positionnement);
-  if (texte) lignesCible.push(el('p', { class: `barre__cible${hors ? ' barre__cible--hors' : ''}` }, texte));
-  if (dont?.cible) {
-    const t = dont.cible.calculable
-      ? texteCible(dont.grandeur, dont.cible, dont.positionnement).replace(/^Cible /, '')
-      : 'cible non calculable';
-    lignesCible.push(el('p', { class: `barre__cible barre__cible--dont${dontHors ? ' barre__cible--hors' : ''}` },
-      `${LIBELLES_GRANDEURS[dont.grandeur]} : ${t}`));
-  }
+  // Cible non calculable : seule mention textuelle conservée (elle dit quoi renseigner).
+  const nonCalculable = [cible, dont?.cible].find((c) => c && !c.calculable);
+  const mention = nonCalculable && el('p', { class: 'barre__cible' }, MOTIFS_NON_CALCULABLE[nonCalculable.motif]);
 
   const piste = el('div', { class: 'barre__piste', 'aria-hidden': 'true' },
     bandeCible(cible, echelle),
     placer(el('span', { class: `barre__remplissage${hors ? ' barre__remplissage--hors' : ''}` }), { width: pourcent(v, echelle) }),
     dont && placer(el('span', { class: `barre__dont${dontHors ? ' barre__dont--hors' : ''}` }), { width: pourcent(dont.valeur, echelle) }));
 
-  const reperes = dont?.cible?.calculable
-    ? el('div', { class: 'barre__reperes', 'aria-hidden': 'true' }, reperePetit(dont.cible, echelle))
+  // Sous la barre : les valeurs repères, chacune sous son repère.
+  const reperesCible = valeursReperes(grandeur, cible, echelle);
+  const reperesDont = dont?.cible?.calculable
+    ? el('div', { class: 'barre__reperes barre__reperes--dont', 'aria-hidden': 'true' }, reperePetit(dont.cible, echelle), valeursReperes(dont.grandeur, dont.cible, echelle))
     : null;
 
   return el('div', { class: 'barre', 'data-grandeur': grandeur },
     el('div', { class: 'barre__entete' }, entete),
-    lignesCible,
+    mention,
     piste,
-    reperes);
+    reperesCible.length > 0 && el('div', { class: 'barre__reperes', 'aria-hidden': 'true' }, reperesCible),
+    reperesDont);
 }

@@ -5,7 +5,7 @@ import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerPrisesPeriode } from '../../../../shared/services/agregat.service.js';
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
-  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleCibleEffective,
+  ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleCibleEffective, indicateurPosition,
 } from '../../../../shared/utils/cible-nutritionnelle.js';
 import {
   agregatsParJour, agregatPeriode, joursDeLaSemaine, septDerniersJours,
@@ -77,8 +77,8 @@ function pastilleEnergie(jour, cibleEnergie) {
   if (jour.nbPrises === 0) return null;
   const p = positionner(jour.agregat.valeurs.energie_kcal, cibleEnergie);
   if (!p) return null;
-  const texte = p.position === 'VALEUR' ? libellePosition('energie_kcal', p).replace(' par rapport à la cible', '') : libellePosition('energie_kcal', p);
-  return el('span', { class: 'badge' }, texte);
+  const i = indicateurPosition('energie_kcal', p);
+  return el('span', { class: 'badge', role: 'img', 'aria-label': i.libelle, title: i.libelle }, i.ecart ? `${i.symbole} ${i.ecart}` : i.symbole);
 }
 
 // ---------- Vue Semaine

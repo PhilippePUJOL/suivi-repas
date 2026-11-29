@@ -63,13 +63,16 @@ mon-projet/
 │   │   ├── recette.service.js
 │   │   ├── plat-prepare.service.js
 │   │   ├── prise-alimentaire.service.js
+│   │   ├── calories-actives.service.js
 │   │   └── configuration.service.js
 │   └── utils/
 │       ├── calcul-nutritionnel.js
 │       ├── fenetre-temporelle.js
 │       ├── suggestions.js
 │       ├── statut-aliment.js
-│       └── cible-nutritionnelle.js
+│       ├── cible-nutritionnelle.js
+│       ├── banque-icones.js
+│       └── calories-actives.js
 ├── apps/
 │   ├── mobile/
 │   │   ├── index.html
@@ -140,7 +143,7 @@ Toutes les tables exposées utilisent :
   - `user_id uuid not null references auth.users(id) on delete cascade`
   - `mandant_id uuid not null references mandants(id) on delete restrict`
   - `libelle text not null`
-  - `icone text not null`
+  - `icone text not null` (un emoji, 8 caractères au plus, sans espace ; `RG-ICO-03`)
   - `fenetre_debut time not null`
   - `fenetre_fin time not null`
   - `priorite integer not null check (priorite >= 1)` (`1` = priorité la plus élevée ; heure de début incluse, heure de fin exclue ; passage de minuit lorsque `fenetre_debut > fenetre_fin`, selon `RG-TMP-03` et `RG-TMP-04`)
@@ -162,7 +165,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `user_id uuid not null references auth.users(id) on delete cascade`
   - `mandant_id uuid not null references mandants(id) on delete restrict`
   - `nom text not null`
-  - `icone text` (optionnel)
+  - `icone text` (optionnel ; un emoji, 8 caractères au plus, sans espace ; `RG-ICO-03`). Les recettes et les plats préparés n'ont **pas** de colonne d'icône : 🥣 et 🍱 sont des constantes d'affichage (`RG-ICO-02`).
   - `est_cuisinable boolean not null default false` — `true` : aliment cuisinable, pesé `CRU` ou `CUIT` ; `false` : aliment à état unique (`RG-ETAT-01`)
   - `rendement_cuisson numeric check (rendement_cuisson is null or rendement_cuisson > 0)` — poids cuit ÷ poids cru (poids cuit = poids cru × rendement)
   - Contrainte : `check (est_cuisinable or rendement_cuisson is null)` (pas de rendement sur un aliment à état unique).
@@ -401,11 +404,31 @@ Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;3017620422003;
 
 ---
 
+### 3.9. Calories actives de la journée (`RG-ACT-01` à `03`)
+
+- **`calories_actives_jour`** (`Calories actives` d'une journée ; **absence de ligne = `0`**, aucune ligne à zéro n'est conservée) :
+  - `id uuid primary key default gen_random_uuid()`
+  - `user_id uuid not null default auth.uid() references auth.users(id) on delete cascade`
+  - `mandant_id uuid not null references mandants(id) on delete restrict`
+  - `jour date not null` (date calendaire locale, `RG-TMP-01`)
+  - `kcal numeric not null check (kcal > 0 and kcal <= 20000)`
+  - Contrainte d'unicité : `unique (user_id, mandant_id, jour)`.
+  - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()` (déclencheur `maj_updated_at`).
+  - RLS activée avec les quatre politiques habituelles (`user_id = auth.uid()` et `est_habilite_mandant(mandant_id)`) et droits `select, insert, update, delete` accordés à `authenticated`.
+- **RPC `definir_calories_actives(p_mandant_id uuid, p_jour date, p_kcal numeric)`** (`SECURITY INVOKER`, soumise à la RLS) : refuse un mandant non habilité (`42501`) et une valeur nulle, négative ou supérieure à `20000` (`P0001`, message en français) ; `p_kcal = 0` **supprime** la ligne du jour, sinon `INSERT … ON CONFLICT (user_id, mandant_id, jour) DO UPDATE`. Atomique.
+- **Migration** : `20261130010000_calories_actives.sql`, appliquée par collage dans le SQL Editor de Supabase (aucun `db push`). Test PGlite : `tests/sql/calories-actives.test.js`.
+- **Lecture** : `calories-actives.service.js` (`lireCaloriesActives(mandantId, jour)`, `definirCaloriesActives(mandantId, jour, kcal)`) ; validation et libellés purs dans `shared/utils/calories-actives.js`.
+- **Aucun effet de calcul dans le MVP** (`RG-ACT-03`) : ni `cible-nutritionnelle.js`, ni les agrégats ne lisent cette table. En V2, la `Dépense énergétique` (métabolisme de base + calories actives) pourra alimenter la `Référence énergétique` journalière.
+
+### 3.10. Banque d'icônes (`RG-ICO-01` à `03`)
+
+- Aucune donnée en base : la banque est un module pur `shared/utils/banque-icones.js` (emoji Unicode embarqués, mots-clés français, catégories ; `rechercherIcones(texte, categorie)`, `validerIcone(texte, { obligatoire })`, constantes `ICONE_RECETTE` = 🥣 et `ICONE_PLAT_PREPARE` = 🍱). Aucune dépendance externe ni CDN. Le sélecteur d'interface est `apps/mobile/selecteur-icone.js`. Les colonnes `types_prise_alimentaire.icone` et `aliments.icone` sont inchangées (aucune migration de données).
+
 ## 4. Politiques de Sécurité (RLS) et Configurations Requises Côté Supabase
 
 ### 4.1. Principes RLS obligatoires (`NFR-SUP-SEC-01`)
 
-- `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` est activé sur toutes les tables exposées : `mandants`, `habilitations`, `utilisateurs_autorises` (sans aucune politique), `types_prise_alimentaire`, `aliments`, `recettes`, `compositions_recette`, `plats_prepares`, `prises_alimentaires`, `elements_prise_alimentaire`, `cibles_nutritionnelles`, `poids_reference`.
+- `ALTER TABLE ... ENABLE ROW LEVEL SECURITY;` est activé sur toutes les tables exposées : `mandants`, `habilitations`, `utilisateurs_autorises` (sans aucune politique), `types_prise_alimentaire`, `aliments`, `recettes`, `compositions_recette`, `plats_prepares`, `prises_alimentaires`, `elements_prise_alimentaire`, `calories_actives_jour`, `cibles_nutritionnelles`, `poids_reference`.
 - L'accès est refusé par défaut au rôle `anon`.
 - **Privilèges explicites** : les projets Supabase récents n'accordent aucun droit par défaut sur les nouvelles tables. Une migration accorde au seul rôle `authenticated` la lecture de `mandants` et `habilitations`, et la lecture / écriture des tables métier ; `anon` ne reçoit aucun droit, et `utilisateurs_autorises` reste inaccessible à tous les rôles de l'API.
 - Fonction helper SQL `public.est_habilite_mandant(p_mandant_id uuid) returns boolean` (`SECURITY DEFINER`, `SET search_path = public`, droits d'exécution limités aux rôles requis) vérifiant :
@@ -473,6 +496,8 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - la lecture, la validation et la génération des fichiers d'import / export JSON et CSV (§3.8, `RG-REF-07`) ;
   - les fenêtres temporelles avec chevauchement et passage de minuit (`RG-TMP-03`, `RG-TMP-04`) ;
   - les 3 moteurs de suggestions (`RG-SUG-01` à `03`) ;
+  - la banque d'icônes (recherche sans accents, catégories, validation de la saisie libre) et les calories actives (lecture d'une saisie, valeurs limites, `0` par défaut) ;
+  - l'indicateur de position des barres (symbole et écart chiffré, `RG-CIB-03`) ;
   - le positionnement par rapport aux cibles nutritionnelles, bornes incluses, plages ouvertes, cibles par kg selon la date d'effet du poids et cibles en pourcentage de la référence énergétique (`RG-CIB-02`, `RG-CIB-03`, `RG-CIB-06`).
 - **Base de données, contraintes et RLS — Supabase CLI + pgTAP** : tests SQL exécutés via Supabase CLI sur une instance Supabase locale (poste de développement ou CI), jamais sur le projet de production, dont le `Mandant` `TEST` sert uniquement aux essais manuels, en ciblant exclusivement le `Mandant` `TEST` (échec explicite si `TEST` est absent ou indisponible, sans repli sur `REAL`). Ils vérifient :
   - l'activation de RLS ;
@@ -485,6 +510,7 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - le refus de changer le caractère cuisinable d'un aliment utilisé, et l'acceptation d'un changement de rendement ;
   - la cohérence entre `etat_aliment` et le caractère cuisinable de l'aliment, et l'absence de rendement sur un aliment à état unique ;
   - la suppression physique avec conservation de l'historique (`Élément supprimé`, valeur `0`, avertissement) ;
+  - les calories actives (absence de ligne = `0`, `0` supprime la ligne, bornes, isolation entre utilisateurs) ;
   - les contraintes des cibles nutritionnelles (forme, base, bornes, énergie en valeur absolue) et l'unicité de `poids_reference` par date d'effet ;
   - la création des types de prise alimentaire et des cibles de départ à la première connexion, et la fonction de rétablissement des cibles de départ.
 - **Services & UI mobile (`shared/services/`, `apps/mobile/`)** : tests ciblés des services sur les réponses en erreur, les refus d'accès et les coupures réseau (`NFR-SUP-REL-01`), complétés par des vérifications manuelles structurées sur mobile :

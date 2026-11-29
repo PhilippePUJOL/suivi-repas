@@ -10,6 +10,7 @@ import {
   validerType, libelleFenetre, traverseMinuit, deplacer, actionsPossibles, separerTypes, heureCourte, ICONES_TYPES,
 } from '../../../../shared/utils/types-prise.js';
 import { barreSections, avecBouton } from './commun.js';
+import { creerSelecteurIcone } from '../../selecteur-icone.js';
 
 export function afficherTypes(conteneur, contexte) {
   const mandantId = contexte.mandant.id;
@@ -182,7 +183,7 @@ export function afficherTypes(conteneur, contexte) {
     const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Ajouter un type' : `Modifier ${type.libelle}`, pleine: true });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const libelle = el('input', { class: 'saisie', type: 'text', value: type?.libelle ?? '', autocomplete: 'off', maxlength: '60', required: true });
-    const icone = el('input', { class: 'saisie', type: 'text', value: type?.icone ?? ICONES_TYPES[0], maxlength: '8', 'aria-label': 'Icône' });
+    const icone = creerSelecteurIcone({ valeur: type?.icone ?? ICONES_TYPES[0], obligatoire: true, libelle: 'Icône du type' });
     const debut = el('input', { class: 'saisie', type: 'time', value: heureCourte(type?.fenetre_debut ?? '12:00'), required: true });
     const fin = el('input', { class: 'saisie', type: 'time', value: heureCourte(type?.fenetre_fin ?? '14:00'), required: true });
     const defaut = el('input', { type: 'checkbox', checked: Boolean(type?.est_type_par_defaut), disabled: Boolean(type?.est_type_par_defaut), id: 'type-defaut' });
@@ -253,7 +254,7 @@ export function afficherTypes(conteneur, contexte) {
       el('h2', {}, creation ? 'Ajouter un type' : 'Modifier le type'),
       erreurFiche,
       el('label', { class: 'champ' }, el('span', {}, 'Libellé'), libelle),
-      el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone, choixIcones),
+      el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud, choixIcones),
       el('div', { class: 'ligne' },
         el('label', { class: 'champ grandit' }, el('span', {}, 'Heure de début'), debut),
         el('label', { class: 'champ grandit' }, el('span', {}, 'Heure de fin'), fin)),

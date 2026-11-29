@@ -2,6 +2,7 @@
 // création et édition complètes d'un aliment depuis le référentiel, en feuille plein écran.
 import { el, remplacer } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier } from '../../ui.js';
+import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import {
   creerAliment, modifierAliment, archiverAliment, supprimerAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
@@ -33,7 +34,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
 
   // ---------------------------------------------------------------- champs
   const nom = el('input', { class: 'saisie', type: 'text', value: aliment?.nom ?? nomInitial, autocomplete: 'off', required: true });
-  const icone = el('input', { class: 'saisie', type: 'text', value: aliment?.icone ?? '', maxlength: '8', 'aria-label': 'Icône (facultatif)' });
+  const icone = creerSelecteurIcone({ valeur: aliment?.icone ?? '', libelle: "Icône de l'aliment" });
   const source = el('input', { class: 'saisie', type: 'text', value: aliment?.source ?? '', autocomplete: 'off' });
   const reference = el('input', { class: 'saisie', type: 'text', value: aliment?.reference_externe ?? '', autocomplete: 'off' });
   const rendement = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(aliment?.rendement_cuisson) });
@@ -252,7 +253,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     zoneErreur,
     el('div', { class: 'ligne' },
       el('label', { class: 'champ grandit' }, el('span', {}, 'Nom'), nom),
-      el('label', { class: 'champ', style: 'width: 72px' }, el('span', {}, 'Icône'), icone)),
+      el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud)),
     zoneStatut,
     el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
     zoneCuisson,
