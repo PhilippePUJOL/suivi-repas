@@ -9,9 +9,6 @@
 .saisie-ecran .carte-copie:active { background: var(--couleur-principale-douce); }
 .saisie-ecran .carte-copie .resume { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
 
-/* Rangées de puces défilantes (suggestions, bases) : une seule ligne, défilement horizontal. */
-.saisie-ecran .puces.defilant { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--espace-1); scrollbar-width: thin; }
-.saisie-ecran .puces.defilant .puce { flex: 0 0 auto; white-space: nowrap; }
 .saisie-ecran .bases { display: flex; flex-direction: column; gap: var(--espace-1); }
 
 /* Cibles tactiles ≥ 44 px pour les puces de saisie et de portions. */
@@ -25,7 +22,7 @@
 /* Recettes et plats préparés : sélecteur de portion (docs/03 §4.4, RG-REC-03) */
 .selecteur-portion { display: flex; flex-direction: column; gap: var(--espace-2); }
 .selecteur-portion .segmente button { min-height: 44px; }
-.selecteur-portion .portion { min-height: 44px; }
+.selecteur-portion .portion { min-height: var(--hauteur-champ); }
 .selecteur-portion .portion--part { width: 72px; text-align: center; }
 .saisie-ecran .nature { font-size: var(--taille-s); }
 

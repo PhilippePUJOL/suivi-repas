@@ -11,6 +11,7 @@ import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { inscrire } from '../../historique.js';
 import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
+import { rail } from '../../ui-rail.js';
 import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { selecteurPortion } from './selecteur-portion.js';
@@ -471,23 +472,27 @@ export function afficher(conteneur, contexte, params = []) {
     const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents, typesSupportes: TYPES_ELEMENT_SUPPORTES })
       .map((s) => ({ s, objet: objetActif(s) }))
       .filter(({ objet }) => objet); // élément encore actif (non archivé, non supprimé)
-    remplacer(zones.suggestions, propositions.length === 0 ? null : el('section', { class: 'carrousel', 'aria-label': 'Suggestions' },
-      el('div', { class: 'puces defilant' }, propositions.map(({ s, objet }) => el('button', {
-        class: 'puce', type: 'button', 'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}`,
-        onclick: () => ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true),
-      }, `${s.type_element === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[s.type_element].icone} ${objet.nom}`)))));
+    if (propositions.length === 0) { remplacer(zones.suggestions, null); return; }
+    const rs = rail({ titre: 'Suggestions', libelle: 'Suggestions', compte: propositions.length });
+    remplacer(rs.puces, propositions.map(({ s, objet }) => el('button', {
+      class: 'puce', type: 'button', 'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}`,
+      onclick: () => ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true),
+    }, `${s.type_element === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[s.type_element].icone} ${objet.nom}`)));
+    remplacer(zones.suggestions, rs);
   }
 
   /** Rangée « Bases » (RG-REF-06, docs/03 §5.4.3). */
   function dessinerBases() {
     const bases = aliments.filter((a) => a.est_base_courante);
-    remplacer(zones.bases, bases.length === 0 ? null : el('section', { class: 'bases', 'aria-label': 'Bases courantes' },
-      el('span', { class: 'texte-secondaire' }, 'Bases'),
-      el('div', { class: 'puces defilant' }, bases.map((a) => el('button', {
-        class: 'puce', type: 'button',
-        'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
-        onclick: () => ajouterBase(a),
-      }, a.grammage_base_defaut ? `${a.nom} ${formaterNombre(a.grammage_base_defaut)} g` : a.nom)))));
+    if (bases.length === 0) { remplacer(zones.bases, null); return; }
+    const rb = rail({ titre: 'Bases', libelle: 'Bases courantes', compte: bases.length });
+    // Le grammage par défaut n'est plus affiché (point 9) : il reste dans le libellé accessible.
+    remplacer(rb.puces, bases.map((a) => el('button', {
+      class: 'puce', type: 'button',
+      'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
+      onclick: () => ajouterBase(a),
+    }, a.nom)));
+    remplacer(zones.bases, rb);
   }
 
   /** Ajout direct d'une base à état unique avec sa première portion suggérée (docs/03 §5.4.3). */

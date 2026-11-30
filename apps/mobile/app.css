@@ -57,10 +57,10 @@
 .carte-mandant input { width: 22px; height: 22px; }
 
 /* ---------- Journal */
-.carte-prise { display: flex; flex-direction: column; gap: var(--espace-2); }
+.carte-prise { display: flex; flex-direction: column; gap: var(--espace-2); padding-top: 9px; padding-bottom: 9px; }
 .carte-prise .entete-prise { display: flex; align-items: center; gap: var(--espace-2); cursor: pointer; }
 .carte-prise .resume { color: var(--couleur-texte-secondaire); font-size: var(--taille-s); }
-.ligne-detail { display: flex; justify-content: space-between; gap: var(--espace-2); padding: var(--espace-2) 0; border-top: 1px solid var(--couleur-bordure); font-size: var(--taille-s); }
+.ligne-detail { display: flex; justify-content: space-between; gap: var(--espace-2); padding: 1px 0 var(--espace-2); border-top: 1px solid var(--couleur-bordure); font-size: var(--taille-s); }
 .element-supprime { font-style: italic; color: var(--couleur-texte-secondaire); }
 .total-jour { font-size: var(--taille-xl); font-weight: 700; }
 .ligne-total { display: flex; align-items: center; gap: var(--espace-3); }
@@ -70,7 +70,8 @@
 .saisie-ecran { display: flex; flex-direction: column; gap: var(--espace-4); padding-bottom: 180px; }
 .contexte-temporel { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.3fr); gap: var(--espace-1); }
 .contexte-temporel .saisie { padding: 0 var(--espace-1); font-size: var(--taille-s); }
-.ligne-element { display: flex; flex-direction: column; gap: var(--espace-2); padding: var(--espace-3) 0; border-top: 1px solid var(--couleur-bordure); }
+.ligne-element { display: flex; flex-direction: column; gap: var(--espace-2); padding: 5px 0 var(--espace-3); border-top: 1px solid var(--couleur-bordure); }
+.ligne-element:last-child { padding-bottom: 5px; }
 .ligne-element:first-child { border-top: 0; }
 .ligne-element .nom { font-weight: 600; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-height: 32px; }
 .ligne-element .commandes { display: flex; align-items: center; gap: var(--espace-2); flex-wrap: wrap; }
@@ -107,5 +108,4 @@ details.valeurs-facultatives summary { cursor: pointer; min-height: var(--cible-
 .selecteur-icone { min-width: var(--cible-tactile); min-height: var(--cible-tactile); font-size: var(--taille-xl); padding: 0 var(--espace-3); }
 .grille-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--espace-1); }
 .puce--icone { font-size: 1.5rem; padding: 0; min-width: 48px; border-radius: var(--rayon-s); }
-.feuille .puces.defilant { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--espace-1); scrollbar-width: thin; }
-.feuille .puces.defilant .puce { flex: 0 0 auto; white-space: nowrap; }
+.carte:has(> .ligne-element) { padding-top: 9px; padding-bottom: 9px; }

@@ -21,10 +21,12 @@
 .champ { display: flex; flex-direction: column; gap: var(--espace-1); }
 .champ > span { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
 .saisie {
-  min-height: var(--cible-tactile); padding: 0 var(--espace-3);
+  min-height: var(--hauteur-champ); padding: 0 var(--espace-3);
   border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-s);
   background: var(--couleur-surface); width: 100%;
 }
+/* Zone tactile 40 px autour d'un champ de 36 px */
+.ligne:has(.saisie) { min-height: var(--cible-champ); }
 textarea.saisie { padding: var(--espace-2) var(--espace-3); min-height: 64px; }
 
 /* ---------- Puces et contrôle segmenté */
@@ -91,3 +93,25 @@ textarea.saisie { padding: var(--espace-2) var(--espace-3); min-height: 64px; }
 .valeurs { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--espace-3); font-size: var(--taille-s); }
 .valeurs .retrait { padding-left: var(--espace-4); color: var(--couleur-texte-secondaire); }
 .valeurs .nombre { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Rail : rangée de puces défilante (docs/03 §4.14) */
+.rail { --fondu: 32px; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-m); padding: var(--espace-3) 0 var(--espace-2); }
+.rail-tete { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--espace-3); margin-bottom: var(--espace-2); }
+.rail-titre { font-size: var(--taille-s); font-weight: 600; color: var(--couleur-texte-secondaire); }
+.rail-compte { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); }
+.rail-puces {
+  display: flex; gap: var(--espace-2); overflow-x: auto; padding: 0 var(--espace-3); scrollbar-width: none;
+  scroll-padding-inline: var(--espace-3); overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--g, 0px), #000 calc(100% - var(--d, 0px)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--g, 0px), #000 calc(100% - var(--d, 0px)), transparent 100%);
+}
+.rail-puces::-webkit-scrollbar { display: none; }
+.rail.a-gauche .rail-puces { --g: var(--fondu); }
+.rail.a-droite .rail-puces { --d: var(--fondu); }
+.rail-puces > .puce { flex: 0 0 auto; white-space: nowrap; }
+.rail-piste { height: 3px; width: 48px; margin: var(--espace-2) auto 0; background: var(--couleur-bordure); border-radius: 2px; position: relative; overflow: hidden; }
+.rail.sans-debord .rail-piste { display: none; }
+.rail-curseur { position: absolute; top: 0; bottom: 0; background: var(--couleur-principale); border-radius: 2px; }
+@keyframes rail-amorce { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(-28px); } }
+.rail.anime:not(.sans-debord) .rail-puces > * { animation: rail-amorce .9s ease-in-out .4s 1; }
+@media (prefers-reduced-motion: reduce) { .rail.anime .rail-puces > * { animation: none; } }

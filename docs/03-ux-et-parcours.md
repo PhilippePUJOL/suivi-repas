@@ -19,7 +19,7 @@ Ce document décrit l'**expérience utilisateur** du socle **MVP (Mobile-first)*
 * **UX-PRI-04 — Transparence de l'incomplétude** : tout total qui intègre un `Aliment non évalué`, un `Élément partiellement évalué` ou un `Élément supprimé` porte le même indicateur visuel d'avertissement, à tous les niveaux (ligne, prise, journée, semaine, période glissante) (`RG-CAL-05`, `F-DASH-04`).
 * **UX-PRI-05 — Valeurs absolues et repères choisis** : les `Valeurs nutritionnelles` et `Agrégats nutritionnels` sont affichés en valeurs absolues, arrondies à l'affichage seulement (`RG-CAL-01`). Le seul repère affiché est la `Cible nutritionnelle` définie par l'utilisateur (`RG-CIB-01` à `06`) : position par rapport à une valeur cible ou à une plage cible signalée par `✓` (vert), `↑` (surplus, orange) ou `↓` (déficit, bleu ardoise), sans écart chiffré, sans pourcentage de la cible atteinte ni message de recommandation (`RG-CIB-03`) ; l'énergie est lue « consommé / cible ».
 * **UX-PRI-06 — Aucune perte silencieuse** : en cas d'erreur réseau, aucune réussite n'est affichée, un message clair est présenté et la saisie reste à l'écran (`F-AUTH-04`, `F-EDIT-05`).
-* **UX-PRI-07 — Mobile-first tactile** : une main, pouce en bas d'écran : actions principales en partie basse, cibles tactiles d'au moins 44 × 44 px, clavier numérique pour les grandeurs et portions.
+* **UX-PRI-07 — Mobile-first tactile** : une main, pouce en bas d'écran : actions principales en partie basse, cibles tactiles d'au moins 44 × 44 px (exception : champs de saisie, 36 px de haut avec une zone tactile de 40 px), clavier numérique pour les grandeurs et portions.
 
 ---
 
@@ -212,7 +212,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 ### 4.11. Sélecteur d'icône et banque d'icônes (`RG-ICO-01` à `03`)
 
 * Un **bouton carré** affiche l'icône courante (ou « ＋ » si aucune) ; il remplace les champs « Icône » de la fiche d'un type de prise alimentaire (obligatoire) et de la fiche aliment (facultative).
-* Un tap ouvre une **feuille pleine** : champ de recherche (« pâtes, pomme, soupe… », insensible à la casse et aux accents, tous les mots saisis doivent correspondre), puces de catégories défilantes (**Toutes**, Moments, Fruits, Légumes, Féculents, Viandes poissons œufs, Laitages, Plats, Douceurs, Boissons, Divers), grille d'icônes (cibles ≥ 48 px, libellé accessible « Icône 🍝 (pates, spaghetti) »), champ « ou collez un emoji » avec **Utiliser**, et **Aucune icône** lorsque l'icône est facultative. Un tap sur une icône la choisit et ferme la feuille ; aucun message « Abandonner les modifications ? » pour cette feuille de simple choix.
+* Un tap ouvre une **feuille pleine** : champ de recherche (« pâtes, pomme, soupe… », insensible à la casse et aux accents, tous les mots saisis doivent correspondre), puces de catégories dans un Rail (4.14) sans titre (**Toutes**, Moments, Fruits, Légumes, Féculents, Viandes poissons œufs, Laitages, Plats, Douceurs, Boissons, Divers), grille d'icônes (cibles ≥ 48 px, libellé accessible « Icône 🍝 (pates, spaghetti) »), champ « ou collez un emoji » avec **Utiliser**, et **Aucune icône** lorsque l'icône est facultative. Un tap sur une icône la choisit et ferme la feuille ; aucun message « Abandonner les modifications ? » pour cette feuille de simple choix.
 * Message « Aucune icône ne correspond. Essayez un autre mot ou collez un emoji ci-dessous. » si la recherche est vide ; saisie libre de plus de 8 caractères ou avec espace refusée.
 * Les suggestions rapides de la fiche type (puces d'emoji) restent affichées sous le bouton.
 * **Icônes fixes** : 🥣 pour les recettes, 🍱 pour les plats préparés, partout (listes du référentiel, recherche unifiée de la saisie, lignes de prise) ; 🥄 pour un aliment sans icône dans la recherche.
@@ -230,6 +230,17 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Sélecteur** : piste grise arrondie à trois segments (Jour, Semaine, 7 jours) ; une pastille blanche (le curseur) se place sous la vue courante, qui est en bleu ardoise et en gras. Le curseur glisse d'une vue à l'autre ; pendant un glissement, il suit le doigt. Rôle `tablist` / `tab` ; flèches gauche et droite au clavier.
 * **Glissement** : un glissement horizontal sur la zone de contenu (hors navigation de date, hors lignes glissantes) passe à la vue suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage**. Le geste n'est retenu que s'il est nettement horizontal (mêmes seuils que 4.12), le défilement vertical reste au navigateur et aucune entrée d'historique n'est créée : le bouton Retour est inchangé. Un geste franc (au moins 48 px ou un cinquième de la largeur, ou un geste vif) change de vue ; sinon le contenu revient en place. La date et la semaine affichées ne changent pas.
 * **Mouvement réduit** : avec `prefers-reduced-motion`, le contenu et le curseur changent sans animation.
+
+### 4.14. Rail : rangée de puces défilante
+
+* **Rôle** : composant unique pour toute rangée de puces qui défile horizontalement (Suggestions et Bases de la saisie, catégories du sélecteur d'icône). Il rend le défilement visible.
+* **Structure** : carte (surface, bordure, rayon moyen) contenant, de haut en bas, un titre facultatif avec un compte facultatif, la rangée de puces, puis une piste de position.
+* **Fondu de bord** : un fondu de 32 px apparaît du côté où il reste des puces : à droite au départ, des deux côtés au milieu, à gauche seulement en bout de rangée. Sans débordement, aucun fondu.
+* **Piste de position** : barre de 48 px sous la rangée, curseur de largeur proportionnelle (au moins 20 %), masquée sans débordement.
+* **Amorce** : à l'affichage, les puces glissent une seule fois de 28 px vers la gauche puis reviennent. Avec `prefers-reduced-motion`, aucune animation.
+* **Barre de défilement native** masquée ; la rangée garde `overscroll-behavior-x: contain`.
+* **Gestes** : un glissement horizontal qui commence dans un Rail défile la rangée ; il ne déclenche ni le glissement entre vues (4.13) ni le passage d'une prise à l'autre.
+* **Accessibilité** : la rangée est un groupe nommé ; les puces restent des boutons atteignables au clavier ; la piste est décorative (`aria-hidden`).
 
 ## 5. Écrans Détaillés
 
@@ -327,8 +338,8 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * en **modification** d'une prise déjà enregistrée, le type est considéré comme choisi : changer l'heure ne le modifie pas ; en **duplication**, le type est présélectionné selon l'heure comme pour une création (`RG-TMP-04`, `F-JRN-03`).
 3. **Accélérateurs** :
    * **Prise vide** (`F-EDIT-02`, `RG-SUG-01`, `CA-08`) : bloc « Reprendre une prise récente » avec les **2 dernières prises du même type** (date, heure, résumé des éléments, `kcal`). Un tap copie tous les éléments, portions, états et notes libres ; si des éléments archivés ou supprimés sont ignorés, une notification l'indique (« 1 élément archivé n'a pas été copié »). Le bloc suit le type sélectionné : changer de type change les 2 propositions. S'il n'existe aucune prise de ce type, le bloc n'est pas affiché.
-   * **Prise non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le bloc précédent laisse place au **carrousel de suggestions** (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
-   * **Bases courantes** (`RG-REF-06`) : rangée de puces « Bases » toujours visible (ex. *Huile d'olive 10 g*, *Beurre 5 g*).
+   * **Prise non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le bloc précédent laisse place au **carrousel de suggestions**, un Rail (4.14) (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
+   * **Bases courantes** (`RG-REF-06`) : Rail (4.14) « Bases » toujours visible (ex. *Huile d'olive*, *Beurre*). Le grammage par défaut n'est pas affiché sur la puce ; il reste dans le libellé accessible.
    * **Champ de recherche** « Ajouter un aliment, une recette ou un plat préparé » : ouvre la recherche unifiée (4.5).
 4. **Liste des lignes** (`Éléments de prise alimentaire`) : nom, énergie, badges, et **directement sur la ligne** deux sélecteurs compacts, `Portion` (ouvre le sélecteur de portion 4.4 avec ses suggestions) et état à la pesée (aliment cuisinable seulement, bascule **Cru** / **Cuit**), puis la `Note libre` en sous-titre ; une icône ⓘ ouvre le détail des valeurs et une icône de corbeille retire la ligne ; avertissement non bloquant en ligne si un même couple `(Aliment, état)` figure deux fois (`RG-REC-04`, `CA-07`) : « Cet aliment figure déjà dans la prise avec le même état. » Un tap sur le nom ouvre la feuille d'élément complète (5.4.2) pour la note libre ou le complément de l'aliment.
 5. **Pied fixe** (`F-EDIT-05`) :

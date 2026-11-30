@@ -20,7 +20,7 @@ export function activerGlissementVues(surface, { suivre, conclure }) {
   let bloquerClic = false;
 
   const surDebut = (e) => {
-    if (e.button > 0 || e.target.closest('input, textarea, select, .glisser')) return;
+    if (e.button > 0 || e.target.closest('input, textarea, select, .glisser, .rail')) return;
     depart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, decide: false, horizontal: false };
   };
   const surMouvement = (e) => {

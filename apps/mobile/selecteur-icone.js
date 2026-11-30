@@ -2,6 +2,7 @@
 // recherche par mot-clé, catégories, saisie libre d'un emoji et, si l'icône est facultative, « Aucune icône ».
 import { el, remplacer } from './dom.js';
 import { ouvrirFeuille } from './ui.js';
+import { rail } from './ui-rail.js';
 import { CATEGORIES_ICONES, rechercherIcones, validerIcone } from '../../shared/utils/banque-icones.js';
 
 /**
@@ -26,7 +27,8 @@ export function creerSelecteurIcone({ valeur = '', obligatoire = false, libelle 
     });
     const libre = el('input', { class: 'saisie', type: 'text', maxlength: '8', placeholder: 'ou collez un emoji', 'aria-label': 'Emoji personnalisé' });
     const grille = el('div', { class: 'grille-icones', role: 'group', 'aria-label': 'Icônes proposées' });
-    const puces = el('div', { class: 'puces defilant', role: 'group', 'aria-label': 'Catégories' });
+    const railCategories = rail({ libelle: 'Catégories' });
+    const puces = railCategories.puces;
 
     const choisir = (i) => { courante = i; maj(); fermer(); };
     const rendreGrille = () => {
@@ -57,7 +59,7 @@ export function creerSelecteurIcone({ valeur = '', obligatoire = false, libelle 
       el('div', { class: 'ligne ligne--espacee' },
         el('h2', {}, 'Choisir une icône'),
         el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
-      recherche, puces, grille,
+      recherche, railCategories, grille,
       el('div', { class: 'ligne' }, el('div', { class: 'grandit' }, libre), utiliserLibre), erreur,
       !obligatoire && el('button', { class: 'bouton bouton--large', type: 'button', onclick: () => choisir('') }, 'Aucune icône'));
     rendrePuces();
