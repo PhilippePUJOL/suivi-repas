@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   poidsApplicable, referenceEnergetique, cibleEffective, ciblesEffectivesDuJour, moyenneCiblesEffectives,
-  positionner, ecartACible, nuanceEcart, sommesEnergieEtDepense, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, sensPosition, echelleBarre,
+  positionner, ecartACible, nuanceEcart, ecartMoyenEnergie, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, sensPosition, echelleBarre,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import {
   lundiDeLaSemaine, joursDeLaSemaine, septDerniersJours, agregatsParJour, agregatPeriode, repartitionParType,
@@ -246,15 +246,24 @@ test('nuance du graphique d\'écart : vert jusqu\'à 100 kcal, puis 3 niveaux pa
   assert.deepEqual(nuanceEcart(-501), { sens: 'negatif', niveau: 4 });
 });
 
-test('sommes énergie consommée / dépense énergétique : seuls les jours où les deux sont connues', () => {
+test('écart moyen énergie consommée − dépense énergétique : seuls les jours où les deux sont connues', () => {
   const v = (valeur) => ({ calculable: true, forme: 'VALEUR', valeur });
-  const s = sommesEnergieEtDepense([
+  const s = ecartMoyenEnergie([
     { energie: 1850, nbPrises: 3, cible: v(2150) },
     { energie: 2100, nbPrises: 2, cible: v(2000) },
     { energie: 0, nbPrises: 0, cible: v(2000) },                 // aucune prise : exclu
     { energie: 1500, nbPrises: 1, cible: { calculable: false } }, // dépense inconnue : exclu
     { energie: 1700, nbPrises: 1, cible: { calculable: true, forme: 'PLAGE', basse: 1800, haute: 2200 } }, // plage : exclu
   ]);
-  assert.deepEqual(s, { consommee: 3950, depense: 4150, nbJours: 2 });
-  assert.equal(sommesEnergieEtDepense([{ energie: 1000, nbPrises: 0, cible: v(2000) }]), null);
+  assert.deepEqual(s, { ecart: -100, nbJours: 2 });
+  assert.deepEqual(nuanceEcart(s.ecart), { sens: 'cible', niveau: 1 });
+  // CA-22 : +80 (2 080 / 2 000) et −300 (1 850 / 2 150) → −110 kcal/j, bleu normal
+  const ca22 = ecartMoyenEnergie([
+    { energie: 2080, nbPrises: 2, cible: v(2000) },
+    { energie: 1850, nbPrises: 3, cible: v(2150) },
+    { energie: 0, nbPrises: 0, cible: v(2000) },
+  ]);
+  assert.deepEqual(ca22, { ecart: -110, nbJours: 2 });
+  assert.deepEqual(nuanceEcart(ca22.ecart), { sens: 'negatif', niveau: 2 });
+  assert.equal(ecartMoyenEnergie([{ energie: 1000, nbPrises: 0, cible: v(2000) }]), null);
 });

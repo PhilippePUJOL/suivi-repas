@@ -1,4 +1,4 @@
-// E-04 — Saisie d'une prise alimentaire (docs/03 §5.4, F-EDIT-01 à 05).
+// E-04 — Saisie d'une prise alimentaire (docs/03 §5.4, F-EDIT-01 à 06).
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
@@ -7,10 +7,12 @@
 // (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
 // Recettes et plats préparés (RG-REC-03, CA-11) : recherche unifiée, sélecteur de portion (Part, %, g si
 // le poids total est renseigné), suggestions et copies ; pied avec la journée face aux cibles (docs/03 §4.8).
+// Passage d'une prise à l'autre de la même date, par glissement ou flèches, avec bouclage (F-EDIT-06, docs/03 §5.4.6).
 import { el, remplacer, normaliserTexte } from '../../dom.js';
 import { inscrire } from '../../historique.js';
-import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, notifier } from '../../ui.js';
-import { naviguer } from '../../navigation.js';
+import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, choisir, notifier } from '../../ui.js';
+import { naviguer, rediriger } from '../../navigation.js';
+import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { rail } from '../../ui-rail.js';
 import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
@@ -91,6 +93,12 @@ export function afficher(conteneur, contexte, params = []) {
   let detailPiedOuvert = false;
   let autresPrisesDuJour = []; // pour le total de la journée avec cette prise
   let caloriesActivesDuJour = 0; // référence énergétique de la journée (RG-ACT-03)
+  // Passage d'une prise à l'autre (F-EDIT-06) : en modification seulement ; la liste des prises de la date
+  // est figée à l'ouverture et conservée d'un passage à l'autre.
+  const parPassage = contexte.passagePrise === true;
+  contexte.passagePrise = false;
+  let boucle = parPassage && idPrise && contexte.bouclePrises?.ids.includes(idPrise) ? contexte.bouclePrises : null;
+  let arreterGlissement = null;
   const etat = {
     id: idPrise,
     date: contexte.ecranPrecedent === 'journal' ? contexte.dateSelectionnee : dateLocale(new Date()),
@@ -189,6 +197,7 @@ export function afficher(conteneur, contexte, params = []) {
         lireCaloriesActives(contexte.mandant.id, etat.date).catch(() => 0),
       ]);
       autresPrisesDuJour = prises.filter((p) => p.id !== etat.id);
+      if (idPrise && !boucle) boucle = { date: etat.date, ids: prises.map((p) => p.id) };
       caloriesActivesDuJour = kcalActives;
     } catch {
       autresPrisesDuJour = null; // total de la journée indisponible, sans bloquer la saisie
@@ -201,7 +210,68 @@ export function afficher(conteneur, contexte, params = []) {
     return el('header', { class: 'entete' },
       el('button', { class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': 'Annuler', onclick: annuler }, '✕'),
       el('h1', {}, idPrise ? 'Modifier la prise alimentaire' : 'Nouvelle prise alimentaire'),
+      reperePassage(),
       el('span', { class: `badge-mandant${code === 'TEST' ? ' badge-mandant--test' : ''}`, style: 'display:inline-flex;align-items:center' }, code));
+  }
+
+  /** Repère « 2 / 4 » encadré des flèches ‹ › (F-EDIT-06) ; absent en création ou avec une seule prise. */
+  function reperePassage() {
+    if (!passageDisponible()) return null;
+    const position = boucle.ids.indexOf(idPrise) + 1;
+    const fleche = (sens, texte, libelle) => el('button', {
+      class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': libelle, onclick: () => passer(sens),
+    }, texte);
+    return el('div', { class: 'passage-prise', role: 'group', 'aria-label': 'Prises alimentaires de la journée' },
+      fleche(-1, '‹', 'Prise alimentaire précédente'),
+      el('span', { class: 'passage-prise__position', 'aria-live': 'polite' }, `${position} / ${boucle.ids.length}`),
+      fleche(1, '›', 'Prise alimentaire suivante'));
+  }
+
+  function passageDisponible() {
+    return Boolean(idPrise && boucle && boucle.ids.length > 1 && boucle.ids.includes(idPrise));
+  }
+
+  /** Passe à la prise suivante (1) ou précédente (-1) de la date, avec bouclage (F-EDIT-06, docs/03 §5.4.6). */
+  async function passer(sens) {
+    if (!passageDisponible() || etat.enregistrement) return;
+    const cible = voisinDansListe(boucle.ids, idPrise, sens);
+    if (!cible) return;
+    if (etat.modifie) {
+      const motif = motifBlocage();
+      const choix = await choisir({
+        titre: 'Prise alimentaire modifiée',
+        message: motif
+          ? `Cette prise alimentaire a été modifiée mais ne peut pas être enregistrée : ${motif}.`
+          : 'Cette prise alimentaire a été modifiée.',
+        options: [
+          !motif && { libelle: 'Enregistrer et passer', valeur: 'enregistrer', principal: true },
+          { libelle: 'Abandonner', valeur: 'abandonner', danger: true },
+          { libelle: 'Rester', valeur: 'rester' },
+        ].filter(Boolean),
+      });
+      if (choix === 'enregistrer') {
+        if (!(await enregistrer({ passer: true }))) return; // erreur : on reste, bandeau affiché
+        await relireBoucle(); // date ou heure changée : la prise sort de la liste ou y est retriée
+      } else if (choix !== 'abandonner') {
+        return;
+      }
+    }
+    if (!actif) return;
+    etat.modifie = false;
+    contexte.passagePrise = true;
+    contexte.bouclePrises = boucle;
+    contexte.dateSelectionnee = boucle.date; // le journal reste sur la date parcourue
+    garde.liberer(); // retire l'entrée d'historique de la garde : le passage n'en crée aucune
+    rediriger(`saisie-prise-alimentaire/${cible}`);
+  }
+
+  async function relireBoucle() {
+    try {
+      const prises = await listerPrisesDuJour(contexte.mandant.id, boucle.date);
+      boucle = { date: boucle.date, ids: prises.map((p) => p.id) };
+    } catch {
+      // liste inchangée : la prise voisine reste ouverte
+    }
   }
 
   function dessinerContexte() {
@@ -553,7 +623,7 @@ export function afficher(conteneur, contexte, params = []) {
     const bouton = el('button', {
       class: 'bouton bouton--principal', style: 'flex: 2', type: 'button',
       disabled: Boolean(motif) || etat.enregistrement, 'aria-busy': etat.enregistrement ? 'true' : false,
-      onclick: enregistrer,
+      onclick: () => enregistrer(),
     }, etat.enregistrement ? 'Enregistrement…' : 'Enregistrer');
     remplacer(zones.pied,
       el('div', { class: 'pied-contenu pile' },
@@ -748,8 +818,9 @@ export function afficher(conteneur, contexte, params = []) {
   }
 
   // ---------------------------------------------------------------- enregistrement, abandon
-  async function enregistrer() {
-    if (motifBlocage() || etat.enregistrement) return;
+  /** Enregistre la prise ; avec `passer`, reste sur l'écran (le passage enchaîne). Renvoie true si réussi. */
+  async function enregistrer({ passer: pourPasser = false } = {}) {
+    if (motifBlocage() || etat.enregistrement) return false;
     etat.enregistrement = true;
     remplacer(zones.erreur);
     dessinerPied();
@@ -764,18 +835,24 @@ export function afficher(conteneur, contexte, params = []) {
       contexte.priseMiseEnEvidence = id;
       etat.modifie = false;
       notifier('Prise alimentaire enregistrée');
+      if (pourPasser) {
+        etat.enregistrement = false;
+        return true;
+      }
       naviguer('journal');
+      return true;
     } catch (erreur) {
       etat.enregistrement = false;
       if (erreur.type === 'SESSION' && !(await renouvelerSession())) {
         dessinerPied();
         sessionExpiree();
-        return;
+        return false;
       }
       remplacer(zones.erreur, bandeauErreur(
         erreur.type === 'METIER' ? erreur.message : 'La prise alimentaire n\'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.',
-        enregistrer));
+        () => enregistrer()));
       dessinerPied();
+      return false;
     }
   }
 
@@ -808,16 +885,36 @@ export function afficher(conteneur, contexte, params = []) {
     dessinerBases();
     dessinerLignes();
     dessinerPied();
-    remplacer(conteneur,
-      el('div', { class: 'saisie-ecran' },
-        zones.erreur,
-        zones.contexte,
-        zones.suggestions,
-        zones.bases,
-        el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment, une recette ou un plat préparé'),
-        zones.lignes),
-      zones.pied);
+    const contenu = el('div', { class: 'saisie-ecran' },
+      zones.erreur,
+      zones.contexte,
+      zones.suggestions,
+      zones.bases,
+      el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment, une recette ou un plat préparé'),
+      zones.lignes);
+    remplacer(conteneur, contenu, zones.pied);
     conteneur.parentElement?.prepend(enTete());
+    activerPassage(contenu);
+  }
+
+  /** Glissement horizontal sur le contenu : prise suivante / précédente (F-EDIT-06, mêmes seuils que 4.13). */
+  function activerPassage(surface) {
+    arreterGlissement?.();
+    arreterGlissement = null;
+    if (!passageDisponible()) return;
+    arreterGlissement = activerGlissementVues(surface, {
+      // Rails (suggestions, bases), champs, commandes de ligne : le geste leur appartient.
+      exclure: 'input, textarea, select, .glisser, .rail, .commandes',
+      suivre: (dx) => {
+        surface.style.transition = 'none';
+        surface.style.transform = `translateX(${dx / 3}px)`;
+      },
+      conclure: (sens) => {
+        surface.style.transition = '';
+        surface.style.transform = '';
+        if (sens !== 0) passer(sens);
+      },
+    });
   }
 
   // Avertissement natif si l'onglet est fermé pendant une saisie non enregistrée.
@@ -840,6 +937,7 @@ export function afficher(conteneur, contexte, params = []) {
   charger();
   return () => {
     actif = false;
+    arreterGlissement?.();
     garde.liberer({ historique: false });
     window.removeEventListener('beforeunload', avantDeQuitter);
   };

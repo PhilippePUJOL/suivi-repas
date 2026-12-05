@@ -7,20 +7,22 @@ const RATIO_HORIZONTAL = 1.5;
 const SEUIL_MIN = 48; // px : distance minimale pour changer de vue
 const FRACTION_LARGEUR = 0.2; // ou un cinquième de la largeur, si c'est plus
 const VITESSE_FRANCHE = 0.5; // px/ms : un geste vif suffit, quelle que soit la distance
+const EXCLUSIONS_PAR_DEFAUT = 'input, textarea, select, .glisser, .rail';
 
 /**
  * @param {HTMLElement} surface zone qui reçoit le geste
  * @param {object} p
  * @param {(dx:number, largeur:number) => void} p.suivre appelé pendant le geste (dx < 0 : vers la gauche)
  * @param {(sens:-1|0|1) => void} p.conclure appelé au relâchement : 1 vue suivante, -1 précédente, 0 annulé
+ * @param {string} [p.exclure] sélecteur des zones où un geste qui y démarre est ignoré
  * @returns {() => void} retire les écouteurs
  */
-export function activerGlissementVues(surface, { suivre, conclure }) {
+export function activerGlissementVues(surface, { suivre, conclure, exclure = EXCLUSIONS_PAR_DEFAUT }) {
   let depart = null;
   let bloquerClic = false;
 
   const surDebut = (e) => {
-    if (e.button > 0 || e.target.closest('input, textarea, select, .glisser, .rail')) return;
+    if (e.button > 0 || e.target.closest(exclure)) return;
     depart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, decide: false, horizontal: false };
   };
   const surMouvement = (e) => {
@@ -65,6 +67,16 @@ export function activerGlissementVues(surface, { suivre, conclure }) {
     surface.removeEventListener('pointercancel', surFin);
     surface.removeEventListener('click', surClic, true);
   };
+}
+
+/**
+ * Identifiant voisin dans une liste ordonnée, avec bouclage ; null si `id` n'y figure pas ou s'il est seul.
+ * Sert au passage d'une prise alimentaire à l'autre dans la saisie (F-EDIT-06).
+ */
+export function voisinDansListe(ids, id, sens) {
+  const i = ids.indexOf(id);
+  if (i < 0 || ids.length < 2) return null;
+  return ids[vueVoisine(i, sens, ids.length)];
 }
 
 /** Indice de la vue voisine, avec bouclage (après la dernière vient la première). */

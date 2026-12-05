@@ -32,3 +32,7 @@
 .pied-saisie .journee .barre { padding: 0; }
 .pied-saisie .total { min-height: var(--cible-tactile); align-items: center; }
 .ligne-element .nom { min-height: var(--cible-tactile); }
+
+/* Passage d'une prise à l'autre (F-EDIT-06, docs/03 §5.4.6) : repère « 2 / 4 » entre les flèches ‹ ›. */
+.passage-prise { display: inline-flex; align-items: center; flex-shrink: 0; }
+.passage-prise__position { min-width: 3.2em; text-align: center; font-size: var(--taille-s); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--couleur-texte-secondaire); }

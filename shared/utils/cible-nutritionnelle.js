@@ -159,20 +159,17 @@ export function nuanceEcart(ecart) {
 }
 
 /**
- * Sommes de l'énergie consommée et de la dépense énergétique sur les seuls jours où les deux sont connues :
- * au moins une prise alimentaire et cible effective d'énergie calculable sous forme de valeur cible
- * (référence énergétique = cible d'énergie + calories actives, RG-ACT-03).
+ * Écart moyen (F-DASH-03) : (Σ énergie consommée − Σ dépense énergétique) ÷ n, sur les seuls jours où les deux
+ * sont connues : au moins une prise alimentaire et cible effective d'énergie calculable sous forme de valeur cible
+ * (dépense énergétique = cible d'énergie + calories actives, RG-ACT-03). Journée en cours incluse. Non arrondi.
  * @param {{ energie: number|null, nbPrises: number, cible: object|null }[]} jours
- * @returns {{ consommee: number, depense: number, nbJours: number } | null} null si aucun jour ne convient.
+ * @returns {{ ecart: number, nbJours: number } | null} null si aucun jour ne convient.
  */
-export function sommesEnergieEtDepense(jours) {
+export function ecartMoyenEnergie(jours) {
   const retenus = jours.filter((j) => j.nbPrises > 0 && j.cible?.calculable && j.cible.forme === 'VALEUR');
   if (retenus.length === 0) return null;
-  return {
-    consommee: retenus.reduce((t, j) => t + (estRenseigne(j.energie) ? Number(j.energie) : 0), 0),
-    depense: retenus.reduce((t, j) => t + j.cible.valeur, 0),
-    nbJours: retenus.length,
-  };
+  const somme = retenus.reduce((t, j) => t + (estRenseigne(j.energie) ? Number(j.energie) : 0) - j.cible.valeur, 0);
+  return { ecart: somme / retenus.length, nbJours: retenus.length };
 }
 
 // ---------- Affichage

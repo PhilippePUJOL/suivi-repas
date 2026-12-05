@@ -17,7 +17,7 @@ Ce document décrit l'**expérience utilisateur** du socle **MVP (Mobile-first)*
 * **UX-PRI-02 — Ne jamais bloquer la saisie** : un aliment absent du référentiel ou dont des valeurs manquent ne bloque rien ; il est créé à la volée comme `Aliment non évalué` (`RG-REF-02`, `RG-REF-05`). Les seuls blocages de validation sont ceux de `F-EDIT-05`.
 * **UX-PRI-03 — Contexte de `Mandant` toujours visible** : le `Mandant` actif est affiché en permanence sur tous les écrans authentifiés (`RG-MND-03`), avec une distinction visuelle forte pour `TEST` afin d'éviter toute saisie réelle dans le mauvais contexte.
 * **UX-PRI-04 — Transparence de l'incomplétude** : tout total qui intègre un `Aliment non évalué`, un `Élément partiellement évalué` ou un `Élément supprimé` porte le même indicateur visuel d'avertissement, à tous les niveaux (ligne, prise, journée, semaine, période glissante) (`RG-CAL-05`, `F-DASH-04`).
-* **UX-PRI-05 — Valeurs absolues et repères choisis** : les `Valeurs nutritionnelles` et `Agrégats nutritionnels` sont affichés en valeurs absolues, arrondies à l'affichage seulement (`RG-CAL-01`). Le seul repère affiché est la `Cible nutritionnelle` définie par l'utilisateur (`RG-CIB-01` à `06`) : position par rapport à une valeur cible ou à une plage cible signalée par `✓` (vert), `↑` (surplus, orange) ou `↓` (déficit, bleu ardoise), sans écart chiffré, sans pourcentage de la cible atteinte ni message de recommandation (`RG-CIB-03`) ; l'énergie est lue « consommé / cible ».
+* **UX-PRI-05 — Valeurs absolues et repères choisis** : les `Valeurs nutritionnelles` et `Agrégats nutritionnels` sont affichés en valeurs absolues, arrondies à l'affichage seulement (`RG-CAL-01`). Le seul repère affiché est la `Cible nutritionnelle` définie par l'utilisateur (`RG-CIB-01` à `06`) : position par rapport à une valeur cible ou à une plage cible signalée par `✓` (vert), `↑` (surplus, orange) ou `↓` (déficit, bleu ardoise), sans écart chiffré (hors l'`Écart moyen` d'énergie de la vue 7 jours, 5.2.3), sans pourcentage de la cible atteinte ni message de recommandation (`RG-CIB-03`) ; l'énergie est lue « consommé / cible ».
 * **UX-PRI-06 — Aucune perte silencieuse** : en cas d'erreur réseau, aucune réussite n'est affichée, un message clair est présenté et la saisie reste à l'écran (`F-AUTH-04`, `F-EDIT-05`).
 * **UX-PRI-07 — Mobile-first tactile** : une main, pouce en bas d'écran : actions principales en partie basse, cibles tactiles d'au moins 44 × 44 px (exception : champs de saisie, 36 px de haut avec une zone tactile de 40 px), clavier numérique pour les grandeurs et portions.
 
@@ -34,7 +34,7 @@ Les identifiants d'écran reprennent les dossiers de `apps/mobile/screens/` déf
 | **E-01** | Connexion (`connexion`) | `F-AUTH-01` à `04` | Choix explicite du `Mandant`, connexion Google OAuth, messages d'accès refusé. |
 | **E-02** | Accueil (`accueil`) | `F-DASH-01` à `04` | Lecture des `Agrégats nutritionnels` : journée, semaine calendaire, 7 derniers jours. |
 | **E-03** | Journal (`journal`) | `F-JRN-01` à `03` | Liste chronologique des prises alimentaires d'une date, détail, actions. |
-| **E-04** | Saisie d'une prise alimentaire (`saisie-prise-alimentaire`) | `F-EDIT-01` à `05` | Création, modification et duplication d'une `Prise alimentaire`. |
+| **E-04** | Saisie d'une prise alimentaire (`saisie-prise-alimentaire`) | `F-EDIT-01` à `06` | Création, modification et duplication d'une `Prise alimentaire`. |
 | **E-05** | Référentiel (`referentiel`) | `F-CAT-01` à `04` | Aliments, recettes, plats préparés, import / export de la table d'aliments. |
 | **E-06** | Configuration (`configuration`) | `F-CFG-01` à `03` | Types de prise alimentaire et fenêtres temporelles, bases courantes, compte et `Mandant`. |
 
@@ -230,6 +230,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Sélecteur** : piste grise arrondie à trois segments (Jour, Semaine, 7 jours) ; une pastille blanche (le curseur) se place sous la vue courante, qui est en bleu ardoise et en gras. Le curseur glisse d'une vue à l'autre ; pendant un glissement, il suit le doigt. Rôle `tablist` / `tab` ; flèches gauche et droite au clavier.
 * **Glissement** : un glissement horizontal sur la zone de contenu (hors navigation de date, hors lignes glissantes) passe à la vue suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage**. Le geste n'est retenu que s'il est nettement horizontal (mêmes seuils que 4.12), le défilement vertical reste au navigateur et aucune entrée d'historique n'est créée : le bouton Retour est inchangé. Un geste franc (au moins 48 px ou un cinquième de la largeur, ou un geste vif) change de vue ; sinon le contenu revient en place. La date et la semaine affichées ne changent pas.
 * **Mouvement réduit** : avec `prefers-reduced-motion`, le contenu et le curseur changent sans animation.
+* **Autre usage** : le même geste, avec les mêmes seuils, fait passer d'une prise alimentaire à l'autre dans E-04 en modification (5.4.6, `F-EDIT-06`).
 
 ### 4.14. Rail : rangée de puces défilante
 
@@ -283,17 +284,18 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 #### 5.2.2. Vue Semaine (`F-DASH-03`)
 * Navigation : `‹` semaine précédente, « Semaine du 23 au 29 novembre », `›` semaine suivante. La semaine calendaire va du lundi au dimanche.
 * Carte principale : **`Moyenne journalière`** de chaque grandeur (calculée sur les seuls jours comportant au moins une prise alimentaire), chacune avec sa barre de grandeur, comme dans la vue Jour (`RG-CIB-03`) ; mention du nombre de jours pris en compte (« Moyenne sur 5 jours avec prises »). L'`Agrégat nutritionnel` total de la semaine est affiché en dessous, sans repère de cible (les cibles sont journalières).
-* Liste des 7 jours (lundi à dimanche) : date, indicateur d'incomplétude et énergie du jour lue « consommé / cible » comme dans la carte Énergie de la vue Jour (« 1 850 / 2 150 kcal », ou « 1 850 kcal » sans cible d'énergie ou avec une plage cible d'énergie), la cible étant la `Référence énergétique` du jour (cible d'énergie + calories actives, `RG-ACT-03`), sans symbole ✓ / ↑ / ↓ ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
+* Liste des 7 jours (lundi à dimanche) : date, indicateur d'incomplétude et énergie du jour lue « consommé / cible » comme dans la carte Énergie de la vue Jour (« 1 850 / 2 150 kcal », ou « 1 850 kcal » sans cible d'énergie), la cible étant la `Référence énergétique` du jour (cible d'énergie + calories actives, `RG-ACT-03`), sans symbole ✓ / ↑ / ↓ ; un jour sans prise affiche `—`. Un tap sur un jour ouvre E-03 à cette date (`F-DASH-04`).
 * Si aucune prise n'existe dans la semaine : `Moyenne journalière` affichée `—`, sans positionnement.
 
 #### 5.2.3. Vue 7 jours (`F-DASH-03`)
 * Période glissante des 7 derniers jours, se terminant aujourd'hui inclus.
-* **Avec une cible d'énergie** : graphique « Écart à la dépense énergétique » par jour : énergie consommée (calories des prises alimentaires) moins `Dépense énergétique` du jour, égale à la cible d'énergie (assimilée au `Métabolisme de base (BMR)`) + `Calories actives` du jour (`RG-ACT-03`) ; seule représentation d'écart conservée, sous forme graphique. Barres verticales de part et d'autre d'une ligne zéro ; légende : « Énergie consommée moins dépense énergétique du jour (cible d'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense ; au-dessous, inférieur. » Pour une plage cible, l'écart est mesuré à la borne la plus proche et vaut `0` dans la plage. Le total de chaque jour s'affiche au tap sur la barre.
-  * **Couleurs** : **vert** pour un écart de 100 kcal au plus en valeur absolue (dans la cible, même zone que la barre d'énergie) ; au-delà, orange pour un écart positif (au-dessus de la ligne), bleu ardoise pour un écart négatif ; trois nuances par couleur selon |écart| : normale ≤ 300 kcal, sombre ≤ 500 kcal, très sombre au-delà. La nuance normale porte un liseré de la nuance sombre pour rester visible sur la carte (contraste ≥ 3:1) ; le sens reste lisible sans la couleur (position par rapport à la ligne zéro, libellé du jour). La légende ajoute : « En vert, écart de 100 kcal au plus (dans la cible). Plus la teinte est foncée, plus l'écart est grand (seuils 300 et 500 kcal). »
-  * **Sommes** : sous la légende, « Consommé / dépensé sur 5 jours : 9 800 / 11 200 kcal », somme de l'énergie consommée et de la `Dépense énergétique` des seuls jours où les deux sont connues (au moins une prise alimentaire, cible d'énergie calculable en valeur cible). Ligne absente si aucun jour ne convient.
-* **Sans cible d'énergie** : barres verticales de l'énergie (`kcal`) par jour.
+* **Avec une cible d'énergie** : graphique « Écart à la dépense énergétique » par jour : énergie consommée (calories des prises alimentaires) moins `Dépense énergétique` du jour, égale à la cible d'énergie (assimilée au `Métabolisme de base (BMR)`) + `Calories actives` du jour (`RG-ACT-03`). Barres verticales de part et d'autre d'une ligne zéro (au-dessus : apport supérieur à la dépense ; au-dessous : inférieur), sans légende. Le total de chaque jour s'affiche au tap sur la barre.
+  * **Couleurs** : **vert** pour un écart de 100 kcal au plus en valeur absolue (dans la cible, même zone que la barre d'énergie) ; au-delà, orange pour un écart positif (au-dessus de la ligne), bleu ardoise pour un écart négatif ; trois nuances par couleur selon |écart| : normale ≤ 300 kcal, sombre ≤ 500 kcal, très sombre au-delà. La nuance normale porte un liseré de la nuance sombre pour rester visible sur la carte (contraste ≥ 3:1) ; le sens reste lisible sans la couleur (position par rapport à la ligne zéro, libellé du jour).
+  * **Écart moyen** : sous le titre du graphique, « Écart moyen `↓ −215 kcal/j` · 5 j » : `Écart moyen` des seuls jours où l'énergie consommée et la `Dépense énergétique` sont connues (au moins une prise alimentaire, cible d'énergie), aujourd'hui inclus (Q8). La valeur est une pastille de la couleur et de la nuance qu'aurait une barre de même écart (vert si |écart| ≤ 100 kcal, sinon orange ou bleu ardoise, nuances selon les seuils 300 et 500 kcal ; texte foncé sur les nuances normales, blanc sinon), précédée du symbole `✓` / `↑` / `↓` ; son libellé accessible énonce le sens (« Écart moyen de 215 kilocalories par jour, sous la dépense, sur 5 jours »). Ligne absente si aucun jour ne convient.
+* **Aucun texte explicatif** : ni légende, ni invitation à définir une cible, ni mention du mode de calcul (révision du 30/11/2026).
+* **Sans cible d'énergie** : barres verticales de l'énergie (`kcal`) par jour, sans écart moyen.
 * Dans les deux cas, les jours incomplets portent l'indicateur au-dessus de la barre ; un tap sur une barre ouvre E-03 à cette date.
-* Sous le graphique : `Moyenne journalière` de chaque grandeur avec sa barre de grandeur, puis `Agrégat nutritionnel` de la période.
+* Sous le graphique : `Moyenne journalière` de chaque grandeur avec sa barre de grandeur, sans mention du nombre de jours pris en compte. L'`Agrégat nutritionnel` total de la période n'est pas affiché.
 * Au tap sur une barre, le total du jour s'affiche sous le graphique, avec un bouton « Ouvrir le journal » à cette date. Dans les vues Semaine et 7 jours, le tap sur l'indicateur d'incomplétude d'un agrégat de période mène au journal du premier jour incomplet.
 
 ### 5.3. E-03 — Journal (`journal`)
@@ -330,7 +332,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 #### 5.4.1. Zones de l'écran (de haut en bas)
 
-1. **En-tête** : `✕` Annuler, titre « Nouvelle prise alimentaire » ou « Modifier la prise alimentaire », badge du `Mandant`.
+1. **En-tête** : `✕` Annuler, titre « Nouvelle prise alimentaire » ou « Modifier la prise alimentaire », badge du `Mandant` ; en modification, lorsque la date compte au moins deux prises alimentaires, un repère de position « 2 / 4 » encadré de flèches `‹` `›` (5.4.6).
 2. **Contexte temporel** (`F-EDIT-01`), sur **une seule ligne compacte** de trois sélecteurs :
    * **`Type de prise alimentaire`** (icône + libellé) : ouvre la liste des types non archivés, ordonnés par `Priorité`, le type présélectionné étant marqué (`RG-TMP-04`) ;
    * **heure** (heure courante par défaut) et **date** (aujourd'hui par défaut, ou la date du journal), par sélecteurs natifs ;
@@ -375,9 +377,22 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 * **Enregistrer** : bouton en état de chargement, interface verrouillée le temps de l'appel ; en cas de succès, retour à E-03 sur la date de la prise et notification « Prise alimentaire enregistrée ».
 * **Erreur réseau ou Supabase** (`F-AUTH-04`, `CA-10`) : bandeau d'erreur « La prise alimentaire n'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez. », bouton **Réessayer** ; **tout le contenu saisi reste à l'écran** ; aucune notification de succès.
+* **Passer à une autre prise alimentaire** avec des modifications non enregistrées : dialogue **Enregistrer et passer** / **Abandonner** / **Rester** (5.4.6).
 * **Annuler** avec des modifications non enregistrées : confirmation « Abandonner cette saisie ? Les éléments ajoutés seront perdus. » (aucune saisie n'est conservée après fermeture ou rechargement, `F-EDIT-05`).
 * **Session expirée pendant la saisie** (`F-EDIT-05`, exception) : si le renouvellement de la session échoue, un dialogue « Votre session a expiré. Reconnectez-vous pour enregistrer cette prise alimentaire. » propose **Se reconnecter**. La saisie en cours est conservée dans le stockage de l'onglet le temps de la reconnexion Google, puis réaffichée dans E-04 et effacée de ce stockage. Si la reconnexion se fait avec un autre compte ou sur un autre `Mandant`, elle est effacée sans être réaffichée.
 * **Modification d'une prise dont le type est archivé** : le type archivé reste affiché et sélectionné, marqué `Archivé` ; il n'est pas proposé pour une nouvelle sélection (`RG-TMP-07`).
+
+#### 5.4.6. Passer d'une prise alimentaire à l'autre (`F-EDIT-06`)
+
+* **Périmètre** : en **modification** uniquement. En création (y compris la duplication), la prise alimentaire n'existe pas encore : ni geste ni repère.
+* **Prises parcourues** : celles de la date de la prise alimentaire ouverte, dans l'ordre du journal (heure croissante), figées à l'ouverture de E-04. Le passage ne change jamais de date.
+* **Geste** : un glissement horizontal franc sur la zone de contenu, entre l'en-tête et le pied, ouvre la prise alimentaire suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage** : de la dernière on revient à la première, et inversement. Mêmes seuils et même comportement que 4.13 ; le contenu suit le doigt puis revient en place si le geste n'est pas franc.
+* **Zones exclues** : le geste est ignoré lorsqu'il démarre dans un Rail (suggestions, bases courantes, 4.14), un champ de saisie, un sélecteur ou un bouton d'une ligne, ou dans une feuille ouverte.
+* **Repère** : « 2 / 4 » dans l'en-tête, encadré des flèches `‹` (précédente) et `›` (suivante), qui font le même passage au tap et au clavier. Avec une seule prise alimentaire à cette date, ni repère ni geste.
+* **Historique** : le passage remplace l'adresse (`#/saisie-prise-alimentaire/<id>`) sans créer d'entrée d'historique : le bouton Retour et **Annuler** ramènent à l'écran d'origine, pas à la prise alimentaire précédente.
+* **Modifications non enregistrées** : un dialogue « Cette prise alimentaire a été modifiée. » propose **Enregistrer et passer**, **Abandonner** (passe sans enregistrer) et **Rester**. Si la prise ne peut pas être enregistrée (5.4.1, pied), **Enregistrer et passer** est remplacé par le motif, et seuls **Abandonner** et **Rester** restent proposés. En cas d'erreur à l'enregistrement, on reste sur la prise alimentaire avec le bandeau d'erreur (5.4.5).
+* **Prise alimentaire déplacée** : si l'enregistrement change la date de la prise alimentaire, elle sort de la liste parcourue ; si seule l'heure change, la liste est retriée. Le passage se fait vers la voisine qu'elle avait avant enregistrement.
+* **Enregistrer** (bouton du pied) garde son comportement : retour à E-03 sur la date de la prise alimentaire (5.4.5).
 
 ### 5.5. E-05 — Référentiel (`referentiel`)
 
@@ -490,7 +505,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 ### P-03 — Composition d'une prise avec recherche et aliment créé à la volée
 1. E-04 en création ; prise vide.
 2. Tap sur une suggestion du carrousel (après un premier ajout) ou recherche « riz » → choix de *Riz basmati* (aliment qui se cuisine, rendement `2,5`) → choix obligatoire de l'état `Cuit`, portion `150 g` via suggestion → **Ajouter**.
-3. Tap sur la puce de base courante *Huile d'olive 10 g* → ligne ajoutée directement.
+3. Tap sur la puce de base courante *Huile d'olive* → ligne ajoutée directement.
 4. Recherche « sauce satay » → aucun résultat → **Créer l'aliment « sauce satay »** → « État unique », valeurs non renseignées → **Créer et ajouter** → portion `30 g`, note libre « maison ».
 5. Pied de l'écran : total recalculé avec indicateur « Contient un aliment non évalué ».
 6. **Enregistrer**.
@@ -604,7 +619,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 | `RG-ACT-01` à `03` | 4.10, E-02 (5.2.1), E-03 (5.3) |
 | `RG-ICO-01` à `03` | 4.11, 5.5.1, 5.5.2, 5.6.1 |
 | `F-JRN-01` à `03` | E-03 (5.3) |
-| `F-EDIT-01` à `05` | E-04 (5.4), 4.4, 4.5 |
+| `F-EDIT-01` à `06` | E-04 (5.4), 4.4, 4.5, 4.13 |
 | `F-CAT-01` à `04` | E-05 (5.5), 4.6 |
 | `F-CFG-01` à `04` | E-06 (5.6) |
 
@@ -630,6 +645,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 | `CA-16` | P-11, 4.8, 5.2, 5.6.3 |
 | `CA-17` | 4.4, 5.4.3, 5.5.5 |
 | `CA-18` | 4.3 |
+| `CA-24` | 4.13, 5.4.6 |
 
 ---
 
@@ -654,7 +670,7 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q11** | Visualisation des cibles. | Une seule barre par grandeur montrant la valeur, la cible et la sous-grandeur « dont » (4.8). | — |
 | **Q12** | Bases des cibles. | Valeur absolue (ex. sel), par kg de poids de référence (ex. protéines 1,6 à 2 g/kg) ou en pourcentage de la référence énergétique (ex. lipides 25 à 35 %), la référence énergétique étant, au MVP, la cible d'énergie augmentée des calories actives du jour (révision du 29/11/2026). | `00` *Poids de référence*, *Référence énergétique* ; `RG-CIB-02`, `F-CFG-04`, `CA-16` ; `04` §3.7 |
 | **Q13** | Cible d'énergie dans le MVP, sans dépense énergétique. | Cible fixe saisie en configuration, assimilée au métabolisme de base ; la cible effective du jour est cette cible + les calories actives du jour (révision du 29/11/2026). En V2, le métabolisme de base viendra de l'intégration. | `00` *Cible nutritionnelle* ; `RG-CIB-01` |
-| **Q14** | Pourcentage de la cible atteinte. | Jamais affiché, pas plus que l'écart chiffré : position par `✓` / `↑` / `↓` et couleur vert / orange / bleu ardoise (révision du 29/11/2026) ; seul le graphique de la vue 7 jours trace l'écart entre l'énergie consommée et la dépense énergétique du jour. | `RG-CIB-03` |
+| **Q14** | Pourcentage de la cible atteinte. | Jamais affiché, pas plus que l'écart chiffré : position par `✓` / `↑` / `↓` et couleur vert / orange / bleu ardoise (révision du 29/11/2026) ; seule la vue 7 jours montre l'écart entre l'énergie consommée et la dépense énergétique du jour : par jour sur le graphique, et chiffré en `Écart moyen` de la période (révision du 30/11/2026). | `RG-CIB-03` |
 | **Q15** | Cible des glucides. | Plage de 35 à 55 % de l'énergie, sans calcul de l'énergie restante après lipides et protéines (5.6.3). | — |
 | **Q16** | Cible des sucres. | Cible sur les sucres totaux (« dont sucres »), avec une valeur haute de départ à 50 g, les sucres ajoutés n'étant pas distingués (5.6.3). | — |
 | **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec un bouton « Rétablir les cibles de départ » (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |

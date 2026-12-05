@@ -116,6 +116,24 @@ export function confirmer({ message, libelleOui = 'Confirmer', libelleNon = 'Ann
   });
 }
 
+/**
+ * Dialogue à plusieurs choix. Résout la `valeur` de l'option touchée, ou null si la feuille est fermée
+ * autrement (Retour, voile).
+ * @param {{titre?:string, message:string, options:{libelle:string, valeur:string, principal?:boolean, danger?:boolean}[]}} p
+ */
+export function choisir({ titre = 'Confirmation', message, options }) {
+  return new Promise((resoudre) => {
+    let reponse = null;
+    const { feuille, fermer } = ouvrirFeuille({ titre, surFermeture: () => resoudre(reponse) });
+    const boutons = options.map((o) => el('button', {
+      class: `bouton bouton--large${o.principal ? ' bouton--principal' : ''}${o.danger ? ' bouton--danger' : ''}`, type: 'button',
+      onclick: () => { reponse = o.valeur; fermer(); },
+    }, o.libelle));
+    remplacer(feuille, el('p', {}, message), el('div', { class: 'pile' }, boutons));
+    boutons[0]?.focus();
+  });
+}
+
 // ---------- Navigation de date (‹ date ›), sur la date partagée du contexte (docs/03 §3.5)
 export function navigationDate(contexte, surChangement) {
   const champ = el('input', {

@@ -7,3 +7,4 @@ supabase/.branches/
 Thumbs.db
 docs/_sauvegardes/
 referentiel-*.sql
+phase1-migrations-secours.sql
