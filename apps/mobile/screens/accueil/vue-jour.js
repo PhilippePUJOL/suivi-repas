@@ -1,6 +1,7 @@
 // Vue Jour détaillée (docs/03 §5.2.1, F-DASH-02, RG-CIB-03).
 import { el } from '../../dom.js';
 import { indicateurIncompletude } from '../../ui.js';
+import { naviguer } from '../../navigation.js';
 import { boutonCaloriesActives } from '../../calories-actives.js';
 import { barreGrandeur } from '../../ui-barres.js';
 import { construireBarres } from '../../ui-barres-groupes.js';
@@ -51,6 +52,8 @@ export async function construireVueJour({ mandantId, date, cibles, poids, versJo
       el('button', { class: 'bouton bouton--discret', type: 'button', onclick: versCibles }, 'Définir mes cibles nutritionnelles')));
   }
 
+  // Liens vers l'analyse (E-07) et le journal (E-03) de la même date (docs/03 §5.2.1).
+  blocs.push(el('button', { class: 'bouton', type: 'button', onclick: () => naviguer(`analyse/${date}`) }, 'Analyser la journée'));
   blocs.push(el('button', { class: 'bouton', type: 'button', onclick: () => versJournal(date) }, 'Voir le journal du jour'));
   return blocs;
 }
