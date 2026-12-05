@@ -312,7 +312,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 »), sans bouton d'action visible : les `Actions de ligne` sont révélées par glissement (vers la gauche **Modifier**, **Supprimer** ; vers la droite **Copier**, 4.12, `F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
-   * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
+   * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2)  ; pour une **recette** (non supprimée), l'action **Voir la recette** ouvre la feuille de la recette en **consultation** (5.5.3), sans quitter le journal : la croix ✕ ou le bouton retour y ramène, et le journal est rechargé si la recette a été modifiée. Aucune action pour un aliment, un plat préparé ou un élément supprimé ;
    * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) ; les actions restent accessibles par glissement de la carte ;
    * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
 
@@ -404,7 +404,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
   * **« Aliments non évalués à compléter »** (onglet Aliments ; compteur affiché, ex. « 4 ») ;
   * **« Afficher les archivés »** (tous les onglets).
 * Chaque ligne : icône, nom, badges, et pour un aliment cuisinable la mention « Se cuisine · × 2,5 » (rendement, ou « rendement à renseigner »).
-* Un tap ouvre la fiche correspondante.
+* Un tap ouvre la fiche correspondante : pour une **recette**, la feuille en **consultation** (5.5.3) ; pour un aliment ou un plat préparé, la fiche. L'action **Modifier** (glissement) ouvre la fiche recette directement en édition.
 * **Restauration** (`RG-SUP-04`) : avec le filtre « Afficher les archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (également présente dans sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
 
 #### 5.5.2. Fiche aliment (`F-CAT-01`, `RG-REF-*`, `RG-ETAT-*`)
@@ -418,13 +418,23 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * Actions : **Enregistrer**, **Archiver** / **Supprimer** (dialogue 4.6).
 
 #### 5.5.3. Fiche recette (`F-CAT-02`, `RG-REC-01`)
-* Nom.
-* Liste des aliments : nom, état à la pesée (`Cru` / `Cuit`, pour un aliment cuisinable, selon `RG-ETAT-02`), poids en grammes ; ajout via la recherche unifiée restreinte aux aliments, avec création d'un aliment à la volée si besoin (5.4.4, `RG-REF-02`) ; une ligne d'aliment supprimé affiche « Élément supprimé ».
-* **Poids total net** (facultatif), avec l'aide : « Renseignez-le pour pouvoir saisir une portion en grammes. »
-* Valeurs calculées : bloc complet pour la recette entière et, si le poids total net est renseigné, aux 100 g ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause le cas échéant (`RG-CAL-05`).
-* Actions : **Enregistrer**, **Archiver** / **Supprimer**.
 
-* **Réalisation (chantier C1)** : la recherche d'aliments de la fiche est une feuille dédiée (aliments actifs, « Créer l'aliment « texte » » via la fiche aliment) ; pas d'état présélectionné pour un aliment qui se cuisine (`RG-ETAT-02`) ; enregistrement atomique par la RPC `enregistrer_recette` (`04` §3.4). Les adresses des onglets sont `#/referentiel`, `#/referentiel/recettes` et `#/referentiel/plats`.
+Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentiel et depuis le journal (5.3).
+
+**Mode consultation** (par défaut pour une recette existante) :
+* Titre = nom de la recette, badge `Archivée` le cas échéant, croix ✕ (et bouton retour) pour revenir à l'écran d'origine.
+* Aliments, une **ligne condensée** chacun : « Riz · cuit · 150 g » (état seulement pour un aliment qui se cuisine), énergie à droite, badge `Non évalué` le cas échéant ; un tap déplie les valeurs de la ligne. Pas de glissement.
+* Poids total net s'il est renseigné ; valeurs calculées : recette entière et, si le poids total net est renseigné, aux 100 g ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause (`RG-CAL-05`).
+* Bouton **Modifier** en pied : bascule la même feuille en édition, **sans avertissement**.
+
+**Mode édition** (création : directement) :
+* Nom ; **Poids total net** (facultatif, aide « Renseignez-le pour pouvoir saisir une portion en grammes. »).
+* Aliments : même ligne condensée « nom · état · poids ». Le **tap** ouvre une petite feuille reprenant le champ **Poids (g)** et, pour un aliment qui se cuisine, le choix **Cru / Cuit** (pas d'état présélectionné, `RG-ETAT-02`). Le **glissement à gauche** révèle **Retirer** (4.12). Un aliment ajouté ouvre aussitôt cette petite feuille ; si elle est quittée sans poids, la ligne est retirée. Une ligne d'aliment supprimé affiche « Élément supprimé ».
+* Ajout via la recherche unifiée restreinte aux aliments, avec création d'un aliment à la volée (5.4.4, `RG-REF-02`).
+* Pied : **Annuler** et **Enregistrer** (« Créer la recette » en création). **Annuler** sur une recette existante demande « Abandonner les modifications en cours ? » seulement si elle a changé, puis revient en consultation ; en création, il ferme la feuille. La croix ✕ et le retour ferment la feuille (même confirmation).
+* **Enregistrer** (recette existante) : retour en **consultation** sur la recette à jour, la feuille reste ouverte ; le journal ou la liste sont rechargés et les prises alimentaires concernées recalculées (`RG-CAL-06`). En création, la feuille se ferme.
+
+* **Réalisation (chantier C1)** : la recherche d'aliments est une feuille dédiée (aliments actifs, « Créer l'aliment « texte » » via la fiche aliment) ; enregistrement atomique par la RPC `enregistrer_recette` (`04` §3.4). Les adresses des onglets sont `#/referentiel`, `#/referentiel/recettes` et `#/referentiel/plats`. L'archivage et la suppression restent dans la liste du Référentiel (glissement, 5.5.1).
 
 #### 5.5.4. Fiche plat préparé (`F-CAT-03`, `RG-REC-02`)
 * Nom.

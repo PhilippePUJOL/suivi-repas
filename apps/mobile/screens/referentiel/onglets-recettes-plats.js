@@ -53,8 +53,8 @@ function afficherListe(conteneur, contexte, nature) {
   const zoneListe = el('div', { class: 'pile' });
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
 
-  const ouvrirFiche = (element) => (nature === 'recette'
-    ? ouvrirFicheRecette({ mandantId: contexte.mandant.id, recette: element, surChange: () => charger() })
+  const ouvrirFiche = (element, edition = true) => (nature === 'recette'
+    ? ouvrirFicheRecette({ mandantId: contexte.mandant.id, recette: element, edition, surChange: () => charger() })
     : ouvrirFichePlat({ mandantId: contexte.mandant.id, plat: element, nomInitial: element ? '' : filtres.texte.trim(), surChange: () => charger() }));
 
   function dessinerPuces() {
@@ -83,7 +83,11 @@ function afficherListe(conteneur, contexte, nature) {
     const detail = el('button', {
       class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
       'aria-label': `Détail de ${e.nom}`, 'aria-expanded': 'false',
-      onclick: () => { panneau.hidden = !panneau.hidden; detail.setAttribute('aria-expanded', String(!panneau.hidden)); },
+      // Recette : le tap ouvre la feuille en consultation ; plat préparé : détail déplié (docs/03 §5.5.1).
+      onclick: () => {
+        if (nature === 'recette') { ouvrirFiche(e, false); return; }
+        panneau.hidden = !panneau.hidden; detail.setAttribute('aria-expanded', String(!panneau.hidden));
+      },
     },
     el('div', { class: 'ligne' },
       el('span', { class: 'grandit' }, `${n.icone} `, e.nom),

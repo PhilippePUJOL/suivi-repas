@@ -14,13 +14,14 @@ const SELECTION_PRISE = `
     est_element_supprime, libelle_element_supprime, position,
     aliment:aliments ( ${COLONNES_ALIMENT} ),
     recette:recettes ( id, nom, poids_total_net_g, est_archive,
-      compositions:compositions_recette ( aliment_id, etat_aliment, poids_g, est_element_supprime,
+      compositions:compositions_recette ( id, aliment_id, etat_aliment, poids_g, est_element_supprime, libelle_element_supprime, position,
         aliment:aliments ( ${COLONNES_ALIMENT} ) ) ),
     plat_prepare:plats_prepares ( * )
   )`;
 
 function trierElements(prise) {
   prise.elements?.sort((a, b) => a.position - b.position);
+  prise.elements?.forEach((e) => e.recette?.compositions?.sort((a, b) => a.position - b.position));
   return prise;
 }
 

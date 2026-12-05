@@ -76,7 +76,8 @@ export function ouvrirFeuille({ titre, pleine = false, surFermeture, confirmerAb
     surFermeture?.();
   }
   const fermer = () => terminer(true);
-  const peutFermer = async () => !modifiee || !confirmerAbandon || confirmer({
+  const doitConfirmer = () => (typeof confirmerAbandon === 'function' ? confirmerAbandon() : modifiee && confirmerAbandon);
+  const peutFermer = async () => !doitConfirmer() || confirmer({
     message: 'Abandonner les modifications en cours ?', libelleOui: 'Abandonner', libelleNon: 'Continuer', danger: true,
   });
   const armer = () => { inscription = inscrire(surRetour); };

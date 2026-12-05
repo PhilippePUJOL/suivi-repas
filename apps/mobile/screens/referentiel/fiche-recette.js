@@ -2,24 +2,27 @@
 // composition d'aliments avec poids et état à la pesée, poids total net facultatif, valeurs
 // calculées, en feuille plein écran.
 import { el, remplacer, normaliserTexte } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs, confirmer } from '../../ui.js';
+import { ligneGlissante } from '../../glisser.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import {
   enregistrerRecette,
 } from '../../../../shared/services/recette.service.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
-import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
+import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { erreurRecette, resumeRecette, etatRequis, LIBELLE_ELEMENT_SUPPRIME } from '../../../../shared/utils/recette-referentiel.js';
 import { ouvrirFicheAliment } from './fiche-aliment.js';
 
 /**
- * Ouvre la fiche d'une recette : { mandantId, recette (absente = création), surChange }.
+ * Ouvre la fiche d'une recette : { mandantId, recette (absente = création), surChange, edition }.
+ * La feuille s'ouvre en consultation (lecture seule) pour une recette existante ; le bouton
+ * « Modifier » bascule en édition (docs/03 §5.5.3). `edition` ouvre directement en édition.
  * `recette` est une ligne de listerRecettes (avec compositions). surChange() est appelé après
  * toute modification (enregistrement, archivage, restauration, suppression).
  */
-export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
+export function ouvrirFicheRecette({ mandantId, recette = null, surChange, edition = false }) {
   const creation = !recette;
-  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer une recette' : recette.nom, pleine: true });
+  let enEdition = creation || edition;
   const etat = { est_archive: Boolean(recette?.est_archive), aliments: null };
   let compteur = 0;
   // Une ligne : { cle, aliment, est_element_supprime, etat_aliment, poidsTexte }
@@ -30,12 +33,22 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     etat_aliment: c.etat_aliment ?? null,
     poidsTexte: formaterNombre(c.poids_g),
   }));
+  const empreinte = () => JSON.stringify([nom.value.trim(), poidsTotal.value.trim(),
+    lignes.map((l) => [l.aliment?.id ?? null, l.est_element_supprime, l.etat_aliment, l.poidsTexte.trim()])]);
+  // Abandon : confirmation seulement en édition et si la recette a changé.
+  const { feuille, fermer, annuler } = ouvrirFeuille({
+    titre: creation ? 'Créer une recette' : recette.nom, pleine: true,
+    confirmerAbandon: () => enEdition && empreinte() !== reference.empreinte,
+  });
+  let titreRecette = recette?.nom ?? '';
 
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: recette?.nom ?? '', autocomplete: 'off', required: true });
   const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total net de la recette en grammes', value: formaterNombre(recette?.poids_total_net_g) });
   const zoneLignes = el('div', { class: 'pile' });
   const zoneResume = el('div', { class: 'pile', 'aria-live': 'polite' });
+  const instantane = () => ({ empreinte: empreinte(), nom: nom.value, poids: poidsTotal.value, lignes: lignes.map((l) => ({ ...l })) });
+  let reference = { empreinte: '', nom: '', poids: '', lignes: [] };
 
   // ---------------------------------------------------------------- lecture
   function lignesLues() {
@@ -68,10 +81,17 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
   poidsTotal.addEventListener('input', dessinerResume);
 
   // ---------------------------------------------------------------- lignes
+  const nomLigne = (l) => (l.est_element_supprime ? LIBELLE_ELEMENT_SUPPRIME : l.aliment.nom);
+  const libelleEtat = (l) => (!l.est_element_supprime && etatRequis(l.aliment) && l.etat_aliment
+    ? (l.etat_aliment === 'CUIT' ? 'cuit' : 'cru') : null);
+  // « Riz · cuit · 150 g » (docs/03 §5.5.3)
+  const libelleLigne = (l) => [nomLigne(l), libelleEtat(l), l.poidsTexte.trim() ? `${l.poidsTexte.trim()} g` : 'poids à saisir']
+    .filter(Boolean).join(' · ');
+
   function dessinerLignes() {
     remplacer(zoneLignes,
       lignes.length === 0 && el('p', { class: 'texte-secondaire' }, 'Aucun aliment pour l\'instant.'),
-      lignes.map(ligneDOM));
+      lignes.map(enEdition ? ligneEdition : ligneConsultation));
   }
 
   function retirer(ligne) {
@@ -80,35 +100,67 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     dessinerResume();
   }
 
-  function ligneDOM(l) {
-    const poids = el('input', {
-      class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: l.poidsTexte,
-      'aria-label': `Poids en grammes de ${l.est_element_supprime ? LIBELLE_ELEMENT_SUPPRIME : l.aliment.nom}`,
-      oninput: () => { l.poidsTexte = poids.value; dessinerResume(); },
+  const titreLigne = (l) => [
+    l.est_element_supprime
+      ? el('em', {}, libelleLigne(l))
+      : el('span', {}, l.aliment.icone ? `${l.aliment.icone} ` : '', libelleLigne(l)),
+    !l.est_element_supprime && statutAliment(l.aliment) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué')];
+
+  // Consultation : une ligne condensée ; un tap déplie les valeurs de la ligne.
+  function ligneConsultation(l) {
+    const r = resumeRecette({ poidsTotalNet: null, lignes: [{ ...l, poids_g: lireNombre(l.poidsTexte) > 0 ? lireNombre(l.poidsTexte) : 0 }] });
+    const panneau = el('div', { class: 'detail-ligne pile', hidden: true }, blocValeurs(r.valeurs));
+    const bouton = el('button', {
+      class: 'resultat-recherche', type: 'button', 'aria-expanded': 'false', 'aria-label': `Détail de ${nomLigne(l)}`,
+      onclick: () => { panneau.hidden = !panneau.hidden; bouton.setAttribute('aria-expanded', String(!panneau.hidden)); },
+    },
+    el('div', { class: 'ligne grandit', style: 'flex-wrap: wrap' }, titreLigne(l)),
+    el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', r.valeurs.energie_kcal)} kcal`));
+    return el('div', { class: 'ligne-recette' }, bouton, panneau);
+  }
+
+  // Édition : une ligne condensée ; le tap ouvre la feuille poids / état, le glissement à gauche retire.
+  function ligneEdition(l) {
+    const bouton = el('button', {
+      class: 'resultat-recherche', type: 'button', 'aria-label': `Modifier le poids et l'état de ${nomLigne(l)}`,
+      onclick: () => ouvrirEditionLigne(l),
+    }, el('div', { class: 'ligne grandit', style: 'flex-wrap: wrap' }, titreLigne(l)));
+    return ligneGlissante({
+      classe: 'ligne-recette',
+      contenu: bouton,
+      actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomLigne(l)} de la recette`, danger: true, onclick: () => retirer(l) }],
     });
-    const titre = l.est_element_supprime
-      ? el('em', { class: 'grandit' }, LIBELLE_ELEMENT_SUPPRIME)
-      : el('span', { class: 'grandit' }, l.aliment.icone ? `${l.aliment.icone} ` : '', l.aliment.nom);
-    const nonEvalue = !l.est_element_supprime && statutAliment(l.aliment) === 'NON_EVALUE';
-    const choixEtat = !l.est_element_supprime && etatRequis(l.aliment)
-      ? el('div', { class: 'segmente', role: 'group', 'aria-label': `État à la pesée de ${l.aliment.nom}` },
-        ['CRU', 'CUIT'].map((valeur) => el('button', {
-          type: 'button', 'aria-pressed': String(l.etat_aliment === valeur),
-          onclick: () => { l.etat_aliment = valeur; dessinerLignes(); dessinerResume(); },
-        }, valeur === 'CRU' ? 'Cru' : 'Cuit')))
-      : null;
-    return el('div', { class: 'carte pile ligne-recette' },
-      el('div', { class: 'ligne' },
-        titre,
-        nonEvalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
-        el('button', {
-          class: 'bouton bouton--icone bouton--discret', type: 'button',
-          'aria-label': `Retirer ${l.est_element_supprime ? LIBELLE_ELEMENT_SUPPRIME : l.aliment.nom} de la recette`,
-          onclick: () => retirer(l),
-        }, '✕')),
-      el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-        el('label', { class: 'champ grandit' }, el('span', {}, 'Poids (g)'), poids),
-        choixEtat));
+  }
+
+  // Petite feuille poids + état à la pesée (briques de l'ancienne ligne éditable).
+  function ouvrirEditionLigne(l, nouvelle = false) {
+    const { feuille: f, fermer: fermerLigne, annuler: annulerLigne } = ouvrirFeuille({ titre: nomLigne(l), confirmerAbandon: false,
+      surFermeture: () => { if (nouvelle && !l.poidsTexte.trim() && lignes.includes(l)) retirer(l); } });
+    let etatLocal = l.etat_aliment;
+    const poids = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: l.poidsTexte, 'aria-label': `Poids en grammes de ${nomLigne(l)}` });
+    const avecEtat = !l.est_element_supprime && etatRequis(l.aliment);
+    const segmente = avecEtat && el('div', { class: 'segmente', role: 'group', 'aria-label': `État à la pesée de ${l.aliment.nom}` },
+      ['CRU', 'CUIT'].map((valeur) => el('button', {
+        type: 'button', 'aria-pressed': String(etatLocal === valeur),
+        onclick: () => { etatLocal = valeur; segmente.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(['CRU', 'CUIT'][i] === etatLocal))); },
+      }, valeur === 'CRU' ? 'Cru' : 'Cuit')));
+    const valider = () => {
+      l.poidsTexte = poids.value;
+      l.etat_aliment = etatLocal;
+      fermerLigne();
+      dessinerLignes();
+      dessinerResume();
+    };
+    poids.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); valider(); } });
+    remplacer(f,
+      el('div', { class: 'ligne ligne--espacee' }, el('h2', {}, nomLigne(l)),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annulerLigne }, '✕')),
+      el('div', { class: 'ligne-recette pile' },
+        el('label', { class: 'champ' }, el('span', {}, 'Poids (g)'), poids),
+        segmente),
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annulerLigne }, 'Annuler'),
+        el('button', { class: 'bouton bouton--large bouton--principal', type: 'button', onclick: valider }, 'OK')));
+    poids.focus();
   }
 
   // ---------------------------------------------------------------- ajout d'un aliment (recherche restreinte aux aliments)
@@ -128,11 +180,12 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
 
     const ajouter = (aliment) => {
       etat.aliments = [...etat.aliments.filter((a) => a.id !== aliment.id), aliment].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-      lignes.push({ cle: ++compteur, aliment, est_element_supprime: false, etat_aliment: null, poidsTexte: '' });
+      const ligne = { cle: ++compteur, aliment, est_element_supprime: false, etat_aliment: null, poidsTexte: '' };
+      lignes.push(ligne);
       dessinerLignes();
       dessinerResume();
       fermerRecherche();
-      zoneLignes.querySelector('.ligne-recette:last-child input')?.focus();
+      ouvrirEditionLigne(ligne, true);
     };
     const creerALaVolee = () => {
       const texte = champ.value.trim();
@@ -175,9 +228,16 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     boutonEnregistrer.setAttribute('aria-busy', 'true');
     try {
       await enregistrerRecette(mandantId, { id: recette?.id ?? null, nom: lu.nom, poidsTotalNet: lu.poidsTotalNet, lignes: lu.lignes });
-      fermer();
       notifier(creation ? `« ${lu.nom.trim()} » créée.` : `« ${lu.nom.trim()} » enregistrée.`);
       surChange?.();
+      if (creation) { fermer(); return; }
+      // Recette existante : on reste sur la feuille, en consultation (la croix ramène à l'écran d'origine).
+      titreRecette = lu.nom.trim();
+      reference = instantane();
+      enEdition = false;
+      boutonEnregistrer.disabled = false;
+      boutonEnregistrer.removeAttribute('aria-busy');
+      dessiner();
     } catch (erreur) {
       remplacer(zoneErreur, bandeauErreur(erreur.message));
       boutonEnregistrer.disabled = false;
@@ -185,24 +245,45 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange }) {
     }
   });
 
-  // ---------------------------------------------------------------- assemblage
-  remplacer(feuille,
-    el('div', { class: 'ligne ligne--espacee' },
-      el('h2', {}, creation ? 'Créer une recette' : 'Fiche recette'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
-    zoneErreur,
-    etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivée')),
-    el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
-    el('h2', {}, 'Aliments'),
-    zoneLignes,
-    el('button', { class: 'bouton bouton--large', type: 'button', onclick: ouvrirRecherche }, '+ Ajouter un aliment'),
-    el('label', { class: 'champ' },
-      el('span', {}, 'Poids total net (g, facultatif)'), poidsTotal,
-      el('small', { class: 'texte-secondaire' }, 'Renseignez-le pour pouvoir saisir une portion en grammes.')),
-    zoneResume,
-    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
+  // Annuler en édition : création = fermeture ; recette existante = retour à la consultation.
+  async function annulerEdition() {
+    if (creation) return annuler();
+    if (empreinte() !== reference.empreinte && !(await confirmer({ message: 'Abandonner les modifications en cours ?', libelleOui: 'Abandonner', libelleNon: 'Continuer', danger: true }))) return;
+    nom.value = reference.nom;
+    poidsTotal.value = reference.poids;
+    lignes.splice(0, lignes.length, ...reference.lignes.map((l) => ({ ...l })));
+    remplacer(zoneErreur);
+    enEdition = false;
+    dessiner();
+  }
 
-  dessinerLignes();
-  dessinerResume();
+  // ---------------------------------------------------------------- assemblage
+  function dessiner() {
+    dessinerLignes();
+    dessinerResume();
+    const poidsNet = lireNombre(poidsTotal.value);
+    remplacer(feuille,
+      el('div', { class: 'ligne ligne--espacee' },
+        el('h2', {}, creation ? 'Créer une recette' : (enEdition ? 'Modifier la recette' : titreRecette)),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
+      zoneErreur,
+      etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivée')),
+      enEdition && el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
+      el('h2', {}, 'Aliments'),
+      zoneLignes,
+      enEdition && el('button', { class: 'bouton bouton--large', type: 'button', onclick: ouvrirRecherche }, '+ Ajouter un aliment'),
+      enEdition
+        ? el('label', { class: 'champ' },
+          el('span', {}, 'Poids total net (g, facultatif)'), poidsTotal,
+          el('small', { class: 'texte-secondaire' }, 'Renseignez-le pour pouvoir saisir une portion en grammes.'))
+        : poidsNet > 0 && el('p', { class: 'texte-secondaire' }, `Poids total net : ${formaterNombre(poidsNet)} g`),
+      zoneResume,
+      enEdition
+        ? barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annulerEdition }, 'Annuler'), boutonEnregistrer)
+        : barreActions(el('button', { class: 'bouton bouton--large bouton--principal', type: 'button', onclick: () => { enEdition = true; dessiner(); } }, 'Modifier')));
+  }
+
+  reference = instantane();
+  dessiner();
   if (creation) nom.focus();
 }

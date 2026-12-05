@@ -8,6 +8,7 @@ import {
 import { naviguer } from '../../navigation.js';
 import { ligneGlissante } from '../../glisser.js';
 import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
+import { ouvrirFicheRecette } from '../referentiel/fiche-recette.js';
 import { listerPrisesDuJour, supprimerPrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
 import {
   agregerElements, agregerAgregats, contributionElement, formaterValeur, libellePortion,
@@ -52,6 +53,10 @@ export function afficher(conteneur, contexte) {
       nonEvalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
       blocValeurs(c.valeurs, e.type_element === 'ALIMENT' && a ? { indexGlycemique: a.index_glycemique } : {}),
       indicateurIncompletude(c.causes),
+      e.type_element === 'RECETTE' && !e.est_element_supprime && e.recette && el('button', {
+        class: 'bouton', type: 'button', 'aria-label': `Voir la recette ${e.recette.nom}`,
+        onclick: () => ouvrirFicheRecette({ mandantId: contexte.mandant.id, recette: e.recette, surChange: () => { if (actif) charger(); } }),
+      }, 'Voir la recette'),
       nonEvalue && el('button', {
         class: 'bouton', type: 'button',
         onclick: () => ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment: a, surModifie: () => { if (actif) charger(); } }),
