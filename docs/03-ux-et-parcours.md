@@ -423,13 +423,13 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 
 **Mode consultation** (par défaut pour une recette existante) :
 * Titre = nom de la recette, badge `Archivée` le cas échéant, croix ✕ (et bouton retour) pour revenir à l'écran d'origine.
-* Aliments, une **ligne condensée** chacun : « Riz · cuit · 150 g » (état seulement pour un aliment qui se cuisine), énergie à droite, badge `Non évalué` le cas échéant ; un tap déplie les valeurs de la ligne. Pas de glissement.
+* Aliments, une ligne chacun, **de même structure que les lignes de la liste du Référentiel** (5.5.1) : à gauche icône + nom ; à droite, en texte secondaire, le poids (« 150 g ») puis l'énergie (« 230 kcal ») ; en seconde ligne les badges `Cru` / `Cuit` (seulement pour un aliment qui se cuisine) et `Non évalué` le cas échéant. Une ligne d'élément supprimé affiche « Élément supprimé » en italique. Un tap déplie les valeurs de la ligne sous elle (comme dans le Référentiel). Pas de glissement.
 * Poids total net s'il est renseigné ; valeurs calculées : recette entière et, si le poids total net est renseigné, aux 100 g ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause (`RG-CAL-05`).
 * Bouton **Modifier** en pied : bascule la même feuille en édition, **sans avertissement**.
 
 **Mode édition** (création : directement) :
 * Nom ; **Poids total net** (facultatif, aide « Renseignez-le pour pouvoir saisir une portion en grammes. »).
-* Aliments : même ligne condensée « nom · état · poids ». Le **tap** ouvre une petite feuille reprenant le champ **Poids (g)** et, pour un aliment qui se cuisine, le choix **Cru / Cuit** (pas d'état présélectionné, `RG-ETAT-02`). Le **glissement à gauche** révèle **Retirer** (4.12). Un aliment ajouté ouvre aussitôt cette petite feuille ; si elle est quittée sans poids, la ligne est retirée. Une ligne d'aliment supprimé affiche « Élément supprimé ».
+* Aliments : même ligne qu'en consultation (icône + nom, poids, énergie, badges) ; « poids à saisir » en texte secondaire à la place du poids s'il est vide. Le **tap** ouvre une petite feuille reprenant le champ **Poids (g)** et, pour un aliment qui se cuisine, le choix **Cru / Cuit** (pas d'état présélectionné, `RG-ETAT-02`). Le **glissement à gauche** révèle **Retirer** (4.12). Un aliment ajouté ouvre aussitôt cette petite feuille ; si elle est quittée sans poids, la ligne est retirée. Une ligne d'aliment supprimé affiche « Élément supprimé ».
 * Ajout via la recherche unifiée restreinte aux aliments, avec création d'un aliment à la volée (5.4.4, `RG-REF-02`).
 * Pied : **Annuler** et **Enregistrer** (« Créer la recette » en création). **Annuler** sur une recette existante demande « Abandonner les modifications en cours ? » seulement si elle a changé, puis revient en consultation ; en création, il ferme la feuille. La croix ✕ et le retour ferment la feuille (même confirmation).
 * **Enregistrer** (recette existante) : retour en **consultation** sur la recette à jour, la feuille reste ouverte ; le journal ou la liste sont rechargés et les prises alimentaires concernées recalculées (`RG-CAL-06`). En création, la feuille se ferme.

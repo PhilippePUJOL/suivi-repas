@@ -83,15 +83,12 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
   // ---------------------------------------------------------------- lignes
   const nomLigne = (l) => (l.est_element_supprime ? LIBELLE_ELEMENT_SUPPRIME : l.aliment.nom);
   const libelleEtat = (l) => (!l.est_element_supprime && etatRequis(l.aliment) && l.etat_aliment
-    ? (l.etat_aliment === 'CUIT' ? 'cuit' : 'cru') : null);
-  // « Riz · cuit · 150 g » (docs/03 §5.5.3)
-  const libelleLigne = (l) => [nomLigne(l), libelleEtat(l), l.poidsTexte.trim() ? `${l.poidsTexte.trim()} g` : 'poids à saisir']
-    .filter(Boolean).join(' · ');
+    ? (l.etat_aliment === 'CUIT' ? 'Cuit' : 'Cru') : null);
 
   function dessinerLignes() {
     remplacer(zoneLignes,
       lignes.length === 0 && el('p', { class: 'texte-secondaire' }, 'Aucun aliment pour l\'instant.'),
-      lignes.map(enEdition ? ligneEdition : ligneConsultation));
+      lignes.length > 0 && el('div', { class: 'carte', style: 'padding: 0; overflow: hidden' }, lignes.map(enEdition ? ligneEdition : ligneConsultation)));
   }
 
   function retirer(ligne) {
@@ -100,34 +97,44 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     dessinerResume();
   }
 
-  const titreLigne = (l) => [
-    l.est_element_supprime
-      ? el('em', {}, libelleLigne(l))
-      : el('span', {}, l.aliment.icone ? `${l.aliment.icone} ` : '', libelleLigne(l)),
-    !l.est_element_supprime && statutAliment(l.aliment) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué')];
-
-  // Consultation : une ligne condensée ; un tap déplie les valeurs de la ligne.
-  function ligneConsultation(l) {
-    const r = resumeRecette({ poidsTotalNet: null, lignes: [{ ...l, poids_g: lireNombre(l.poidsTexte) > 0 ? lireNombre(l.poidsTexte) : 0 }] });
-    const panneau = el('div', { class: 'detail-ligne pile', hidden: true }, blocValeurs(r.valeurs));
+  // Même structure que la ligne du Référentiel (onglets-recettes-plats.js, ligneElement) :
+  // icône + nom à gauche, poids puis énergie à droite, badges (état, Non évalué) en seconde ligne.
+  function contenuLigne(l, { detail = null, onclick, ariaLabel }) {
+    const poids = lireNombre(l.poidsTexte);
+    const aPoids = poids > 0;
+    const supprime = l.est_element_supprime;
     const bouton = el('button', {
-      class: 'resultat-recherche', type: 'button', 'aria-expanded': 'false', 'aria-label': `Détail de ${nomLigne(l)}`,
-      onclick: () => { panneau.hidden = !panneau.hidden; bouton.setAttribute('aria-expanded', String(!panneau.hidden)); },
+      class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
+      'aria-label': ariaLabel, ...(detail ? { 'aria-expanded': 'false' } : {}), onclick: () => onclick(bouton),
     },
-    el('div', { class: 'ligne grandit', style: 'flex-wrap: wrap' }, titreLigne(l)),
-    el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', r.valeurs.energie_kcal)} kcal`));
-    return el('div', { class: 'ligne-recette' }, bouton, panneau);
+    el('div', { class: 'ligne' },
+      supprime
+        ? el('em', { class: 'grandit' }, LIBELLE_ELEMENT_SUPPRIME)
+        : el('span', { class: 'grandit' }, l.aliment.icone ? `${l.aliment.icone} ` : '', l.aliment.nom),
+      el('span', { class: 'texte-secondaire' }, aPoids ? `${formaterNombre(poids)} g` : 'poids à saisir'),
+      aPoids && !supprime && el('span', { class: 'texte-secondaire' },
+        `${formaterValeur('energie_kcal', resumeLigne(l).valeurs.energie_kcal)} kcal`)),
+    el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
+      libelleEtat(l) && el('span', { class: 'badge' }, libelleEtat(l)),
+      !supprime && statutAliment(l.aliment) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué')));
+    return bouton;
+  }
+  const resumeLigne = (l) => resumeRecette({ poidsTotalNet: null, lignes: [{ ...l, poids_g: lireNombre(l.poidsTexte) > 0 ? lireNombre(l.poidsTexte) : 0 }] });
+
+  // Consultation : un tap déplie les valeurs de la ligne sous elle (comme le Référentiel). Pas de glissement.
+  function ligneConsultation(l) {
+    const panneau = el('div', { class: 'detail-referentiel pile', hidden: true }, blocValeurs(resumeLigne(l).valeurs));
+    const bouton = contenuLigne(l, {
+      detail: panneau, ariaLabel: `Détail de ${nomLigne(l)}`,
+      onclick: (b) => { panneau.hidden = !panneau.hidden; b.setAttribute('aria-expanded', String(!panneau.hidden)); },
+    });
+    return el('div', {}, bouton, panneau);
   }
 
-  // Édition : une ligne condensée ; le tap ouvre la feuille poids / état, le glissement à gauche retire.
+  // Édition : le tap ouvre la feuille poids / état, le glissement à gauche retire.
   function ligneEdition(l) {
-    const bouton = el('button', {
-      class: 'resultat-recherche', type: 'button', 'aria-label': `Modifier le poids et l'état de ${nomLigne(l)}`,
-      onclick: () => ouvrirEditionLigne(l),
-    }, el('div', { class: 'ligne grandit', style: 'flex-wrap: wrap' }, titreLigne(l)));
     return ligneGlissante({
-      classe: 'ligne-recette',
-      contenu: bouton,
+      contenu: contenuLigne(l, { ariaLabel: `Modifier le poids et l'état de ${nomLigne(l)}`, onclick: () => ouvrirEditionLigne(l) }),
       actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomLigne(l)} de la recette`, danger: true, onclick: () => retirer(l) }],
     });
   }
