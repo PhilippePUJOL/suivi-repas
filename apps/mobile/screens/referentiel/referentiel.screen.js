@@ -22,9 +22,9 @@ const ONGLETS = [
 
 /** Natures proposées par le menu du bouton d'action flottant (docs/03 §3.2). */
 export const CREATIONS_REFERENTIEL = Object.freeze([
-  { cle: 'aliments', libelle: 'Aliment' },
-  { cle: 'recettes', libelle: 'Recette' },
-  { cle: 'plats', libelle: 'Plat préparé' },
+  { cle: 'aliments', libelle: 'Créer un aliment' },
+  { cle: 'recettes', libelle: 'Créer une recette' },
+  { cle: 'plats', libelle: 'Créer un plat préparé' },
 ]);
 
 /**
