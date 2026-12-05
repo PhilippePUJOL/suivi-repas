@@ -2,9 +2,11 @@
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
-// Saisie rapide : copie d'une prise récente à vide (RG-SUG-01), carrousel de suggestions
-// (RG-SUG-02), bases courantes (RG-REF-06), puces de portions (RG-SUG-03), duplication d'une prise
-// (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
+// Saisie rapide : carrousel de suggestions (RG-SUG-02), bases courantes (RG-REF-06), puces de portions
+// (RG-SUG-03), duplication d'une prise (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
+// La copie d'une prise passée (RG-SUG-01) se choisit avant la saisie, dans le sélecteur ouvert depuis le
+// Journal (screens/journal/selecteur-prise-passee.js) : il transmet contexte.preparationSaisie
+// { date, heure, typeId, typeChoisi, idSource } et la saisie s'ouvre en création, pré-remplie.
 // Recettes et plats préparés (RG-REC-03, CA-11) : recherche unifiée, sélecteur de portion (Part, %, g si
 // le poids total est renseigné), suggestions et copies ; pied avec la journée face aux cibles (docs/03 §4.8).
 // Passage d'une prise à l'autre de la même date, par glissement ou flèches, avec bouclage (F-EDIT-06, docs/03 §5.4.6).
@@ -14,7 +16,7 @@ import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocVa
 import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { rail } from '../../ui-rail.js';
-import { nomElement, resumeElements, cleElement, copierElements, suggererPrisesACopier, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
+import { nomElement, cleElement, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { selecteurPortion } from './selecteur-portion.js';
 import { barreGrandeur } from '../../ui-barres.js';
@@ -25,7 +27,7 @@ import { listerRecettes } from '../../../../shared/services/recette.service.js';
 import { listerPlatsPrepares } from '../../../../shared/services/plat-prepare.service.js';
 import { listerCibles, listerPoidsReference } from '../../../../shared/services/cible.service.js';
 import {
-  listerPrisesDuJour, lirePrise, enregistrerPrise, listerDernieresPrisesDuType, listerHistoriqueType, listerHistoriquePortions,
+  listerPrisesDuJour, lirePrise, enregistrerPrise, listerHistoriqueType, listerHistoriquePortions,
 } from '../../../../shared/services/prise-alimentaire.service.js';
 import { connexionGoogle, renouvelerSession } from '../../../../shared/services/auth.service.js';
 import { choisirMandant } from '../../../../shared/services/mandant.service.js';
@@ -36,7 +38,7 @@ import { ciblesEffectivesDuJour, positionner, libelleEnergieSurCible } from '../
 import { lireCaloriesActives } from '../../../../shared/services/calories-actives.service.js';
 import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
 import { rechercherElements, badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
-import { typePreselectionne, dateLocale, heureLocale, instantLocal, libelleDate } from '../../../../shared/utils/fenetre-temporelle.js';
+import { typePreselectionne, dateLocale, heureLocale, instantLocal } from '../../../../shared/utils/fenetre-temporelle.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 
 const CLE_SAISIE_EN_COURS = 'suivi-repas.saisie-en-cours';
@@ -82,6 +84,9 @@ export function afficher(conteneur, contexte, params = []) {
   const modeDuplication = params[0] === 'dupliquer';
   const idPrise = modeDuplication ? null : (params[0] ?? null);
   const idSource = modeDuplication ? (params[1] ?? null) : null;
+  // Création préparée par le sélecteur de prise passée (docs/03 §5.3.1) : lue une seule fois.
+  const preparation = !modeDuplication && !params[0] ? contexte.preparationSaisie : null;
+  contexte.preparationSaisie = null;
   let actif = true;
   let types = [];
   let aliments = [];
@@ -123,7 +128,7 @@ export function afficher(conteneur, contexte, params = []) {
 
   // Historiques mis en cache le temps de la saisie (RG-SUG-01 à 03) ; une panne réseau ne bloque
   // jamais la saisie : les accélérateurs sont simplement absents.
-  const cacheType = new Map(); // type → Promise<{ recentes, historique } | null>
+  const cacheType = new Map(); // type → Promise<{ historique } | null>
   const cachePortions = new Map(); // aliment_id → Promise<portions suggérées>
   let jetonSuggestions = 0;
 
@@ -152,6 +157,20 @@ export function afficher(conteneur, contexte, params = []) {
         etat.heure = heureLocale(instant);
         etat.typeId = prise.type_prise_alimentaire_id;
         etat.lignes = prise.elements.map((e) => ({ ...e, cle: nouvelleCle() }));
+      } else if (preparation) {
+        // Contexte choisi dans le sélecteur ; type présélectionné selon l'heure s'il n'a pas été choisi (RG-TMP-04).
+        etat.date = preparation.date;
+        etat.heure = preparation.heure;
+        etat.typeChoisi = preparation.typeChoisi;
+        etat.typeId = preparation.typeId ?? typePreselectionne(types, etat.heure)?.id ?? null;
+        if (preparation.idSource) {
+          // Copie de la prise passée choisie (RG-SUG-01) : éléments, portions, états et notes libres.
+          const source = await lirePrise(contexte.mandant.id, preparation.idSource);
+          const copie = copierElements(source.elements);
+          etat.lignes = copie.lignes.map((l) => ({ ...l, cle: nouvelleCle() }));
+          etat.modifie = true;
+          notifier(copie.message ?? 'Prise alimentaire copiée.');
+        }
       } else {
         const conservee = reprendreSaisieConservee(contexte);
         if (conservee) {
@@ -431,10 +450,8 @@ export function afficher(conteneur, contexte, params = []) {
   function historiqueDuType(typeId) {
     if (!cacheType.has(typeId)) {
       const mandantId = contexte.mandant.id;
-      cacheType.set(typeId, Promise.all([
-        listerDernieresPrisesDuType(mandantId, typeId, { exclureId: idPrise, limite: 2 }),
-        listerHistoriqueType(mandantId, typeId, { exclureId: idPrise }),
-      ]).then(([recentes, historique]) => ({ recentes, historique }))
+      cacheType.set(typeId, listerHistoriqueType(mandantId, typeId, { exclureId: idPrise })
+        .then((historique) => ({ historique }))
         .catch(() => { cacheType.delete(typeId); return null; }));
     }
     return cacheType.get(typeId);
@@ -497,18 +514,6 @@ export function afficher(conteneur, contexte, params = []) {
     return liste.find((o) => o.id === id) ?? null;
   }
 
-  /** Copie en un tap d'une prise récente (RG-SUG-01). */
-  function copierPrise(prise) {
-    const copie = copierElements(prise.elements);
-    if (copie.lignes.length > 0) {
-      etat.lignes = copie.lignes.map((l) => ({ ...l, cle: nouvelleCle() }));
-      etat.modifie = true;
-      dessinerLignes();
-      dessinerPied();
-    }
-    notifier(copie.message ?? 'Prise copiée.');
-  }
-
   async function dessinerSuggestions() {
     const jeton = ++jetonSuggestions;
     const typeId = etat.typeId;
@@ -517,23 +522,9 @@ export function afficher(conteneur, contexte, params = []) {
     if (!actif || jeton !== jetonSuggestions) return;
     if (!historique) return remplacer(zones.suggestions);
 
+    // Prise vide : aucune suggestion (la copie d'une prise passée se fait depuis le Journal, RG-SUG-01).
     if (etat.lignes.length === 0 && !idPrise) {
-      // RG-SUG-01 : prise vide, les 2 dernières prises du même type
-      const prises = suggererPrisesACopier(historique.recentes, { typeId });
-      remplacer(zones.suggestions, prises.length === 0 ? null : el('section', { class: 'bloc-copie', 'aria-label': 'Reprendre une prise récente' },
-        el('h2', { class: 'titre-bloc' }, 'Reprendre une prise récente'),
-        el('div', { class: 'pile' }, prises.map((prise) => {
-          const agregat = agregerElements(prise.elements);
-          return el('button', {
-            class: 'carte carte-copie', type: 'button',
-            'aria-label': `Copier la prise du ${libelleDate(prise.date_locale)} à ${heureLocale(new Date(prise.horodatage_prise))}`,
-            onclick: () => copierPrise(prise),
-          },
-          el('span', { class: 'ligne ligne--espacee' },
-            el('strong', {}, `${libelleDate(prise.date_locale)} · ${heureLocale(new Date(prise.horodatage_prise))}`),
-            el('span', {}, `${formaterValeur('energie_kcal', agregat.valeurs.energie_kcal)} kcal`, indicateurIncompletude(agregat.causes))),
-          el('span', { class: 'texte-secondaire resume' }, resumeElements(prise.elements)));
-        }))));
+      remplacer(zones.suggestions, null);
       return;
     }
 

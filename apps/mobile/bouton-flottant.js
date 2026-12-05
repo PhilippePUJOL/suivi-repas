@@ -1,12 +1,14 @@
 // Bouton d'action flottant (docs/03 §3.2, F-NAV-01, F-CFG-05) : en bas à droite, au-dessus de la barre
-// basse. Aucun sur l'Accueil et l'Analyse ; « + » nouvelle prise alimentaire sur le Journal ; menu
-// Aliment / Recette / Plat préparé sur le Référentiel ; menu Importer / Exporter sur la Configuration.
+// basse. Aucun sur l'Accueil et l'Analyse ; menu « Créer à partir d'une prise passée » / « Créer une prise vide »
+// sur le Journal ; menu de création Aliment / Recette / Plat préparé sur le Référentiel ; menu Importer /
+// Exporter sur la Configuration.
 // Dans les sections de la Configuration (types, bases, cibles), « + » déclenche l'ajout propre à la section.
 import { el } from './dom.js';
 import { contexte, naviguer } from './navigation.js';
 import { choisir, notifier } from './ui.js';
 import { CREATIONS_REFERENTIEL, demanderCreation } from './screens/referentiel/referentiel.screen.js';
 import { exporterAliments } from './screens/configuration/import-export.js';
+import { ouvrirSelecteurPrisePassee } from './screens/journal/selecteur-prise-passee.js';
 
 const AJOUTS_CONFIGURATION = {
   types: 'Ajouter un type de prise alimentaire',
@@ -18,9 +20,13 @@ const AJOUTS_CONFIGURATION = {
 export function boutonFlottant(nom, params = []) {
   switch (nom) {
     case 'journal':
-      return el('div', { class: 'fab-zone' },
-        el('a', { href: '#/saisie-prise-alimentaire', class: 'fab', 'aria-label': 'Ajouter une prise alimentaire' },
-          el('span', { 'aria-hidden': 'true' }, '+')));
+      return menuFlottant({
+        libelle: 'Créer une prise alimentaire',
+        entrees: [
+          { libelle: 'Créer à partir d\'une prise passée', action: () => ouvrirSelecteurPrisePassee(contexte) },
+          { libelle: 'Créer une prise vide', action: () => naviguer('saisie-prise-alimentaire') },
+        ],
+      });
     case 'referentiel':
       return menuFlottant({
         libelle: 'Créer dans le référentiel',

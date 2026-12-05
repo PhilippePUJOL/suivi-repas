@@ -1,13 +1,16 @@
 /* Styles propres à l'écran saisie : ajouter ici, sans toucher à app.css. */
 
-/* Accélérateurs de saisie (RG-SUG-01 à 03, RG-REF-06) */
-.saisie-ecran .titre-bloc { font-size: var(--taille-s); font-weight: 600; color: var(--couleur-texte-secondaire); margin: 0 0 var(--espace-2); }
-.saisie-ecran .carte-copie {
+/* Accélérateurs de saisie (RG-SUG-02, RG-SUG-03, RG-REF-06) et cartes du sélecteur de prise passée (RG-SUG-01, docs/03 §5.3.1) */
+.saisie-ecran .titre-bloc, .selecteur-prise-passee .titre-bloc { font-size: var(--taille-s); font-weight: 600; color: var(--couleur-texte-secondaire); margin: 0 0 var(--espace-2); }
+.selecteur-prise-passee .carte-copie {
   display: flex; flex-direction: column; gap: var(--espace-1); width: 100%; min-height: 44px;
   text-align: left; border: 0; cursor: pointer; font: inherit; color: inherit;
 }
-.saisie-ecran .carte-copie:active { background: var(--couleur-principale-douce); }
-.saisie-ecran .carte-copie .resume { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
+.selecteur-prise-passee .carte-copie:active { background: var(--couleur-principale-douce); }
+.selecteur-prise-passee .carte-copie .resume { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }
+.selecteur-prise-passee .carte-copie .ligne { flex-wrap: nowrap; }
+.selecteur-prise-passee .carte-copie strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selecteur-prise-passee .carte-copie .kcal { display: inline-flex; align-items: center; gap: var(--espace-1); flex: 0 0 auto; white-space: nowrap; }
 
 .saisie-ecran .bases { display: flex; flex-direction: column; gap: var(--espace-1); }
 
