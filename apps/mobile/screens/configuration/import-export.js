@@ -1,4 +1,5 @@
-// E-05 — Import / Export de la table d'aliments (docs/03 §5.5.5, F-CAT-04, RG-REF-07, docs/04 §3.8).
+// E-06 — Import / Export de la table d'aliments (docs/03 §5.5.5 et §5.6.5, F-CFG-05, F-CAT-04, RG-REF-07, docs/04 §3.8).
+// Déclenché par le bouton d'action flottant de la Configuration ; adresse #/configuration/import.
 // Import : choix du fichier → prévisualisation (erreurs, doublons, non évalués) → import en une
 // seule transaction → compte-rendu. Toujours dans le Mandant actif.
 import { el, remplacer } from '../../dom.js';
@@ -55,7 +56,7 @@ export function afficherImport(conteneur, contexte) {
 
   const entete = el('div', { class: 'pile' },
     el('div', { class: 'ligne' },
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Retour au référentiel', onclick: () => naviguer('referentiel') }, '‹'),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Retour à la configuration', onclick: () => naviguer('configuration') }, '‹'),
       el('h2', { class: 'grandit' }, 'Importer des aliments')),
     el('p', {}, 'Import dans le mandant ', el('strong', {}, `${contexte.mandant.code} — ${contexte.mandant.libelle}`), '.'),
     el('p', { class: 'texte-secondaire' }, 'Fichier JSON ou CSV au format d\'import (par exemple produit par le Préparateur). Rien n\'est enregistré avant de toucher « Importer ».'));

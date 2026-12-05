@@ -10,8 +10,10 @@ import { installerGardeRacine } from './historique.js';
 import { installerClavier } from './clavier.js';
 import { contexte, naviguer, rediriger, quitterSession, choisirUnMandant, definirRafraichissement } from './navigation.js';
 import { afficherReseauRequis } from './screens/reseau-requis.js';
+import { boutonFlottant } from './bouton-flottant.js';
 import * as ecranConnexion from './screens/connexion/connexion.screen.js';
 import * as ecranAccueil from './screens/accueil/accueil.screen.js';
+import * as ecranAnalyse from './screens/analyse/analyse.screen.js';
 import * as ecranJournal from './screens/journal/journal.screen.js';
 import * as ecranSaisie from './screens/saisie-prise-alimentaire/saisie-prise-alimentaire.screen.js';
 import { existeSaisieConservee } from './screens/saisie-prise-alimentaire/saisie-prise-alimentaire.screen.js';
@@ -23,6 +25,7 @@ const racine = document.getElementById('application');
 const ROUTES = {
   connexion: { ecran: ecranConnexion, public: true },
   accueil: { ecran: ecranAccueil, titre: 'Accueil', onglet: 'accueil' },
+  analyse: { ecran: ecranAnalyse, titre: 'Analyse', onglet: 'analyse' },
   journal: { ecran: ecranJournal, titre: 'Journal', onglet: 'journal' },
   'saisie-prise-alimentaire': { ecran: ecranSaisie, pleinEcran: true },
   referentiel: { ecran: ecranReferentiel, titre: 'Référentiel', onglet: 'referentiel' },
@@ -59,30 +62,16 @@ async function etablirContexte() {
   }
 }
 
-// Bouton central contextuel (docs/03 §3.2) : « Prise » sur l'accueil et le journal (lien vers la saisie),
-// une action propre à l'écran ailleurs (l'écran enregistre sa fonction avec definirActionCentrale).
-function boutonCentral(nom, params) {
-  const sousEcran = nom === 'configuration' ? params[0] : null;
-  const contextuel = (nom === 'referentiel' && params[0] !== 'import') ? 'Créer'
-    : ({ types: 'Type', bases: 'Base', cibles: 'Poids' })[sousEcran];
-  if (!contextuel) {
-    return el('a', { href: '#/saisie-prise-alimentaire', class: 'nav-ajout', 'aria-label': 'Ajouter une prise alimentaire' },
-      el('span', { class: 'icone', 'aria-hidden': 'true' }, '+'), el('span', {}, 'Prise'));
-  }
-  return el('button', {
-    type: 'button', class: 'nav-ajout', 'aria-label': `${contextuel} : ajouter`,
-    onclick: () => contexte.actionCentrale?.(),
-  }, el('span', { class: 'icone', 'aria-hidden': 'true' }, '+'), el('span', {}, contextuel));
-}
-
-function navigationBasse(ongletActif, nom, params) {
+// Navigation basse à 5 onglets, Journal au centre (docs/03 §3.2, F-NAV-01). Les actions de création
+// passent par le bouton d'action flottant (bouton-flottant.js).
+function navigationBasse(ongletActif) {
   const lien = (onglet, icone, libelle) => el('a', {
     href: `#/${onglet}`, 'aria-current': onglet === ongletActif ? 'page' : false,
-  }, el('span', { class: 'icone', 'aria-hidden': 'true' }, icone), el('span', {}, libelle));
+  }, el('span', { class: 'icone', 'aria-hidden': 'true' }, icone), el('span', { class: 'libelle' }, libelle));
   return el('nav', { class: 'nav-basse', 'aria-label': 'Navigation principale' },
     lien('accueil', '🏠', 'Accueil'),
+    lien('analyse', '📊', 'Analyse'),
     lien('journal', '📖', 'Journal'),
-    boutonCentral(nom, params),
     lien('referentiel', '🥕', 'Référentiel'),
     lien('configuration', '⚙️', 'Configuration'));
 }
@@ -102,7 +91,14 @@ function coquille(route, contenu, nom, params) {
   }
   if (estTest) elements.push(el('div', { class: 'bandeau-test', role: 'note' }, 'Mandant TEST — données d\'essai'));
   elements.push(contenu);
-  if (!route.pleinEcran) elements.push(navigationBasse(route.onglet, nom, params));
+  if (!route.pleinEcran) {
+    const fab = boutonFlottant(nom, params);
+    if (fab) {
+      contenu.classList.add('contenu--fab'); // marge basse : la dernière ligne n'est pas masquée
+      elements.push(fab);
+    }
+    elements.push(navigationBasse(route.onglet));
+  }
   return elements;
 }
 

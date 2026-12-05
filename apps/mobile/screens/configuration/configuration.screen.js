@@ -1,5 +1,6 @@
 // E-06 — Configuration (docs/03 §5.6). Sections : types de prise alimentaire (#/configuration/types),
-// bases courantes (/bases), cibles nutritionnelles (/cibles), compte et mandant (écran de base).
+// bases courantes (/bases), cibles nutritionnelles (/cibles), import des aliments (/import, F-CFG-05),
+// compte et mandant (écran de base). Import / export via le bouton d'action flottant (app.js, F-NAV-01).
 import { el, remplacer } from '../../dom.js';
 import { confirmer, bandeauErreur } from '../../ui.js';
 import { quitterSession, recharger } from '../../navigation.js';
@@ -8,6 +9,7 @@ import { barreSections } from './commun.js';
 import { afficherTypes } from './types.js';
 import { afficherBases } from './bases.js';
 import { afficherCibles } from './cibles.js';
+import { afficherImport } from './import-export.js';
 
 const LIBELLES = { REAL: 'Usage réel', TEST: 'Essais et tests' };
 
@@ -16,6 +18,7 @@ export function afficher(conteneur, contexte, params = []) {
     case 'types': return afficherTypes(conteneur, contexte);
     case 'bases': return afficherBases(conteneur, contexte);
     case 'cibles': return afficherCibles(conteneur, contexte);
+    case 'import': return afficherImport(conteneur, contexte);
     default: return afficherCompte(conteneur, contexte);
   }
 }

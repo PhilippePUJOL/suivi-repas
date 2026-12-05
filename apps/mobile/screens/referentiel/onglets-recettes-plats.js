@@ -17,8 +17,8 @@ import { ouvrirFichePlat } from './fiche-plat.js';
 const NATURES = {
   recette: {
     singulier: 'recette', pluriel: 'recettes', icone: ICONE_RECETTE, genre: 'f',
-    creer: '+ Créer une recette', recherche: 'Rechercher une recette',
-    vide: 'Aucune recette pour l\'instant. Créez-en une avec le bouton « + Créer une recette ».',
+    recherche: 'Rechercher une recette',
+    vide: 'Aucune recette pour l\'instant. Créez-en une avec le bouton « + ».',
     lister: listerRecettes,
     archiver: archiverRecette,
     resume: (r) => {
@@ -28,8 +28,8 @@ const NATURES = {
   },
   plat: {
     singulier: 'plat préparé', pluriel: 'plats préparés', icone: ICONE_PLAT_PREPARE, genre: 'm',
-    creer: '+ Créer un plat préparé', recherche: 'Rechercher un plat préparé',
-    vide: 'Aucun plat préparé pour l\'instant. Créez-en un avec le bouton « + Créer un plat préparé ».',
+    recherche: 'Rechercher un plat préparé',
+    vide: 'Aucun plat préparé pour l\'instant. Créez-en un avec le bouton « + ».',
     lister: listerPlatsPrepares,
     archiver: archiverPlatPrepare,
     resume: (p) => {
@@ -131,8 +131,6 @@ function afficherListe(conteneur, contexte, nature) {
   }
 
   remplacer(conteneur,
-    el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-      el('button', { class: 'bouton bouton--principal', type: 'button', onclick: () => ouvrirFiche(null) }, n.creer)),
     zoneErreur,
     recherche,
     zonePuces,

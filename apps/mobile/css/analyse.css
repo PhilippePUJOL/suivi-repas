@@ -1,0 +1,71 @@
+/* E-07 — Analyse de la journée (docs/03 §5.3bis). Styles propres à l'écran : ajouter ici, sans toucher à app.css. */
+
+.analyse h2 { font-size: var(--taille-m); }
+
+/* Légende des prises (une teinte par prise, ordre chronologique) */
+.analyse-legende { display: flex; flex-wrap: wrap; gap: var(--espace-1) var(--espace-3); margin: 0; padding: 0; list-style: none; font-size: var(--taille-s); }
+.analyse-legende li { display: inline-flex; align-items: center; gap: var(--espace-1); white-space: nowrap; }
+.analyse-pastille { display: inline-block; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+/* Bloc A : une barre empilée par grandeur, valeur du jour au-dessus (étiquettes hors de la barre) */
+.analyse-barres { display: flex; flex-direction: column; gap: var(--espace-2); }
+.analyse-barre-tete { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--espace-2); font-size: var(--taille-s); }
+.analyse-barre-libelle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.analyse-barre-valeur { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.analyse-barre--sous .analyse-barre-libelle { padding-left: var(--espace-4); color: var(--couleur-texte-secondaire); }
+.analyse-piste { display: flex; height: 12px; margin-top: 2px; border-radius: 6px; overflow: hidden; background: var(--couleur-fond); }
+.analyse-barre--sous .analyse-piste { height: 8px; margin-left: var(--espace-4); }
+.analyse-segment { display: block; height: 100%; }
+.analyse-segment + .analyse-segment { box-shadow: inset 1px 0 0 var(--couleur-surface); }
+
+/* Conteneur défilable horizontalement avec indice visuel (dégradé et chevron à droite) */
+.defilant { position: relative; }
+.defilant-zone { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.defilant::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--couleur-surface));
+  opacity: 0; transition: opacity var(--duree);
+}
+.defilant-chevron {
+  position: absolute; right: 2px; top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none;
+  font-size: var(--taille-l); font-weight: 700; color: var(--couleur-principale); opacity: 0; transition: opacity var(--duree);
+}
+.defilant.a-droite::after, .defilant.a-droite .defilant-chevron { opacity: 1; }
+
+/* Tableau prises × grandeurs, première colonne figée */
+.analyse-tableau { border-collapse: separate; border-spacing: 0; font-size: var(--taille-s); font-variant-numeric: tabular-nums; }
+.analyse-tableau th, .analyse-tableau td { padding: var(--espace-1) var(--espace-2); white-space: nowrap; border-bottom: 1px solid var(--couleur-bordure); }
+.analyse-tableau thead th { font-size: var(--taille-xs); font-weight: 600; color: var(--couleur-texte-secondaire); text-align: right; vertical-align: bottom; }
+.analyse-tableau thead th:first-child, .analyse-tableau tbody th, .analyse-tableau tfoot th { text-align: left; }
+.analyse-tableau .unite { font-weight: 400; }
+.analyse-tableau td.nombre { text-align: right; }
+.analyse-tableau tbody th { font-weight: 400; }
+.analyse-tableau tfoot th, .analyse-tableau tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--couleur-bordure); }
+.analyse-tableau tr > :first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--couleur-surface);
+  max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--couleur-bordure);
+}
+
+/* Bloc B : classement */
+.analyse-entete-classement { flex-wrap: nowrap; }
+.analyse-entete-classement h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.analyse-sens { flex: 0 0 auto; white-space: nowrap; }
+.analyse-rail .rail-puces > .puce[aria-pressed="true"] { font-weight: 600; }
+.analyse-element + .analyse-element { border-top: 1px solid var(--couleur-bordure); }
+.analyse-ligne {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 52px;
+  padding: var(--espace-2) var(--espace-3); text-align: left; border: 0; background: var(--couleur-surface);
+  font: inherit; color: inherit; cursor: pointer;
+}
+.analyse-ligne-tete { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--espace-2); min-width: 0; }
+.analyse-ligne-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.analyse-ligne-nom.element-supprime { font-weight: 400; }
+.analyse-ligne-tete .badge { flex: 0 0 auto; }
+.analyse-ligne-valeur { flex: 0 0 auto; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--couleur-principale); }
+.analyse-ligne-part { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--espace-2); min-width: 0; font-size: var(--taille-s); }
+.analyse-mini-piste { flex: 0 0 56px; height: 6px; border-radius: 3px; background: var(--couleur-principale-douce); overflow: hidden; }
+.analyse-mini-barre { display: block; height: 100%; background: var(--couleur-principale); }
+.analyse-part { flex: 0 0 auto; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.analyse-ligne-prise { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--couleur-texte-secondaire); }
+.analyse-ligne-autres { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); }
+.analyse-detail { padding: 0 var(--espace-3) var(--espace-3) var(--espace-5); }

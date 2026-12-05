@@ -7,16 +7,18 @@ import { dateLocale } from '../../shared/utils/fenetre-temporelle.js';
 export const contexte = {
   session: null,
   mandant: null, // { id, code, libelle }
-  dateSelectionnee: dateLocale(new Date()), // date partagée Accueil / Journal (docs/03 §3.5)
+  dateSelectionnee: dateLocale(new Date()), // date partagée Accueil / Analyse / Journal (docs/03 §3.5)
   messageConnexion: null, // message à afficher sur l'écran de connexion
   ecranPrecedent: 'accueil', // retour après « Annuler » dans la saisie
-  actionCentrale: null, // fonction du bouton central contextuel (Créer, Type, Base, Poids)
+  actionCentrale: null, // action « + » de l'écran affiché, déclenchée par le bouton d'action flottant (F-NAV-01)
+  ongletReferentiel: null, // onglet du référentiel affiché (aliments, recettes, plats)
+  creationDemandee: null, // création demandée depuis le menu du bouton flottant du référentiel, à ouvrir à l'arrivée
   priseMiseEnEvidence: null, // id de la prise enregistrée, mise en évidence dans le journal
   passagePrise: false, // la saisie suivante est ouverte par un passage d'une prise à l'autre (F-EDIT-06)
   bouclePrises: null, // { date, ids } : prises parcourues par ce passage, figées à l'ouverture de la saisie
 };
 
-// Action du bouton central du bandeau du bas, propre à l'écran affiché (docs/03 §3.2).
+// Action « + » propre à l'écran affiché, déclenchée par le bouton d'action flottant (docs/03 §3.2, F-NAV-01).
 export function definirActionCentrale(fn) {
   contexte.actionCentrale = fn;
   return () => { if (contexte.actionCentrale === fn) contexte.actionCentrale = null; };
