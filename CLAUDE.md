@@ -26,6 +26,10 @@ Application PWA mobile de suivi nutritionnel personnel (MVP), JavaScript vanilla
 
 ## Git
 - Pousser directement sur `main` par défaut (décision de Philippe, 05/12/2026) : pas de branche ni de pull request, sauf demande explicite.
+- **Nettoyage par défaut après chaque livraison** (décision de Philippe, 05/12/2026), sans attendre de demande :
+  - supprimer les fichiers temporaires créés pendant le travail (patchs, copies, sauvegardes éphémères hors `docs/_sauvegardes/`) et les fichiers `.lock` vides laissés par git ;
+  - supprimer les branches (distantes et locales) entièrement fusionnées dans `main`, après avoir vérifié qu'elles n'ont aucun commit en avance (`ahead_by = 0`) ; ne jamais supprimer une branche qui porte des commits absents de `main` ;
+  - si l'environnement refuse une suppression (proxy GitHub, droits du dossier), le dire à Philippe avec la liste exacte et la commande ou le lien pour le faire, sans contourner le refus.
 
 ## Rendu mobile (`NFR-SUP-UI-01`, docs/04 §6.2)
 - Avant de pousser un écran modifié : le contrôler à 360 px et 393 px de large, police agrandie à 130 %, puis sur l'appareil réel de Philippe (Samsung S23) quand il peut le valider.
