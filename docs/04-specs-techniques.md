@@ -519,6 +519,7 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - cibles tactiles ≥ 44×44 px (exception : champs de saisie, 36 px de haut, zone tactile 40 px) ;
   - focus / libellés ;
   - clavier virtuel (`docs/03` §4.9) : balise viewport `interactive-widget=resizes-content` (Chrome Android), repli par `visualViewport` (variable CSS `--clavier`, classe `clavier-ouvert`, iOS) dans `apps/mobile/clavier.js` ; `enterkeyhint` posé dynamiquement à la prise de focus (`next` puis `done` sur le dernier champ, `search` pour une recherche) ; Entrée n'enregistre jamais ;
+  - affichage mobile (`NFR-SUP-UI-01`) : chaque écran modifié est contrôlé à 360 px et 393 px de large, avec police agrandie à 130 % ;
   - `prefers-reduced-motion` ;
   - exigences de fluidité / rapidité.
 
@@ -530,3 +531,4 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
 | `NFR-SUP-AUTH-01` | Cycle complet d'authentification (initialisation, Google OAuth, sélection préalable du `Mandant`, déconnexion, renouvellement / expiration, erreurs) sans fuite de jeton ni fausse session active. | Tests ciblés de `auth.service.js` et `mandant.service.js` sur sessions absentes, valides, expirées et en erreur. |
 | `NFR-SUP-REL-01` | Vérification systématique des erreurs Supabase et des erreurs réseau ; jamais de fausse réussite ; préservation des saisies utilisateur. | Tests ciblés des services en erreur / refus / réseau + scénarios de coupure réseau en saisie. |
 | `NFR-SUP-MAINT-01` | Toute évolution de schéma, de contrainte ou de RLS passe par une nouvelle migration versionnée dans `supabase/migrations/`, sans réécrire l'historique appliqué. | Inspection des migrations + réinitialisation / application locale via Supabase CLI. |
+| `NFR-SUP-UI-01` | Chaque écran reste lisible et sans chevauchement de 320 à 430 px de large, texte agrandi jusqu'à 130 % : les lignes d'en-tête (titre + valeur) ne passent pas à la ligne, et une étiquette ne se positionne jamais à l'intérieur d'un élément dimensionné en pourcentage mais dans la zone qui le contient. | Avant chaque push : contrôle aux largeurs 360 et 393 px, police 130 % (outils de développement du navigateur), puis sur l'appareil réel (Samsung S23). Captures automatisées comparées (Playwright) : à outiller. |

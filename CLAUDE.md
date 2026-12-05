@@ -26,3 +26,8 @@ Application PWA mobile de suivi nutritionnel personnel (MVP), JavaScript vanilla
 
 ## Git
 - Pousser directement sur `main` par défaut (décision de Philippe, 05/12/2026) : pas de branche ni de pull request, sauf demande explicite.
+
+## Rendu mobile (`NFR-SUP-UI-01`, docs/04 §6.2)
+- Avant de pousser un écran modifié : le contrôler à 360 px et 393 px de large, police agrandie à 130 %, puis sur l'appareil réel de Philippe (Samsung S23) quand il peut le valider.
+- CSS : une ligne d'en-tête (titre + valeur) reste sur une ligne (`flex-wrap: nowrap`, `min-width: 0`, `white-space: nowrap` sur la valeur) ; une étiquette n'est jamais placée à l'intérieur d'un élément dimensionné en pourcentage.
+- Les captures d'écran automatisées (Playwright) ne sont pas encore en place.
