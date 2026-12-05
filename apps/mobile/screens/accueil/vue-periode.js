@@ -7,7 +7,7 @@ import { lireCaloriesActivesPeriode } from '../../../../shared/services/calories
 import { formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
   ciblesEffectivesDuJour, moyenneCiblesEffectives, positionner, ecartACible, libellePosition, libelleEnergieSurCible,
-  nuanceEcart, sommesEnergieEtDepense, formaterCompact,
+  nuanceEcart, ecartMoyenEnergie, formaterCompact,
 } from '../../../../shared/utils/cible-nutritionnelle.js';
 import {
   agregatsParJour, agregatPeriode, joursDeLaSemaine, septDerniersJours,
@@ -45,8 +45,11 @@ function premierJourIncomplet(jours) {
   return jours.find((j) => j.agregat.estIncomplet)?.date ?? jours.find((j) => j.nbPrises > 0)?.date;
 }
 
-/** Carte « Moyenne journalière » + agrégat de la période, communes aux vues Semaine et 7 jours. */
-function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode }) {
+/**
+ * Carte « Moyenne journalière », commune aux vues Semaine et 7 jours, suivie de l'agrégat de la période
+ * dans la vue Semaine seulement : la vue 7 jours n'affiche que des moyennes, sans texte explicatif (F-DASH-03).
+ */
+function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode, avecAgregat = true }) {
   const avecPrises = jours.filter((j) => j.nbPrises > 0);
   const surIncompletude = () => versJournal(premierJourIncomplet(jours));
 
@@ -59,13 +62,14 @@ function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, tit
   } else {
     const n = periode.nbJoursAvecPrises;
     moyenne.append(
-      el('p', { class: 'texte-secondaire' }, `Moyenne sur ${n} jour${n > 1 ? 's' : ''} avec prises`),
+      avecAgregat && el('p', { class: 'texte-secondaire' }, `Moyenne sur ${n} jour${n > 1 ? 's' : ''} avec prises`),
       construireBarres({
         valeurs: periode.moyenne, cibles: ciblesMoyennes(cibles, poids, avecPrises, actives), avecEnergie: true,
         causes: periode.causes, surIncompletude,
       }));
   }
 
+  if (!avecAgregat) return [moyenne];
   const agregat = el('section', { class: 'carte pile', 'aria-labelledby': 'titre-agregat' },
     el('div', { class: 'ligne' },
       el('h2', { id: 'titre-agregat', class: 'texte-secondaire grandit' }, `Agrégat nutritionnel ${titrePeriode}`),
@@ -178,25 +182,32 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const grille = el('div', { class: 'graphe__grille' }, colonnes);
   grille.style.setProperty('--zero', `${positionZero}%`);
 
-  // Énergie consommée / dépense énergétique cumulées, sur les seuls jours où les deux sont connues.
-  const sommes = avecCible
-    ? sommesEnergieEtDepense(jours.map((j, i) => ({ energie: energies[i], nbPrises: j.nbPrises, cible: effectives[i] })))
+  // Écart moyen à la dépense énergétique, sur les seuls jours où les deux sont connues (F-DASH-03).
+  const moyen = avecCible
+    ? ecartMoyenEnergie(jours.map((j, i) => ({ energie: energies[i], nbPrises: j.nbPrises, cible: effectives[i] })))
     : null;
-  const ligneSommes = sommes && el('p', {
-    class: 'graphe__sommes',
-    'aria-label': `Sur ${sommes.nbJours} jour${sommes.nbJours > 1 ? 's' : ''} : ${formaterCompact('energie_kcal', sommes.consommee)} kilocalories consommées sur ${formaterCompact('energie_kcal', sommes.depense)} kilocalories dépensées`,
-  },
-  el('span', { class: 'texte-secondaire' }, `Consommé / dépensé sur ${sommes.nbJours} jour${sommes.nbJours > 1 ? 's' : ''} : `),
-  el('strong', {}, `${formaterCompact('energie_kcal', sommes.consommee)} / ${formaterCompact('energie_kcal', sommes.depense)} kcal`));
-
-  const legende = avecCible
-    ? 'Énergie consommée moins dépense énergétique du jour (cible d\'énergie + calories actives) : au-dessus de la ligne, apport supérieur à la dépense (orange) ; au-dessous, inférieur (bleu) ; en vert, écart de 100 kcal au plus (dans la cible). Plus la teinte est foncée, plus l\'écart est grand (seuils 300 et 500 kcal).'
-    : 'Énergie de chaque jour (kcal). Définissez une cible d\'énergie pour voir les écarts.';
+  let ligneEcartMoyen = null;
+  if (moyen) {
+    const nuance = nuanceEcart(moyen.ecart);
+    const valeur = formaterCompact('energie_kcal', moyen.ecart);
+    const nul = valeur === '0';
+    const symbole = nuance.sens === 'cible' ? '✓' : nuance.sens === 'positif' ? '↑' : '↓';
+    const texte = `${symbole} ${!nul && moyen.ecart > 0 ? '+' : ''}${valeur} kcal/j`;
+    const n = moyen.nbJours;
+    const sensLu = nuance.sens === 'cible' ? 'dans la cible'
+      : nuance.sens === 'positif' ? 'au-dessus de la dépense' : 'sous la dépense';
+    ligneEcartMoyen = el('p', {
+      class: 'graphe__ecart-moyen',
+      'aria-label': `Écart moyen de ${valeur.replace('−', '')} kilocalories par jour, ${sensLu}, sur ${n} jour${n > 1 ? 's' : ''}`,
+    },
+    el('span', { class: 'texte-secondaire' }, 'Écart moyen '),
+    el('strong', { class: `pastille-ecart pastille-ecart--${nuance.sens}-${nuance.niveau}` }, texte),
+    el('span', { class: 'texte-secondaire' }, ` · ${n} j`));
+  }
 
   return el('section', { class: `carte pile graphe${avecCible ? ' graphe--ecarts' : ''}`, 'aria-labelledby': 'titre-graphe' },
     el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la dépense énergétique' : 'Énergie par jour'),
-    el('p', { class: 'texte-secondaire' }, legende),
-    ligneSommes,
+    ligneEcartMoyen,
     grille,
     lignePied);
 }
@@ -217,7 +228,7 @@ export async function construireVue7Jours({ mandantId, cibles, poids, versJourna
     titre: '7 derniers jours',
     blocs: [
       graphique({ jours, cibles, poids, actives, versJournal }),
-      ...blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode: 'des 7 jours' }),
+      ...blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, titrePeriode: 'des 7 jours', avecAgregat: false }),
     ],
   };
 }

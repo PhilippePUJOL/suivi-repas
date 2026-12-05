@@ -180,6 +180,11 @@
 - **Périmètre / Exclusions** : Les jours sans aucune prise alimentaire sont exclus du calcul.
 - **Synonymes proscrits** : Aucun à ce stade.
 
+### Écart moyen
+- **Définition** : Moyenne, sur une période, de l'écart journalier entre l'énergie consommée (agrégat nutritionnel des prises alimentaires) et la dépense énergétique du jour, soit la somme de l'énergie consommée moins la somme de la dépense énergétique, divisée par le nombre de jours retenus. Exprimé en kcal par jour.
+- **Périmètre / Exclusions** : Seuls les jours où les deux valeurs sont connues (au moins une prise alimentaire et une cible d'énergie) sont retenus, journée en cours incluse. Porte uniquement sur l'énergie. Ne désigne ni la *moyenne journalière* ni un écart à la cible d'une autre grandeur.
+- **Synonymes proscrits** : *Solde moyen*, *Bilan moyen*, *Déficit moyen*.
+
 ### Utilisateur autorisé
 - **Définition** : Personne dont le compte Google figure dans la liste des utilisateurs autorisés, tenue exclusivement par l'administrateur dans le projet Supabase.
 - **Périmètre / Exclusions** : Seul un utilisateur autorisé accède aux données. Chaque utilisateur autorisé dispose de ses propres données, sans partage.

@@ -12,6 +12,8 @@ export const contexte = {
   ecranPrecedent: 'accueil', // retour après « Annuler » dans la saisie
   actionCentrale: null, // fonction du bouton central contextuel (Créer, Type, Base, Poids)
   priseMiseEnEvidence: null, // id de la prise enregistrée, mise en évidence dans le journal
+  passagePrise: false, // la saisie suivante est ouverte par un passage d'une prise à l'autre (F-EDIT-06)
+  bouclePrises: null, // { date, ids } : prises parcourues par ce passage, figées à l'ouverture de la saisie
 };
 
 // Action du bouton central du bandeau du bas, propre à l'écran affiché (docs/03 §3.2).

@@ -77,7 +77,16 @@
 .graphe__barre--negatif-2 { background: var(--ecart-negatif-2); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
 .graphe__barre--negatif-3 { background: var(--ecart-negatif-3); }
 .graphe__barre--negatif-4 { background: var(--ecart-negatif-4); }
-.graphe__sommes { margin: 0; font-variant-numeric: tabular-nums; }
+.graphe__ecart-moyen { margin: 0; font-variant-numeric: tabular-nums; }
+/* Écart moyen : même code couleur que les barres ; texte foncé sur les nuances claires (contraste ≥ 4,5:1). */
+.pastille-ecart { display: inline-block; padding: 1px var(--espace-2); border-radius: 999px; color: #fff; }
+.pastille-ecart--cible-1 { background: var(--couleur-dans-cible); }
+.pastille-ecart--positif-2 { background: var(--ecart-positif-2); color: var(--couleur-texte); }
+.pastille-ecart--positif-3 { background: var(--ecart-positif-3); }
+.pastille-ecart--positif-4 { background: var(--ecart-positif-4); }
+.pastille-ecart--negatif-2 { background: var(--ecart-negatif-2); color: var(--couleur-texte); }
+.pastille-ecart--negatif-3 { background: var(--ecart-negatif-3); }
+.pastille-ecart--negatif-4 { background: var(--ecart-negatif-4); }
 .graphe__jour { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); text-transform: capitalize; }
 .graphe__date { font-size: var(--taille-s); font-weight: 600; }
 .graphe__detail { margin: 0; font-weight: 600; }
