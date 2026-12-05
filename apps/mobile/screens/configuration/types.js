@@ -131,7 +131,7 @@ export function afficherTypes(conteneur, contexte) {
     return el('li', { class: 'config-item carte', 'data-id': t.id }, ligneGlissante({
       contenu,
       actions: [
-        { libelle: 'Archiver', ariaLabel: `Archiver ${t.libelle}`, onclick: () => archiver(t) },
+        { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${t.libelle}`, onclick: () => archiver(t) },
         { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
       ],
     }));
@@ -174,7 +174,7 @@ export function afficherTypes(conteneur, contexte) {
     try {
       const possible = actionsPossibles(t, await compterPrisesDuType(mandantId, t.id));
       if (!possible.archiver) { notifier(possible.raison); return; }
-      if (!(await confirmer({ message: `Archiver « ${t.libelle} » ? Il ne sera plus proposé pour les nouvelles prises ; l'historique reste intact.`, libelleOui: 'Archiver' }))) return;
+      if (!(await confirmer({ message: `Archiver « ${t.libelle} » ? Il ne sera plus proposé pour les nouvelles prises ; l'historique reste intact.`, libelleOui: 'Archiver', archiver: true }))) return;
       await archiverType(mandantId, t.id);
       notifier(`« ${t.libelle} » est archivé.`);
       await charger();

@@ -1,6 +1,6 @@
 // Glisser pour agir (swipe-to-action, docs/03 §4.12) : une ligne de liste dont les actions autres que le
-// clic sont des boutons dédiés. Un glissement vers la gauche révèle les actions à droite ; un second
-// glissement vers la gauche révèle les actions annexes, s'il y en a ; un glissement vers la droite révèle
+// clic sont des boutons dédiés. Un glissement vers la gauche révèle les actions à droite (un seul cran ;
+// `annexes` n'est plus utilisé par les écrans) ; un glissement vers la droite révèle
 // les actions de gauche, s'il y en a. Le geste n'est retenu que s'il est nettement horizontal :
 // `touch-action: pan-y` laisse le défilement vertical au navigateur, et aucune entrée d'historique n'est
 // créée (le bouton Retour reste inchangé). Les boutons restent accessibles au clavier (le focus révèle tout).
@@ -17,14 +17,14 @@ document.addEventListener('pointerdown', (e) => {
 /**
  * @param {object} p
  * @param {Node|Node[]} p.contenu contenu de la ligne (le clic simple reste géré par ce contenu)
- * @param {{libelle:string, onclick:Function, danger?:boolean, ariaLabel?:string}[]} p.actions actions principales (à droite)
- * @param {{libelle:string, onclick:Function, danger?:boolean, ariaLabel?:string}[]} [p.annexes] actions annexes (second glissement vers la gauche)
- * @param {{libelle:string, onclick:Function, danger?:boolean, ariaLabel?:string}[]} [p.gauche] actions révélées à gauche par un glissement vers la droite
+ * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} p.actions actions principales (à droite)
+ * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.annexes] actions annexes (second glissement vers la gauche)
+ * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.gauche] actions révélées à gauche par un glissement vers la droite
  * @param {string} [p.classe] classes ajoutées à la ligne
  */
 export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '' }) {
   const bouton = (a) => el('button', {
-    class: `glisser__action${a.danger ? ' glisser__action--danger' : ''}`, type: 'button', 'aria-label': a.ariaLabel ?? a.libelle,
+    class: `glisser__action${a.danger ? ' glisser__action--danger' : ''}${a.archiver ? ' glisser__action--archiver' : ''}`, type: 'button', 'aria-label': a.ariaLabel ?? a.libelle,
     onclick: (e) => { e.stopPropagation(); fermer(); a.onclick(e); },
   }, a.libelle);
   const groupe = (liste) => (liste.length > 0 ? el('div', { class: 'glisser__groupe' }, liste.map(bouton)) : null);

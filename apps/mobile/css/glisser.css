@@ -11,7 +11,8 @@
   background: var(--couleur-principale); color: var(--couleur-principale-texte);
 }
 .glisser__groupe:first-child:not(:last-child) .glisser__action { background: var(--couleur-texte-secondaire); }
-.glisser__action--danger { background: var(--couleur-danger); color: #fff; }
+.glisser__groupe .glisser__action.glisser__action--danger { background: var(--couleur-danger); color: #fff; }
+.glisser__groupe .glisser__action.glisser__action--archiver { background: var(--couleur-archiver); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .glisser__contenu { transition: none; } }
 .detail-referentiel { padding: var(--espace-2) var(--espace-3) var(--espace-3); border-bottom: 1px solid var(--couleur-bordure); }
 .glisser--carte { border-radius: var(--rayon-m); box-shadow: var(--ombre); }

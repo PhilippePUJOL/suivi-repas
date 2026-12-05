@@ -109,9 +109,9 @@ function afficherAliments(conteneur, contexte) {
         { libelle: 'Modifier', ariaLabel: `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a) },
         a.est_archive
           ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, false)) charger(); } }
-          : { libelle: 'Archiver', ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true)) charger(); } },
+          : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true)) charger(); } },
+        { libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } },
       ],
-      annexes: [{ libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } }],
     });
   }
 

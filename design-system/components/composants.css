@@ -12,6 +12,7 @@
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 .bouton--principal { background: var(--couleur-principale); color: var(--couleur-principale-texte); border-color: var(--couleur-principale); font-weight: 600; }
 .bouton--danger { color: var(--couleur-danger); border-color: var(--couleur-danger); }
+.bouton--archiver { background: var(--couleur-archiver); color: #fff; border-color: var(--couleur-archiver); font-weight: 600; }
 .bouton--discret { border-color: transparent; background: transparent; }
 .bouton--large { width: 100%; }
 .bouton--icone { padding: 0; width: var(--cible-tactile); }

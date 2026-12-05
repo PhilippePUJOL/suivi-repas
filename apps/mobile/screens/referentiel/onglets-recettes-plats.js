@@ -98,9 +98,9 @@ function afficherListe(conteneur, contexte, nature) {
         { libelle: 'Modifier', ariaLabel: `Modifier ${e.nom}`, onclick: () => ouvrirFiche(e) },
         e.est_archive
           ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${e.nom}`, onclick: () => restaurer(e) }
-          : { libelle: 'Archiver', ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true)) charger(); } },
+          : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true)) charger(); } },
+        { libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } },
       ],
-      annexes: [{ libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } }],
     });
   }
 

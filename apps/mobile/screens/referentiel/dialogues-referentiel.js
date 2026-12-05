@@ -12,7 +12,7 @@ export function choisirModeSuppression(titre, message) {
     remplacer(feuille,
       el('p', {}, message),
       el('div', { class: 'pile' },
-        el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: choisir('ARCHIVER') }, 'Archiver'),
+        el('button', { class: 'bouton bouton--archiver bouton--large', type: 'button', onclick: choisir('ARCHIVER') }, 'Archiver'),
         el('p', { class: 'texte-secondaire' }, 'Il ne sera plus proposé, l\'historique reste intact.'),
         el('button', { class: 'bouton bouton--danger bouton--large', type: 'button', onclick: choisir('SUPPRIMER') }, 'Supprimer définitivement'),
         el('p', { class: 'texte-secondaire' }, 'Les lignes concernées afficheront « Élément supprimé » et compteront pour 0.'),

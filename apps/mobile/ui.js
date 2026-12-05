@@ -100,12 +100,12 @@ export function barreActions(...boutons) {
 }
 
 // ---------- Dialogue de confirmation (docs/03 §4.6). Renvoie une promesse booléenne.
-export function confirmer({ message, libelleOui = 'Confirmer', libelleNon = 'Annuler', danger = false }) {
+export function confirmer({ message, libelleOui = 'Confirmer', libelleNon = 'Annuler', danger = false, archiver = false }) {
   return new Promise((resoudre) => {
     let reponse = false;
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Confirmation', surFermeture: () => resoudre(reponse) });
     const oui = el('button', {
-      class: `bouton bouton--large ${danger ? 'bouton--danger' : 'bouton--principal'}`, type: 'button',
+      class: `bouton bouton--large ${danger ? 'bouton--danger' : archiver ? 'bouton--archiver' : 'bouton--principal'}`, type: 'button',
       onclick: () => { reponse = true; fermer(); },
     }, libelleOui);
     remplacer(feuille,
