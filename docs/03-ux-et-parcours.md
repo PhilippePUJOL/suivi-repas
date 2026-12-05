@@ -57,7 +57,7 @@ Une barre de navigation basse fixe, présente sur tous les écrans authentifiés
 | Écran | Libellé | Action |
 | :--- | :--- | :--- |
 | E-02 Accueil, E-03 Journal | **Prise** | Ouvre E-04 en création avec la date du jour (ou la date affichée sur E-03), l'heure courante et le type présélectionné (`F-EDIT-01`). |
-| E-05 Référentiel (onglets Aliments, Recettes, Plats préparés) | **Créer** | Ouvre la fiche de création de l'élément de l'onglet actif (5.5). Sur l'écran d'import, le bouton redevient **Prise**. |
+| E-05 Référentiel (liste unique) | **Créer** | Ouvre un menu **Créer un aliment / une recette / un plat préparé** (5.5). Sur l'écran d'import, le bouton redevient **Prise**. |
 | E-06 Configuration, menu principal | **Prise** | Ouvre E-04 en création. |
 | E-06 > Types de prise alimentaire | **Type** | Ouvre la fiche *Ajouter un type*. |
 | E-06 > Bases courantes | **Base** | Ouvre la feuille *Ajouter une base courante*. |
@@ -151,7 +151,7 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 
 * Feuille plein écran avec champ de recherche focalisé et clavier ouvert.
 * Résultats mêlant `Aliments`, `Recettes` et `Plats préparés` **actifs** du `Mandant` (éléments archivés exclus, `RG-SUP-02`), chacun précédé d'une icône de nature (aliment / recette / plat préparé) et suivi de ses badges (`Non évalué`, `Partiellement évalué`).
-* Correspondance insensible à la casse et aux accents.
+* Correspondance **tolérante** (module transverse `shared/utils/recherche-texte.js`, `04` §3.11) : insensible à la casse, aux accents (e, é, è, ê ; i, ï…) et aux ligatures (`oe` = `œ`, `ae` = `æ`) ; tous les mots saisis doivent figurer dans le nom, quel que soit leur ordre. La même règle s'applique à **toute recherche textuelle de l'application** (Référentiel, recherche unifiée, bases courantes, recherche d'aliments d'une recette, banque d'icônes).
 * Dernière proposition de la liste, toujours visible dès qu'un texte est saisi : **« Créer l'aliment « <texte saisi> » »** (`RG-REF-02`).
 * Utilisée en mode restreint aux `Aliments` dans la fiche de recette (avec l'action « Créer l'aliment », `RG-REF-02`) et dans la configuration des bases courantes (sans création). Un `Plat préparé` ou une `Recette` ne se crée jamais à la volée : uniquement depuis E-05.
 
@@ -396,16 +396,18 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 ### 5.5. E-05 — Référentiel (`referentiel`)
 
-**Structure** : trois onglets en haut d'écran : **Aliments**, **Recettes**, **Plats préparés**. Menu `⋯` : **Importer des aliments**, **Exporter les aliments** (`F-CAT-04`). Bouton `+` flottant pour créer dans l'onglet actif.
+**Structure** : une **liste unique** mêlant `Aliments`, `Recettes` et `Plats préparés` (plus d'onglets). En tête, sur **une même ligne**, le champ de recherche et le bouton **Filtre** (compteur des filtres actifs, ex. « Filtre (2) »). Menu `⋯` : **Importer des aliments**, **Exporter les aliments** (`F-CAT-04`). Bouton `+` flottant : menu de création (aliment, recette, plat préparé).
 
 #### 5.5.1. Listes (`F-CAT-01`)
-* Champ de recherche par nom.
-* Filtres en puces :
-  * **« Aliments non évalués à compléter »** (onglet Aliments ; compteur affiché, ex. « 4 ») ;
-  * **« Afficher les archivés »** (tous les onglets).
+* Champ de recherche par nom, tolérant (4.5), sur la même ligne que le bouton **Filtre**.
+* **Feuille Filtre** (ouverte par le bouton, boutons **Réinitialiser** et **Terminer**) : regroupe tous les filtres, appliqués immédiatement. **Une ligne par option** : libellé à gauche, **interrupteur** (toggle, `role="switch"`, cible ≥ 44 px) à droite :
+  * **Types d'éléments** : trois cases **indépendantes** — Aliments, Recettes, Plats préparés — **toutes cochées par défaut** ; chacune se (dé)coche sans effet sur les autres ; aucune cochée → message invitant à en choisir ;
+  * **« Aliments évalués »** et **« Aliments non évalués à compléter »** (compteurs affichés, ex. « 4 »), **cochés par défaut**, indépendants : ils ne concernent que les aliments et ne masquent jamais les recettes ni les plats préparés ;
+  * **« Éléments actifs »** (non archivés, coché par défaut) et **« Éléments archivés »** (décoché par défaut), compteurs affichés, indépendants : cocher les archivés ne masque pas les actifs, et inversement. Aucun des deux coché → liste vide.
+* Liste triée par ordre alphabétique (français), quel que soit le type ; à nom égal, aliment avant recette avant plat préparé. Chaque ligne garde sa structure et son comportement propres à son type.
 * Chaque ligne : icône, nom, badges, et pour un aliment cuisinable la mention « Se cuisine · × 2,5 » (rendement, ou « rendement à renseigner »).
 * Un tap ouvre la fiche correspondante : pour une **recette**, la feuille en **consultation** (5.5.3) ; pour un aliment ou un plat préparé, la fiche. L'action **Modifier** (glissement) ouvre la fiche recette directement en édition.
-* **Restauration** (`RG-SUP-04`) : avec le filtre « Afficher les archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (également présente dans sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
+* **Restauration** (`RG-SUP-04`) : avec le filtre « Éléments archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (également présente dans sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
 
 #### 5.5.2. Fiche aliment (`F-CAT-01`, `RG-REF-*`, `RG-ETAT-*`)
 * Nom, icône facultative (sélecteur d'icône, 4.11).
@@ -540,7 +542,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 *Critères* : `CA-06` (mise à jour des agrégats de semaine).
 
 ### P-06 — Créer une recette et en consommer une part
-1. E-05 → onglet **Recettes** → `+`.
+1. E-05 → `+` → **Créer une recette**.
 2. Nom « Gâteau au yaourt » ; ajout des aliments avec poids et états ; poids total net laissé vide.
 3. **Enregistrer** : valeurs de la recette entière affichées, pas de valeurs aux 100 g.
 4. E-04 : recherche « gâteau » → feuille d'élément : modes `%` et `Part` seuls (pas de `g`) → `Part` `1/8` → **Ajouter** → **Enregistrer**.

@@ -11,7 +11,7 @@ export const contexte = {
   messageConnexion: null, // message à afficher sur l'écran de connexion
   ecranPrecedent: 'accueil', // retour après « Annuler » dans la saisie
   actionCentrale: null, // action « + » de l'écran affiché, déclenchée par le bouton d'action flottant (F-NAV-01)
-  ongletReferentiel: null, // onglet du référentiel affiché (aliments, recettes, plats)
+  creerDansReferentiel: null, // création d'un élément depuis le Référentiel affiché (aliment, recette, plat)
   creationDemandee: null, // création demandée depuis le menu du bouton flottant du référentiel, à ouvrir à l'arrivée
   priseMiseEnEvidence: null, // id de la prise enregistrée, mise en évidence dans le journal
   passagePrise: false, // la saisie suivante est ouverte par un passage d'une prise à l'autre (F-EDIT-06)

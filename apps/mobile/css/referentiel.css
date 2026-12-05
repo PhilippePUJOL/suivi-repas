@@ -3,3 +3,12 @@
 .referentiel-onglets button { flex: 1; min-height: var(--cible-tactile, 44px); }
 .ligne-recette .segmente button { min-height: var(--cible-tactile, 44px); }
 .ligne-recette input { min-height: var(--cible-tactile, 44px); }
+
+/* Feuille Filtre : une ligne par option, libellé à gauche, interrupteur à droite. */
+.filtre-option { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-3); min-height: var(--cible-tactile, 44px); padding: var(--espace-1) 0; border-bottom: 1px solid var(--couleur-bordure); }
+.filtre-option:last-child { border-bottom: 0; }
+.interrupteur { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 14px; border: 1px solid var(--couleur-bordure); background: var(--couleur-surface); cursor: pointer; transition: background var(--duree, .15s); }
+.interrupteur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--couleur-texte-secondaire); transition: transform var(--duree, .15s); }
+.interrupteur:checked { background: var(--couleur-principale); border-color: var(--couleur-principale); }
+.interrupteur:checked::after { transform: translateX(20px); background: var(--couleur-principale-texte, #fff); }
+.interrupteur:focus-visible { outline: 2px solid var(--couleur-principale); outline-offset: 2px; }

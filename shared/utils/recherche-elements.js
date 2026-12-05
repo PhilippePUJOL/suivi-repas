@@ -3,10 +3,8 @@ import { valeursRecetteEntiere, valeursPlatEntier } from './calcul-nutritionnel.
 import { statutAliment } from './statut-aliment.js';
 import { ICONE_RECETTE, ICONE_PLAT_PREPARE } from './banque-icones.js';
 
-/** Minuscules sans accents, pour une correspondance insensible à la casse et aux accents. */
-export function normaliser(texte) {
-  return String(texte ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
+import { normaliserRecherche as normaliser, correspondRecherche } from './recherche-texte.js';
+export { normaliser };
 
 export const NATURES = Object.freeze({
   ALIMENT: { icone: '🥄', libelle: 'Aliment' },
@@ -31,13 +29,12 @@ export function badgeElement(typeElement, objet) {
  * `types` restreint la recherche (par défaut, les trois natures).
  */
 export function rechercherElements({ aliments = [], recettes = [], plats = [] }, texte, { max = 50, types = ['ALIMENT', 'RECETTE', 'PLAT_PREPARE'] } = {}) {
-  const cle = normaliser(texte);
   const sources = [['ALIMENT', aliments], ['RECETTE', recettes], ['PLAT_PREPARE', plats]];
   const resultats = [];
   for (const [type, liste] of sources) {
     if (!types.includes(type)) continue;
     for (const objet of liste) {
-      if (objet.est_archive || (cle && !normaliser(objet.nom).includes(cle))) continue;
+      if (objet.est_archive || !correspondRecherche(objet.nom, texte)) continue;
       resultats.push({ type_element: type, objet, nom: objet.nom, icone: type === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[type].icone, badge: badgeElement(type, objet) });
     }
   }

@@ -1,6 +1,6 @@
 // E-06 — Bases courantes (docs/03 §5.6.2, F-CFG-02, RG-REF-06, CA-17).
 import { definirActionCentrale } from '../../navigation.js';
-import { el, remplacer, normaliserTexte } from '../../dom.js';
+import { el, remplacer, correspondRecherche } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, notifier, chargement } from '../../ui.js';
 import {
   listerBasesCourantes, listerAlimentsCandidats, definirBaseCourante, modifierGrammageBase,
@@ -102,8 +102,7 @@ export function afficherBases(conteneur, contexte) {
     let choisi = null;
 
     function dessinerResultats() {
-      const t = normaliserTexte(recherche.value);
-      const trouves = candidats.filter((a) => !t || normaliserTexte(a.nom).includes(t)).slice(0, 50);
+      const trouves = candidats.filter((a) => correspondRecherche(a.nom, recherche.value)).slice(0, 50);
       remplacer(zoneResultats,
         trouves.length === 0
           ? el('p', { class: 'texte-secondaire' }, candidats.length === 0 ? 'Tous les aliments actifs sont déjà des bases courantes.' : 'Aucun aliment ne correspond.')

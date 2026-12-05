@@ -1,7 +1,7 @@
 // E-05 — Fiche recette (docs/03 §5.5.3, F-CAT-02, RG-REC-01, RG-ETAT-02, RG-CAL-05, RG-SUP-*) :
 // composition d'aliments avec poids et état à la pesée, poids total net facultatif, valeurs
 // calculées, en feuille plein écran.
-import { el, remplacer, normaliserTexte } from '../../dom.js';
+import { el, remplacer, correspondRecherche } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs, confirmer } from '../../ui.js';
 import { ligneGlissante } from '../../glisser.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
@@ -97,7 +97,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     dessinerResume();
   }
 
-  // Même structure que la ligne du Référentiel (onglets-recettes-plats.js, ligneElement) :
+  // Même structure que la ligne du Référentiel (lignes-referentiel.js, ligneRecettePlat) :
   // icône + nom à gauche, poids puis énergie à droite, badges (état, Non évalué) en seconde ligne.
   function contenuLigne(l, { detail = null, onclick, ariaLabel }) {
     const poids = lireNombre(l.poidsTexte);
@@ -201,8 +201,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     };
 
     function dessiner() {
-      const cle = normaliserTexte(champ.value);
-      const visibles = etat.aliments.filter((a) => !cle || normaliserTexte(a.nom).includes(cle)).slice(0, 50);
+      const visibles = etat.aliments.filter((a) => correspondRecherche(a.nom, champ.value)).slice(0, 50);
       remplacer(resultats,
         visibles.map((a) => el('button', {
           class: 'resultat-recherche', type: 'button', role: 'option', 'aria-label': `Ajouter ${a.nom}`, onclick: () => ajouter(a),

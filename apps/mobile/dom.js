@@ -36,6 +36,4 @@ export function remplacer(noeud, ...enfants) {
 }
 
 /** Comparaison insensible à la casse et aux accents (docs/03 §4.5). */
-export function normaliserTexte(t) {
-  return String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
+export { normaliserRecherche as normaliserTexte, correspondRecherche } from '../../shared/utils/recherche-texte.js';

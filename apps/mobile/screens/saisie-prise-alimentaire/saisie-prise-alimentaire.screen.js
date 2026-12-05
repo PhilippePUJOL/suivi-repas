@@ -10,7 +10,7 @@
 // Recettes et plats préparés (RG-REC-03, CA-11) : recherche unifiée, sélecteur de portion (Part, %, g si
 // le poids total est renseigné), suggestions et copies ; pied avec la journée face aux cibles (docs/03 §4.8).
 // Passage d'une prise à l'autre de la même date, par glissement ou flèches, avec bouclage (F-EDIT-06, docs/03 §5.4.6).
-import { el, remplacer, normaliserTexte } from '../../dom.js';
+import { el, remplacer } from '../../dom.js';
 import { inscrire } from '../../historique.js';
 import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, choisir, notifier } from '../../ui.js';
 import { naviguer, rediriger } from '../../navigation.js';

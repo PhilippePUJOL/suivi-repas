@@ -424,6 +424,11 @@ Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;3017620422003;
 
 - Aucune donnée en base : la banque est un module pur `shared/utils/banque-icones.js` (emoji Unicode embarqués, mots-clés français, catégories ; `rechercherIcones(texte, categorie)`, `validerIcone(texte, { obligatoire })`, constantes `ICONE_RECETTE` = 🥣 et `ICONE_PLAT_PREPARE` = 🍱). Aucune dépendance externe ni CDN. Le sélecteur d'interface est `apps/mobile/selecteur-icone.js`. Les colonnes `types_prise_alimentaire.icone` et `aliments.icone` sont inchangées (aucune migration de données).
 
+### 3.11. Recherche tolérante (module transverse)
+
+- Module pur `shared/utils/recherche-texte.js` : `normaliserRecherche(texte)` (ligatures `œ`/`æ` développées, décomposition NFD sans diacritiques, minuscules, espaces compactés), `motsRecherche(requete)`, `correspondRecherche(texte, requete)` (tous les mots présents, requête vide = tout). Ré-exporté par `apps/mobile/dom.js` (`normaliserTexte`, `correspondRecherche`) et utilisé par `recherche-elements.js`, `banque-icones.js`, le Référentiel, les bases courantes et la fiche de recette. **Interdit** de recoder une normalisation par écran. Test : `tests/unit/recherche-texte.test.js`.
+- Référentiel : écran unique `referentiel.screen.js` (liste mêlée, état de filtre en mémoire : `types` (ensemble, tous actifs par défaut), `evalues` et `nonEvalues` (actifs par défaut, aliments seulement), `actifs` (actif par défaut) et `archives` (inactif par défaut), indépendants), lignes dans `lignes-referentiel.js`.
+
 ## 4. Politiques de Sécurité (RLS) et Configurations Requises Côté Supabase
 
 ### 4.1. Principes RLS obligatoires (`NFR-SUP-SEC-01`)

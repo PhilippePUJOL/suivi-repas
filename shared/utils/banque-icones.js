@@ -1,8 +1,8 @@
 // Banque d'icônes (RG-ICO-01 à 03, docs/03 §4.11) : emoji Unicode embarqués, sans dépendance, avec mots-clés
 // français pour la recherche. Une icône est stockée telle quelle (texte) dans `icone`. Fonctions pures.
 
-/** Minuscules sans accents (identique à recherche-elements.js, dupliqué pour éviter un import circulaire). */
-const normaliser = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+/** Normalisation transverse de la recherche (casse, accents, œ/oe). */
+import { normaliserRecherche as normaliser } from './recherche-texte.js';
 
 /** Icônes fixes de nature : jamais modifiables (RG-ICO-02). */
 export const ICONE_RECETTE = '🥣';
