@@ -60,14 +60,21 @@
 .graphe__grille { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--espace-1); }
 .graphe__colonne {
   display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: var(--cible-tactile);
-  padding: 0; border: 0; border-radius: var(--rayon-s); background: transparent; cursor: pointer;
+  padding: 0; border: 0; border-radius: var(--rayon-s); background: transparent;
 }
-.graphe__colonne[aria-pressed="true"] { background: var(--couleur-principale-douce); }
-.graphe__incompletude { min-height: 20px; line-height: 20px; }
+.graphe.pile { gap: var(--espace-1); }               /* titre et graphique plus rapprochés */
+.graphe__incompletude { min-height: 16px; line-height: 16px; }
 .graphe__zone { position: relative; width: 100%; height: 140px; }
 .graphe--ecarts .graphe__zone::before {          /* ligne zéro : au-dessus, apport supérieur à la cible */
   content: ''; position: absolute; left: 0; right: 0; top: var(--zero); border-top: 2px solid var(--couleur-texte-secondaire);
 }
+.graphe--ecarts .graphe__zone { margin: 14px 0 18px; }  /* place des étiquettes aux extrémités les plus hautes et les plus basses */
+.graphe__etiquette {
+  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding-bottom: 1px;
+  font-size: var(--taille-xs); font-weight: 600; color: var(--couleur-texte); white-space: nowrap;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.graphe__etiquette--bas { bottom: auto; top: 100%; padding: 1px 0 0; }
 .graphe__barre { position: absolute; left: 22%; right: 22%; background: var(--couleur-principale); border-radius: 3px; }
 /* Nuance normale : liseré de la nuance sombre, pour un contraste ≥ 3:1 sur la surface (WCAG 1.4.11). */
 .graphe__barre--cible { background: var(--couleur-dans-cible); }
@@ -77,7 +84,9 @@
 .graphe__barre--negatif-2 { background: var(--ecart-negatif-2); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
 .graphe__barre--negatif-3 { background: var(--ecart-negatif-3); }
 .graphe__barre--negatif-4 { background: var(--ecart-negatif-4); }
-.graphe__ecart-moyen { margin: 0; font-variant-numeric: tabular-nums; }
+.graphe__entete { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-2); }
+.graphe__entete h2 { margin: 0; }
+.graphe__entete .pastille-ecart { flex: none; font-variant-numeric: tabular-nums; }
 /* Écart moyen : même code couleur que les barres ; texte foncé sur les nuances claires (contraste ≥ 4,5:1). */
 .pastille-ecart { display: inline-block; padding: 1px var(--espace-2); border-radius: 999px; color: #fff; }
 .pastille-ecart--cible-1 { background: var(--couleur-dans-cible); }
@@ -89,8 +98,6 @@
 .pastille-ecart--negatif-4 { background: var(--ecart-negatif-4); }
 .graphe__jour { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); text-transform: capitalize; }
 .graphe__date { font-size: var(--taille-s); font-weight: 600; }
-.graphe__detail { margin: 0; font-weight: 600; }
-.graphe .bouton { white-space: nowrap; flex: none; }
 
 /* ---------- Sélecteur de vues à curseur et glissement entre vues (docs/03 §4.13) */
 .selecteur-vues {

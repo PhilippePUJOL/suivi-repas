@@ -62,7 +62,7 @@ function blocsMoyenne({ jours, periode, cibles, poids, actives, versJournal, tit
   } else {
     const n = periode.nbJoursAvecPrises;
     moyenne.append(
-      avecAgregat && el('p', { class: 'texte-secondaire' }, `Moyenne sur ${n} jour${n > 1 ? 's' : ''} avec prises`),
+      ...(avecAgregat ? [el('p', { class: 'texte-secondaire' }, `Moyenne sur ${n} jour${n > 1 ? 's' : ''} avec prises`)] : []),
       construireBarres({
         valeurs: periode.moyenne, cibles: ciblesMoyennes(cibles, poids, avecPrises, actives), avecEnergie: true,
         causes: periode.causes, surIncompletude,
@@ -136,11 +136,6 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const etendue = max - min || 1;
   const positionZero = avecCible ? (max / etendue) * 100 : 100; // % depuis le haut
 
-  const detail = el('p', { class: 'graphe__detail', role: 'status', 'aria-live': 'polite' });
-  const boutonJournal = el('button', { class: 'bouton', type: 'button' }, 'Ouvrir le journal');
-  const lignePied = el('div', { class: 'ligne ligne--espacee' }, detail, boutonJournal);
-  let selection = null;
-
   const colonnes = jours.map((j, i) => {
     const v = valeurs[i];
     const aDesPrises = j.nbPrises > 0;
@@ -158,26 +153,22 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
     } else if (v === 0) {
       Object.assign(barre.style, { top: `calc(${positionZero}% - 1px)`, height: '2px' });
     }
-    const bouton = el('button', {
-      class: 'graphe__colonne', type: 'button', 'aria-label': `${texteJour}. Afficher le total`, 'aria-pressed': 'false',
-      onclick: () => choisir(i),
-    },
+    // Étiquette de l'écart du jour à l'extrémité de la barre (F-DASH-03) : au-dessus d'une barre positive,
+    // au-dessous d'une barre négative ; seulement dans le diagramme des écarts, pour un jour avec prises.
+    if (avecCible && v !== null) {
+      const arrondi = Math.round(v);
+      barre.append(el('span', {
+        class: `graphe__etiquette${arrondi < 0 ? ' graphe__etiquette--bas' : ''}`, 'aria-hidden': 'true',
+      }, `${arrondi > 0 ? '+' : ''}${formaterCompact('energie_kcal', arrondi)}`));
+    }
+    // Colonne non interactive : le détail du jour est porté par le libellé accessible et l'étiquette d'écart.
+    const bouton = el('div', { class: 'graphe__colonne', role: 'img', 'aria-label': texteJour },
       el('span', { class: 'graphe__incompletude' }, aDesPrises && indicateurIncompletude(j.agregat.causes)),
       el('span', { class: 'graphe__zone' }, barre),
       el('span', { class: 'graphe__jour' }, JOUR_COURT.format(dateDe(j.date)).replace('.', '')),
       el('span', { class: 'graphe__date' }, String(dateDe(j.date).getDate())));
-    bouton.dataset.texte = texteJour;
     return bouton;
   });
-
-  function choisir(i) {
-    selection = i;
-    colonnes.forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
-    detail.textContent = colonnes[i].dataset.texte;
-    boutonJournal.onclick = () => versJournal(jours[i].date);
-    boutonJournal.hidden = jours[i].nbPrises === 0;
-  }
-  choisir(jours.length - 1);
 
   const grille = el('div', { class: 'graphe__grille' }, colonnes);
   grille.style.setProperty('--zero', `${positionZero}%`);
@@ -186,30 +177,30 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
   const moyen = avecCible
     ? ecartMoyenEnergie(jours.map((j, i) => ({ energie: energies[i], nbPrises: j.nbPrises, cible: effectives[i] })))
     : null;
-  let ligneEcartMoyen = null;
+  let pastilleEcart = null;
   if (moyen) {
     const nuance = nuanceEcart(moyen.ecart);
     const valeur = formaterCompact('energie_kcal', moyen.ecart);
     const nul = valeur === '0';
-    const symbole = nuance.sens === 'cible' ? '✓' : nuance.sens === 'positif' ? '↑' : '↓';
-    const texte = `${symbole} ${!nul && moyen.ecart > 0 ? '+' : ''}${valeur} kcal/j`;
+    // Le signe + ou − porte le sens hors de la cible ; seul « dans la cible » reçoit le symbole ✓ (pas de sens par la couleur seule).
+    const symbole = nuance.sens === 'cible' ? '✓ ' : '';
+    const texte = `${symbole}${!nul && moyen.ecart > 0 ? '+' : ''}${valeur} kcal/j`;
     const n = moyen.nbJours;
     const sensLu = nuance.sens === 'cible' ? 'dans la cible'
       : nuance.sens === 'positif' ? 'au-dessus de la dépense' : 'sous la dépense';
-    ligneEcartMoyen = el('p', {
-      class: 'graphe__ecart-moyen',
+    // Pastille seule, sur la ligne du titre : le libellé accessible énonce l'écart moyen et le nombre de jours.
+    pastilleEcart = el('strong', {
+      class: `pastille-ecart pastille-ecart--${nuance.sens}-${nuance.niveau}`,
+      title: `Écart moyen sur ${n} jour${n > 1 ? 's' : ''}`,
       'aria-label': `Écart moyen de ${valeur.replace('−', '')} kilocalories par jour, ${sensLu}, sur ${n} jour${n > 1 ? 's' : ''}`,
-    },
-    el('span', { class: 'texte-secondaire' }, 'Écart moyen '),
-    el('strong', { class: `pastille-ecart pastille-ecart--${nuance.sens}-${nuance.niveau}` }, texte),
-    el('span', { class: 'texte-secondaire' }, ` · ${n} j`));
+    }, texte);
   }
 
   return el('section', { class: `carte pile graphe${avecCible ? ' graphe--ecarts' : ''}`, 'aria-labelledby': 'titre-graphe' },
-    el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la dépense énergétique' : 'Énergie par jour'),
-    ligneEcartMoyen,
-    grille,
-    lignePied);
+    el('div', { class: 'graphe__entete' },
+      el('h2', { id: 'titre-graphe', class: 'texte-secondaire' }, avecCible ? 'Écart à la dépense énergétique' : 'Énergie par jour'),
+      pastilleEcart),
+    grille);
 }
 
 /**

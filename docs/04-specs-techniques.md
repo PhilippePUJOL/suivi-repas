@@ -25,7 +25,7 @@ Ce document définit l'architecture technique, l'organisation du dépôt, le mod
 
 ### 2.1. Séparation stricte des responsabilités
 
-- **`design-system/`** : tokens CSS, styles de base et briques d'interface réutilisables (thème clair uniquement, accessibilité clavier / tactile, respect de `prefers-reduced-motion`).
+- **`design-system/`** : tokens CSS, styles de base et briques d'interface réutilisables (thème clair uniquement, accessibilité clavier / tactile, respect de `prefers-reduced-motion`). Jeton `--couleur-archiver` (`#6d5d4b`) pour les actions *Archiver* (classes `bouton--archiver`, `glisser__action--archiver` ; `docs/03` 4.12).
 - **`shared/`** :
   - `shared/lib/` : initialisation du client Supabase (`supabase-client.js`) avec URL publique et clé publique (`anon` / publishable).
   - `shared/services/` : appels asynchrones Auth et CRUD métier, filtrage systématique par `mandant_id`, vérification des erreurs Supabase (`error`), validation aux frontières ; **aucun accès au DOM**.
