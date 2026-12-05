@@ -126,7 +126,7 @@
 - **Synonymes proscrits** : *Recette partiellement évaluée*.
 
 ### Action de ligne
-- **Définition** : Action disponible sur un élément d'une liste autre que le tap (modifier, archiver, restaurer, supprimer, dupliquer, copier, retirer). Elle est portée par un bouton dédié révélé par le glissement de la ligne vers la gauche ; un second glissement révèle les actions annexes.
+- **Définition** : Action disponible sur un élément d'une liste autre que le tap (modifier, archiver, restaurer, supprimer, copier, retirer). Elle est portée par un bouton dédié révélé par le glissement de la ligne vers la gauche ; un second glissement révèle les actions annexes.
 - **Périmètre / Exclusions** : Le tap sur la ligne n'est pas une action de ligne : il déplie le détail ou ouvre la fiche. Ne s'applique pas aux boutons des barres d'action des fiches (Enregistrer, Annuler).
 - **Synonymes proscrits** : menu `⋯`, swipe (terme d'interface uniquement dans les docs techniques).
 
@@ -171,7 +171,7 @@
 - **Synonymes proscrits** : *Catalogue*, *Base d'aliments*.
 
 ### Journal
-- **Définition** : Écran listant chronologiquement les prises alimentaires d'une date et permettant d'en consulter le détail, de les créer, modifier, dupliquer ou supprimer.
+- **Définition** : Écran listant chronologiquement les prises alimentaires d'une date et permettant d'en consulter le détail, de les créer, modifier ou supprimer.
 - **Périmètre / Exclusions** : Distinct de l'écran d'accueil, consacré aux agrégats nutritionnels.
 - **Synonymes proscrits** : Aucun à ce stade.
 

@@ -34,7 +34,7 @@ Les identifiants d'écran reprennent les dossiers de `apps/mobile/screens/` déf
 | **E-01** | Connexion (`connexion`) | `F-AUTH-01` à `04` | Choix explicite du `Mandant`, connexion Google OAuth, messages d'accès refusé. |
 | **E-02** | Accueil (`accueil`) | `F-DASH-01` à `04` | Lecture des `Agrégats nutritionnels` : journée, semaine calendaire, 7 derniers jours. |
 | **E-03** | Journal (`journal`) | `F-JRN-01` à `03` | Liste chronologique des prises alimentaires d'une date, détail, actions. |
-| **E-04** | Saisie d'une prise alimentaire (`saisie-prise-alimentaire`) | `F-EDIT-01` à `06` | Création, modification et duplication d'une `Prise alimentaire`. |
+| **E-04** | Saisie d'une prise alimentaire (`saisie-prise-alimentaire`) | `F-EDIT-01` à `06` | Création et modification d'une `Prise alimentaire`. |
 | **E-05** | Référentiel (`referentiel`) | `F-CAT-01` à `04` | Aliments, recettes, plats préparés, import / export de la table d'aliments. |
 | **E-06** | Configuration (`configuration`) | `F-CFG-01` à `03` | Types de prise alimentaire et fenêtres temporelles, bases courantes, compte et `Mandant`. |
 
@@ -80,7 +80,7 @@ flowchart TD
     A <--> J[E-03 Journal]
     A -->|indicateur d'incomplétude| J
     A -->|+ Prise alimentaire| S[E-04 Saisie]
-    J -->|+ / Modifier / Dupliquer| S
+    J -->|+ / Modifier| S
     S -->|Enregistrer ou Annuler| J
     J -->|Compléter un aliment| R[E-05 Référentiel]
     S -->|Compléter un aliment, feuille| S
@@ -99,7 +99,7 @@ flowchart TD
 
 ### 3.6. Adresses des écrans
 
-**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/saisie-prise-alimentaire/dupliquer/<id>` (duplication, création pré-remplie), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation et referme d'abord les feuilles ouvertes (4.9). Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
+**[Proposition]** Routage par fragment d'URL, compatible avec un hébergement statique : `#/connexion`, `#/accueil`, `#/journal/2026-11-24`, `#/saisie-prise-alimentaire` (création), `#/saisie-prise-alimentaire/<id>` (modification), `#/saisie-prise-alimentaire/dupliquer/<id>` (route conservée, sans point d'entrée depuis le 05/12/2026), `#/referentiel/aliments`, `#/referentiel/recettes`, `#/referentiel/plats-prepares`, `#/configuration`. Le bouton « retour » du navigateur et du téléphone suit cette navigation et referme d'abord les feuilles ouvertes (4.9). Toute adresse authentifiée ouverte sans session ou sans `Mandant` valide renvoie vers E-01 (`04` §5).
 
 ---
 
@@ -219,10 +219,10 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 ### 4.12. Glisser pour agir (swipe-to-action) et copie d'une prise
 
-* **Principe** : sur toute liste d'éléments (prises du journal, aliments / recettes / plats préparés du référentiel, types de prise, bases courantes, cibles, historique du poids), le **tap** reste l'action par défaut (déplier le détail, ou ouvrir la fiche quand il n'y a pas de détail) ; **toutes les autres actions** (Modifier, Archiver, Restaurer, Supprimer, Dupliquer, Copier, Retirer) sont des **boutons dédiés révélés à droite par un glissement de la ligne vers la gauche**.
+* **Principe** : sur toute liste d'éléments (prises du journal, aliments / recettes / plats préparés du référentiel, types de prise, bases courantes, cibles, historique du poids), le **tap** reste l'action par défaut (déplier le détail, ou ouvrir la fiche quand il n'y a pas de détail) ; **toutes les autres actions** (Modifier, Archiver, Restaurer, Supprimer, Copier, Retirer) sont des **boutons dédiés révélés à droite par un glissement de la ligne vers la gauche**.
 * **Second glissement** : un glissement supplémentaire vers la gauche révèle les **actions annexes**, lorsqu'il y en a (Supprimer pour un élément du référentiel ; aucune pour une prise). Un **glissement vers la droite** depuis la ligne fermée révèle, à gauche, les actions de ce côté lorsqu'il y en a (Copier pour une prise). Dans un cran ouvert, glisser en sens inverse, taper sur la ligne ou taper ailleurs referme les boutons. Une seule ligne est ouverte à la fois.
 * **Compatibilité** : le geste n'est retenu que s'il est nettement horizontal (le défilement vertical de la page reste libre) ; il ne crée aucune entrée d'historique (le bouton Retour du smartphone garde son comportement, 4.9) ; il est ignoré lorsqu'il démarre dans un champ de saisie ; les boutons restent accessibles au clavier et aux lecteurs d'écran (le focus révèle les actions ; flèche gauche / droite sur la ligne).
-* **Actions par ligne** : prise du journal — vers la gauche *Modifier*, *Dupliquer*, *Supprimer* ; vers la droite *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
+* **Actions par ligne** : prise du journal — vers la gauche *Modifier*, *Supprimer* ; vers la droite *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé) puis *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
 * **Couleur des actions *Archiver*** : taupe « carton d'archive » `--couleur-archiver` (`#6d5d4b`, contraste 6,33:1 avec un texte blanc), distincte du bleu ardoise des actions courantes (*Modifier*, *Restaurer*), de l'orange du surplus, de l'ambre d'avertissement et du rouge de *Supprimer*. Elle s'applique au bouton révélé par glissement et aux boutons pleins « Archiver » des dialogues (4.6, archivage d'un type de prise). *Supprimer* reste rouge (`--couleur-danger`) à tous les crans de glissement.
 * **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
 
@@ -309,16 +309,15 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 3. Liste chronologique des **cartes de prise alimentaire** (`F-JRN-01`) :
    * heure (`08:15`), icône et libellé du `Type de prise alimentaire` ;
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
-   * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 ») et, à droite, le menu `⋯` (seul bouton d'action de la carte) : **Modifier**, **Dupliquer**, **Supprimer** (`F-JRN-03`).
+   * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 »), sans bouton d'action visible : les `Actions de ligne` sont révélées par glissement (vers la gauche **Modifier**, **Supprimer** ; vers la droite **Copier**, 4.12, `F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
    * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2) ;
-   * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) et le menu `⋯` passe en bas du détail ;
+   * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) ; les actions restent accessibles par glissement de la carte ;
    * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
 
 **Actions** (révélées par le glissement de la carte vers la gauche, 4.12) :
 * **Modifier** : ouvre E-04 en modification.
-* **Dupliquer** : ouvre E-04 en création, pré-rempli avec les éléments, portions, états et notes libres de la prise d'origine (voir parcours P-08).
 * **Supprimer** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? » ; après suppression, notification avec action **Annuler** pendant 4 s **[Proposition]**.
 * **Copier** (glissement vers la droite) : copie dans le presse-papiers « <élément1>(<quantité1>); <élément2>(<quantité2>); … » (4.12).
 * Bouton central de la navigation basse (**Prise**) : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
@@ -329,7 +328,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 **Finalité** : composer et enregistrer une `Prise alimentaire` en quelques secondes (`F-EDIT-01` à `05`). Écran plein, sans navigation basse.
 
-**Modes** : création (bouton central, journal), modification (`Modifier`), duplication (`Dupliquer`, création pré-remplie).
+**Modes** : création (bouton central, journal), modification (`Modifier`). L'action « Dupliquer » n'est plus proposée dans le journal (révision du 05/12/2026) ; la route `#/saisie-prise-alimentaire/dupliquer/<id>` subsiste techniquement, sans point d'entrée. La réutilisation d'une prise passe par `RG-SUG-01` (prise vide) et par Copier.
 
 #### 5.4.1. Zones de l'écran (de haut en bas)
 
@@ -338,7 +337,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * **`Type de prise alimentaire`** (icône + libellé) : ouvre la liste des types non archivés, ordonnés par `Priorité`, le type présélectionné étant marqué (`RG-TMP-04`) ;
    * **heure** (heure courante par défaut) et **date** (aujourd'hui par défaut, ou la date du journal), par sélecteurs natifs ;
    * tant que l'utilisateur n'a pas touché au type, changer l'heure recalcule la présélection (`RG-TMP-04`, `CA-02`, `CA-03`, `CA-12`) ; dès qu'il choisit un type, le type ne change plus automatiquement (`RG-TMP-05`) ;
-   * en **modification** d'une prise déjà enregistrée, le type est considéré comme choisi : changer l'heure ne le modifie pas ; en **duplication**, le type est présélectionné selon l'heure comme pour une création (`RG-TMP-04`, `F-JRN-03`).
+   * en **modification** d'une prise déjà enregistrée, le type est considéré comme choisi : changer l'heure ne le modifie pas  (`RG-TMP-04`, `F-JRN-03`).
 3. **Accélérateurs** :
    * **Prise vide** (`F-EDIT-02`, `RG-SUG-01`, `CA-08`) : bloc « Reprendre une prise récente » avec les **2 dernières prises du même type** (date, heure, résumé des éléments, `kcal`). Un tap copie tous les éléments, portions, états et notes libres ; si des éléments archivés ou supprimés sont ignorés, une notification l'indique (« 1 élément archivé n'a pas été copié »). Le bloc suit le type sélectionné : changer de type change les 2 propositions. S'il n'existe aucune prise de ce type, le bloc n'est pas affiché.
    * **Prise non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le bloc précédent laisse place au **carrousel de suggestions**, un Rail (4.14) (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
@@ -385,7 +384,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 
 #### 5.4.6. Passer d'une prise alimentaire à l'autre (`F-EDIT-06`)
 
-* **Périmètre** : en **modification** uniquement. En création (y compris la duplication), la prise alimentaire n'existe pas encore : ni geste ni repère.
+* **Périmètre** : en **modification** uniquement. En création, la prise alimentaire n'existe pas encore : ni geste ni repère.
 * **Prises parcourues** : celles de la date de la prise alimentaire ouverte, dans l'ordre du journal (heure croissante), figées à l'ouverture de E-04. Le passage ne change jamais de date.
 * **Geste** : un glissement horizontal franc sur la zone de contenu, entre l'en-tête et le pied, ouvre la prise alimentaire suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage** : de la dernière on revient à la première, et inversement. Mêmes seuils et même comportement que 4.13 ; le contenu suit le doigt puis revient en place si le geste n'est pas franc.
 * **Zones exclues** : le geste est ignoré lorsqu'il démarre dans un Rail (suggestions, bases courantes, 4.14), un champ de saisie, un sélecteur ou un bouton d'une ligne, ou dans une feuille ouverte.
@@ -548,12 +547,8 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 
 *Critères* : `CA-09`.
 
-### P-08 — Dupliquer une prise vers une autre date
-1. E-03 (hier) → carte du dîner → `⋯` → **Dupliquer**.
-2. E-04 en création, pré-rempli avec les éléments, portions, états et notes libres de la prise d'origine (éléments archivés ou supprimés ignorés avec notification) ; date du jour et heure courante par défaut, modifiables ; type présélectionné selon l'heure choisie (`RG-TMP-04`).
-3. Ajustements → **Enregistrer** : une nouvelle prise est créée, l'originale est inchangée.
-
-*Critères* : `F-JRN-03`.
+### P-08 — (retiré le 05/12/2026)
+L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action Copier.
 
 ### P-09 — Changer de `Mandant`
 1. Tap sur le badge `REAL` → E-06 section Compte → **Changer de mandant** → choix de `TEST` → confirmation.
@@ -663,7 +658,7 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q3** | Restauration d'un élément archivé. | Action **Restaurer** sur un aliment, une recette, un plat préparé ou un type archivé (5.5.1, 5.6.1). | `RG-SUP-04`, `RG-TMP-07`, `F-CAT-01` à `03`, `F-CFG-01`, `CA-15` |
 | **Q4** | Création à la volée hors saisie d'une prise alimentaire. | Aliment créé à la volée aussi depuis la fiche recette ; jamais de plat préparé ni de recette à la volée dans le MVP (4.5, 5.5.3). | `RG-REF-02`, `F-CAT-02`, `CA-15` |
 | **Q5** | Date d'une prise créée depuis le journal d'un autre jour. | La date affichée par le journal, avec l'heure courante (3.2, 5.3). | `F-EDIT-01` |
-| **Q6** | Type lors d'une modification d'heure ou d'une duplication. | Prise existante : type conservé. Duplication : présélection selon l'heure (5.4.1, P-08). | `RG-TMP-04`, `F-JRN-03` |
+| **Q6** | Type lors d'une modification d'heure. | Prise existante : type conservé (5.4.1). | `RG-TMP-04`, `F-JRN-03` |
 | **Q7** | Session expirée pendant une saisie. | Saisie conservée dans le stockage de l'onglet le temps de la reconnexion, réaffichée seulement pour le même compte et le même `Mandant`, puis effacée (5.4.5). | `F-EDIT-05`, `CA-15` |
 | **Q8** | Fin de la vue 7 jours. | Aujourd'hui inclus (5.2.3). | — |
 | **Q9** | Ajout direct d'une base courante. | Oui lorsque l'aliment est à état unique ; sinon (aliment cuisinable) ouverture de la feuille d'élément (5.4.3). | — |

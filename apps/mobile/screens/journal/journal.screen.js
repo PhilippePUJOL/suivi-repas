@@ -1,5 +1,5 @@
 // E-03 — Journal (docs/03 §5.3, F-JRN-01 à 03) : liste du jour, détail dépliable, détail complet
-// d'une ligne (dépliable aussi), actions par glissement (vers la gauche : Modifier, Dupliquer, Supprimer ; vers la droite : Copier),
+// d'une ligne (dépliable aussi), actions par glissement (vers la gauche : Modifier, Supprimer ; vers la droite : Copier),
 // suppression annulable pendant 4 s.
 import { el, remplacer } from '../../dom.js';
 import {
@@ -163,7 +163,6 @@ export function afficher(conteneur, contexte) {
       contenu: carte, classe: 'glisser--carte',
       actions: [
         { libelle: 'Modifier', ariaLabel: 'Modifier la prise alimentaire', onclick: () => naviguer(`saisie-prise-alimentaire/${prise.id}`) },
-        { libelle: 'Dupliquer', ariaLabel: 'Dupliquer la prise alimentaire', onclick: () => naviguer(`saisie-prise-alimentaire/dupliquer/${prise.id}`) },
         { libelle: 'Supprimer', ariaLabel: 'Supprimer la prise alimentaire', danger: true, onclick: () => supprimer(prise) },
       ],
       gauche: [
