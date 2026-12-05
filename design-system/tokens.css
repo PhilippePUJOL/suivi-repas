@@ -43,6 +43,8 @@
   --rayon-l: 20px;
   --ombre: 0 1px 3px rgba(20, 30, 45, 0.12), 0 4px 12px rgba(20, 30, 45, 0.06);
   --cible-tactile: 44px;
+  --hauteur-champ: 36px;   /* champs de saisie : hauteur visuelle */
+  --cible-champ: 40px;     /* champs de saisie : zone tactile (exception à 44 px, docs/03 UX-PRI-07) */
   --hauteur-nav: 64px;
   --duree: 180ms;
 }

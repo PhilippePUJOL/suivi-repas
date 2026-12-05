@@ -516,7 +516,7 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
 - **Services & UI mobile (`shared/services/`, `apps/mobile/`)** : tests ciblés des services sur les réponses en erreur, les refus d'accès et les coupures réseau (`NFR-SUP-REL-01`), complétés par des vérifications manuelles structurées sur mobile :
   - états chargement / vide / erreur / succès ;
   - conservation de la saisie en cas d'erreur ;
-  - cibles tactiles ≥ 44×44 px ;
+  - cibles tactiles ≥ 44×44 px (exception : champs de saisie, 36 px de haut, zone tactile 40 px) ;
   - focus / libellés ;
   - clavier virtuel (`docs/03` §4.9) : balise viewport `interactive-widget=resizes-content` (Chrome Android), repli par `visualViewport` (variable CSS `--clavier`, classe `clavier-ouvert`, iOS) dans `apps/mobile/clavier.js` ; `enterkeyhint` posé dynamiquement à la prise de focus (`next` puis `done` sur le dernier champ, `search` pour une recherche) ; Entrée n'enregistre jamais ;
   - `prefers-reduced-motion` ;
