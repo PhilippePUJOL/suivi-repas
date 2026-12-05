@@ -70,11 +70,10 @@
 }
 .graphe--ecarts .graphe__zone { margin: 14px 0 18px; }  /* place des étiquettes aux extrémités les plus hautes et les plus basses */
 .graphe__etiquette {
-  position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding-bottom: 1px;
+  position: absolute; left: 0; right: 0; height: 14px; line-height: 14px; text-align: center;
   font-size: var(--taille-xs); font-weight: 600; color: var(--couleur-texte); white-space: nowrap;
   font-variant-numeric: tabular-nums; pointer-events: none;
 }
-.graphe__etiquette--bas { bottom: auto; top: 100%; padding: 1px 0 0; }
 .graphe__barre { position: absolute; left: 22%; right: 22%; background: var(--couleur-principale); border-radius: 3px; }
 /* Nuance normale : liseré de la nuance sombre, pour un contraste ≥ 3:1 sur la surface (WCAG 1.4.11). */
 .graphe__barre--cible { background: var(--couleur-dans-cible); }
@@ -84,9 +83,9 @@
 .graphe__barre--negatif-2 { background: var(--ecart-negatif-2); box-shadow: inset 0 0 0 1px var(--ecart-negatif-3); }
 .graphe__barre--negatif-3 { background: var(--ecart-negatif-3); }
 .graphe__barre--negatif-4 { background: var(--ecart-negatif-4); }
-.graphe__entete { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-2); }
-.graphe__entete h2 { margin: 0; }
-.graphe__entete .pastille-ecart { flex: none; font-variant-numeric: tabular-nums; }
+.graphe__entete { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--espace-2); }
+.graphe__entete h2 { margin: 0; min-width: 0; flex: 1 1 auto; }
+.graphe__entete .pastille-ecart { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Écart moyen : même code couleur que les barres ; texte foncé sur les nuances claires (contraste ≥ 4,5:1). */
 .pastille-ecart { display: inline-block; padding: 1px var(--espace-2); border-radius: 999px; color: #fff; }
 .pastille-ecart--cible-1 { background: var(--couleur-dans-cible); }

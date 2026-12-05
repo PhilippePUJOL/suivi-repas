@@ -23,3 +23,6 @@ Application PWA mobile de suivi nutritionnel personnel (MVP), JavaScript vanilla
 - Tests unitaires : `node --test tests/unit/`
 - Serveur local : `python -m http.server 8000` depuis la racine, puis `http://localhost:8000/apps/mobile/`.
 - Ne jamais versionner de secret (`service_role`, secret OAuth). `apps/mobile/config.js` est versionné : il ne contient que l'URL et la clé publique (publishable) de Supabase, nécessaires au site publié sur GitHub Pages.
+
+## Git
+- Pousser directement sur `main` par défaut (décision de Philippe, 05/12/2026) : pas de branche ni de pull request, sauf demande explicite.

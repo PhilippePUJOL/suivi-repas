@@ -153,18 +153,22 @@ function graphique({ jours, cibles, poids, actives, versJournal }) {
     } else if (v === 0) {
       Object.assign(barre.style, { top: `calc(${positionZero}% - 1px)`, height: '2px' });
     }
-    // Étiquette de l'écart du jour à l'extrémité de la barre (F-DASH-03) : au-dessus d'une barre positive,
-    // au-dessous d'une barre négative ; seulement dans le diagramme des écarts, pour un jour avec prises.
+    // Étiquette de l'écart du jour (F-DASH-03) : frère de la barre dans la zone, placée au-dessus de l'extrémité
+    // d'une barre positive, au-dessous d'une barre négative ou nulle. Seulement dans le diagramme des écarts.
+    let etiquette = null;
     if (avecCible && v !== null) {
       const arrondi = Math.round(v);
-      barre.append(el('span', {
-        class: `graphe__etiquette${arrondi < 0 ? ' graphe__etiquette--bas' : ''}`, 'aria-hidden': 'true',
-      }, `${arrondi > 0 ? '+' : ''}${formaterCompact('energie_kcal', arrondi)}`));
+      const hauteurPct = (Math.abs(v) / etendue) * 100;
+      etiquette = el('span', { class: 'graphe__etiquette', 'aria-hidden': 'true' },
+        `${arrondi > 0 ? '+' : ''}${formaterCompact('energie_kcal', arrondi)}`);
+      etiquette.style.top = v > 0
+        ? `calc(${positionZero}% - ${hauteurPct}% - 16px)`
+        : `calc(${positionZero}% + ${hauteurPct}% + 2px)`;
     }
     // Colonne non interactive : le détail du jour est porté par le libellé accessible et l'étiquette d'écart.
     const bouton = el('div', { class: 'graphe__colonne', role: 'img', 'aria-label': texteJour },
       el('span', { class: 'graphe__incompletude' }, aDesPrises && indicateurIncompletude(j.agregat.causes)),
-      el('span', { class: 'graphe__zone' }, barre),
+      el('span', { class: 'graphe__zone' }, barre, etiquette),
       el('span', { class: 'graphe__jour' }, JOUR_COURT.format(dateDe(j.date)).replace('.', '')),
       el('span', { class: 'graphe__date' }, String(dateDe(j.date).getDate())));
     return bouton;
