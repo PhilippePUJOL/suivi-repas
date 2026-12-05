@@ -24,13 +24,11 @@ export function boutonFlottant(nom, params = []) {
     case 'referentiel':
       return menuFlottant({
         libelle: 'Créer dans le référentiel',
-        groupes: [{
-          entrees: CREATIONS_REFERENTIEL.map((c) => ({ libelle: c.libelle, action: () => demanderCreation(contexte, c.cle) })),
-        }],
+        entrees: CREATIONS_REFERENTIEL.map((c) => ({ libelle: c.libelle, action: () => demanderCreation(contexte, c.cle) })),
       });
     case 'configuration': {
       const section = params[0];
-      if (!section) return menuFlottant({ libelle: 'Importer ou exporter', icone: '⇅', groupes: groupesImportExport() });
+      if (!section) return menuFlottant({ libelle: 'Importer ou exporter', icone: '⇅', entrees: entreesImportExport() });
       const libelle = AJOUTS_CONFIGURATION[section];
       if (!libelle) return null;
       return el('div', { class: 'fab-zone' },
@@ -60,38 +58,33 @@ async function exporter() {
 // Recettes et plats préparés : formats à définir (docs/02 F-CFG-05 [À valider]) — entrées présentes, traitées dans un autre lot.
 const aVenir = (nature) => () => notifier(`L'import / export ${nature} n'est pas encore disponible.`);
 
-function groupesImportExport() {
+function entreesImportExport() {
   return [
-    { titre: 'Aliments', entrees: [
-      { libelle: 'Importer', action: () => naviguer('configuration/import') },
-      { libelle: 'Exporter', action: exporter },
-    ] },
-    { titre: 'Recettes', entrees: [
-      { libelle: 'Importer', aVenir: true, action: aVenir('des recettes') },
-      { libelle: 'Exporter', aVenir: true, action: aVenir('des recettes') },
-    ] },
-    { titre: 'Plats préparés', entrees: [
-      { libelle: 'Importer', aVenir: true, action: aVenir('des plats préparés') },
-      { libelle: 'Exporter', aVenir: true, action: aVenir('des plats préparés') },
-    ] },
+    { libelle: 'Importer des aliments', action: () => naviguer('configuration/import') },
+    { libelle: 'Exporter les aliments', action: exporter },
+    { libelle: 'Importer des recettes', aVenir: true, action: aVenir('des recettes') },
+    { libelle: 'Exporter les recettes', aVenir: true, action: aVenir('des recettes') },
+    { libelle: 'Importer des plats préparés', aVenir: true, action: aVenir('des plats préparés') },
+    { libelle: 'Exporter les plats préparés', aVenir: true, action: aVenir('des plats préparés') },
   ];
 }
 
 // ---------------------------------------------------------------- menu déplié par le bouton
-function menuFlottant({ libelle, icone = '+', groupes }) {
+// Une pastille par option, empilées au-dessus du bouton, aux couleurs du bouton (fond bleu, texte blanc).
+// Une option « à venir » reste lisible, grisée et signalée comme désactivée (aria-disabled).
+function menuFlottant({ libelle, icone = '+', entrees }) {
   const symbole = el('span', { 'aria-hidden': 'true' }, icone);
   const bouton = el('button', {
     type: 'button', class: 'fab', 'aria-label': libelle, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onclick: () => (menu.hidden ? ouvrir() : fermer()),
   }, symbole);
   const menu = el('div', { class: 'fab-menu', role: 'menu', 'aria-label': libelle, hidden: true },
-    groupes.map((g) => el('div', { class: g.titre ? 'fab-groupe fab-groupe--titre' : 'fab-groupe', role: 'group', 'aria-label': g.titre ?? libelle },
-      g.titre && el('span', { class: 'fab-groupe-titre', 'aria-hidden': 'true' }, g.titre),
-      el('div', { class: 'fab-entrees' }, g.entrees.map((e) => el('button', {
-        type: 'button', role: 'menuitem', class: `fab-entree${e.aVenir ? ' fab-entree--a-venir' : ''}`,
-        'aria-label': g.titre ? `${e.libelle} : ${g.titre.toLowerCase()}${e.aVenir ? ' (à venir)' : ''}` : undefined,
-        onclick: () => { fermer(); e.action(); },
-      }, e.libelle))))));
+    entrees.map((e) => el('button', {
+      type: 'button', role: 'menuitem', class: `fab-option${e.aVenir ? ' fab-option--a-venir' : ''}`,
+      'aria-disabled': e.aVenir ? 'true' : false,
+      'aria-label': e.aVenir ? `${e.libelle} (pas encore disponible)` : undefined,
+      onclick: () => { fermer(); e.action(); },
+    }, e.libelle, e.aVenir && el('span', { class: 'fab-option-mention', 'aria-hidden': 'true' }, 'à venir'))));
   const zone = el('div', { class: 'fab-zone' }, menu, bouton);
 
   const surClic = (ev) => { if (!zone.contains(ev.target)) fermer(); };

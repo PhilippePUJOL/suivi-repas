@@ -48,23 +48,24 @@
   background: var(--couleur-principale); color: var(--couleur-principale-texte); font-size: 1.8rem; line-height: 1;
   box-shadow: 0 2px 6px rgba(20, 30, 45, 0.25), 0 6px 16px rgba(20, 30, 45, 0.15);
 }
+/* Une pastille par option, empilées au-dessus du bouton, aux couleurs du bouton d'action */
 .fab-menu {
-  display: flex; flex-direction: column; gap: var(--espace-1);
-  min-width: 200px; max-width: calc(100vw - 2 * var(--espace-4)); max-height: 60vh; overflow-y: auto;
-  padding: var(--espace-2); background: var(--couleur-surface); border: 1px solid var(--couleur-bordure);
-  border-radius: var(--rayon-m); box-shadow: var(--ombre);
+  display: flex; flex-direction: column; align-items: flex-end; gap: var(--espace-2);
+  max-width: calc(100vw - 2 * var(--espace-4)); max-height: 65vh; overflow-y: auto; padding: 6px;
 }
 .fab-menu[hidden] { display: none; }
-.fab-groupe + .fab-groupe { border-top: 1px solid var(--couleur-bordure); padding-top: var(--espace-1); }
-.fab-groupe-titre { display: block; padding: var(--espace-1) var(--espace-2) 0; font-size: var(--taille-xs); font-weight: 600; color: var(--couleur-texte-secondaire); }
-.fab-entrees { display: flex; flex-direction: column; }
-.fab-groupe--titre .fab-entrees { flex-direction: row; gap: var(--espace-1); }
-.fab-entree {
-  flex: 1; min-height: var(--cible-tactile); padding: 0 var(--espace-3); text-align: left; white-space: nowrap;
-  border: 0; border-radius: var(--rayon-s); background: none; cursor: pointer; font: inherit; color: var(--couleur-texte);
+.fab-option {
+  display: inline-flex; align-items: center; gap: var(--espace-2); min-height: var(--cible-tactile);
+  max-width: 100%; padding: var(--espace-1) var(--espace-4); border: 0; border-radius: 22px; cursor: pointer; font: inherit; font-weight: 600; text-align: right;
+  background: var(--couleur-principale); color: var(--couleur-principale-texte);
+  box-shadow: 0 2px 6px rgba(20, 30, 45, 0.25), 0 6px 16px rgba(20, 30, 45, 0.12);
 }
-.fab-entree:hover, .fab-entree:focus-visible { background: var(--couleur-principale-douce); }
-.fab-entree--a-venir { color: var(--couleur-texte-secondaire); }
+.fab-option:hover { background: var(--couleur-deficit-fonce); }
+.fab-option:focus-visible { outline: 3px solid var(--couleur-principale); outline-offset: 2px; }
+/* Option à venir : grisée mais lisible (blanc sur #64788c, contraste ≈ 4,6:1) */
+.fab-option--a-venir { background: #64788c; font-weight: 400; box-shadow: none; }
+.fab-option--a-venir:hover { background: #64788c; }
+.fab-option-mention { flex: 0 0 auto; white-space: nowrap; font-size: var(--taille-xs); font-style: italic; opacity: 0.9; }
 .contenu--fab { padding-bottom: calc(var(--hauteur-nav) + 56px + var(--espace-4) + var(--espace-5)); }
 
 /* ---------- Navigation de date */
