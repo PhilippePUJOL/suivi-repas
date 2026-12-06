@@ -2,7 +2,7 @@
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
-// Saisie rapide : carrousel de suggestions, toujours affiché (RG-SUG-02), bases courantes (RG-REF-06), puces de portions
+// Saisie rapide : suggestions (RG-SUG-02) et bases courantes réunies dans une même feuille, bases courantes (RG-REF-06), puces de portions
 // (RG-SUG-03), duplication d'une prise (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
 // La copie d'une prise passée (RG-SUG-01) se choisit avant la saisie, dans le sélecteur ouvert depuis le
 // Journal (screens/journal/selecteur-prise-passee.js) : il transmet contexte.preparationSaisie
@@ -15,7 +15,6 @@ import { inscrire } from '../../historique.js';
 import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocValeurs, ouvrirFeuille, confirmer, choisir, notifier } from '../../ui.js';
 import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
-import { rail } from '../../ui-rail.js';
 import { nomElement, cleElement, clesDerniereprise, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { selecteurPortion } from './selecteur-portion.js';
@@ -128,14 +127,12 @@ export function afficher(conteneur, contexte, params = []) {
     contexte: el('div'),
     lignes: el('div'),
     pied: el('footer', { class: 'pied-saisie' }),
-    suggestions: el('div', { class: 'pile' }),
   };
 
   // Historiques mis en cache le temps de la saisie (RG-SUG-01 à 03) ; une panne réseau ne bloque
   // jamais la saisie : les accélérateurs sont simplement absents.
   const cacheType = new Map(); // type → Promise<{ historique } | null>
   const cachePortions = new Map(); // aliment_id → Promise<portions suggérées>
-  let jetonSuggestions = 0;
 
   // ---------------------------------------------------------------- chargement
   async function charger() {
@@ -305,7 +302,7 @@ export function afficher(conteneur, contexte, params = []) {
     const selectionnables = types.filter((t) => !t.est_archive || t.id === etat.typeId);
     const select = el('select', {
       class: 'saisie', 'aria-label': 'Type de prise alimentaire',
-      onchange: () => { etat.typeId = select.value || null; etat.typeChoisi = true; etat.modifie = true; dessinerPied(); dessinerSuggestions(); },
+      onchange: () => { etat.typeId = select.value || null; etat.typeChoisi = true; etat.modifie = true; dessinerPied(); },
     },
     !etat.typeId && el('option', { value: '' }, 'Choisir…'),
     selectionnables.map((t) => el('option', { value: t.id, selected: t.id === etat.typeId ? 'selected' : false },
@@ -320,7 +317,6 @@ export function afficher(conteneur, contexte, params = []) {
         if (!etat.typeChoisi) {
           etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
           dessinerContexte();
-          dessinerSuggestions();
         }
       },
     });
@@ -332,7 +328,6 @@ export function afficher(conteneur, contexte, params = []) {
         etat.modifie = true;
         await chargerJournee();
         dessinerPied();
-        dessinerSuggestions(); // la fenêtre de 30 jours et la prise précédente suivent la date
       },
     });
     remplacer(zones.contexte, el('div', { class: 'contexte-temporel' }, select, heure, date));
@@ -452,7 +447,6 @@ export function afficher(conteneur, contexte, params = []) {
     remplacer(zones.lignes, etat.lignes.length === 0
       ? el('p', { class: 'texte-secondaire' }, 'Aucun élément pour l\'instant.')
       : el('div', { class: 'carte' }, etat.lignes.map(dessinerLigne)));
-    dessinerSuggestions(); // la copie à vide ou le carrousel suivent le contenu de la prise
   }
 
   // ---------------------------------------------------------------- accélérateurs (RG-SUG-01 à 03, RG-REF-06)
@@ -523,49 +517,57 @@ export function afficher(conteneur, contexte, params = []) {
     return liste.find((o) => o.id === id) ?? null;
   }
 
-  async function dessinerSuggestions() {
-    const jeton = ++jetonSuggestions;
-    const typeId = etat.typeId;
-    if (!typeId) return remplacer(zones.suggestions);
-    const historique = await historiqueDuType(typeId);
-    if (!actif || jeton !== jetonSuggestions) return;
-    if (!historique) return remplacer(zones.suggestions);
-
-    // RG-SUG-02 : carrousel toujours affiché, y compris sur prise vide, sans les éléments déjà présents
+  /**
+   * Suggestions d'éléments (RG-SUG-02) pour le type et la date de la prise, sans les éléments déjà
+   * présents ni les bases ; [] si l'historique est indisponible.
+   */
+  async function proposerSuggestions() {
+    if (!etat.typeId) return [];
+    const historique = await historiqueDuType(etat.typeId);
+    if (!historique) return [];
     const dejaPresents = new Set(etat.lignes.map(cleElement).filter(Boolean));
     const basesIds = new Set(aliments.filter((a) => a.est_base_courante).map((a) => a.id)); // jamais suggérées
-    const propositions = suggererElements(historique.historique, { typeId, dateReference: etat.date, exclureIdPrise: idPrise, dejaPresents, basesIds, typesSupportes: TYPES_ELEMENT_SUPPORTES })
+    return suggererElements(historique.historique, { typeId: etat.typeId, dateReference: etat.date, exclureIdPrise: idPrise, dejaPresents, basesIds, typesSupportes: TYPES_ELEMENT_SUPPORTES })
       .map((s) => ({ s, objet: objetActif(s) }))
       .filter(({ objet }) => objet); // élément encore actif (non archivé, non supprimé)
-    if (propositions.length === 0) { remplacer(zones.suggestions, null); return; }
-    const rs = rail({ titre: 'Suggestions', libelle: 'Suggestions', compte: propositions.length });
-    remplacer(rs.puces, propositions.map(({ s, objet }) => el('button', {
-      class: s.utilise_veille ? 'puce puce--veille' : 'puce', type: 'button',
-      'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}${s.utilise_veille ? ', utilisé lors de la dernière prise de ce type' : ''}`,
-      onclick: () => ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true),
-    }, objet.nom)));
-    remplacer(zones.suggestions, rs);
   }
 
-  /** Liste des Bases courantes en feuille (RG-REF-06, docs/03 §5.4.3), ouverte par le second bouton d'action. */
+  /**
+   * Feuille « Suggestions et bases » (RG-SUG-02, RG-REF-06, docs/03 §5.4.3), ouverte par le second
+   * bouton d'action : d'abord les suggestions, puis les Bases courantes. Les éléments utilisés lors
+   * de la dernière prise du même type sont mis en évidence par un contour épais.
+   */
   async function ouvrirBases() {
     const bases = aliments.filter((a) => a.est_base_courante);
-    // Bases utilisées lors de la dernière prise du même type : mises en évidence comme les suggestions.
-    const historique = etat.typeId ? await historiqueDuType(etat.typeId) : null;
+    const [propositions, historique] = await Promise.all([
+      proposerSuggestions(), etat.typeId ? historiqueDuType(etat.typeId) : null]);
     const veille = historique
       ? clesDerniereprise(historique.historique, { typeId: etat.typeId, dateReference: etat.date, exclureIdPrise: idPrise })
       : new Set();
-    const { feuille, fermer } = ouvrirFeuille({ titre: 'Bases courantes', confirmerAbandon: false });
+    const { feuille, fermer } = ouvrirFeuille({ titre: 'Suggestions et bases', confirmerAbandon: false });
+    const mention = ', utilisé lors de la dernière prise de ce type';
     remplacer(feuille,
-      el('div', { class: 'ligne' }, el('h2', { class: 'grandit' }, 'Bases courantes'),
+      el('div', { class: 'ligne' }, el('h2', { class: 'grandit' }, 'Suggestions et bases'),
         el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('h3', { class: 'texte-secondaire' }, 'Suggestions'),
+      propositions.length === 0
+        ? el('p', { class: 'texte-secondaire' }, 'Aucune suggestion pour ce type de prise.')
+        : el('div', { class: 'puces' }, propositions.map(({ s, objet }) => el('button', {
+          class: s.utilise_veille ? 'puce puce--veille' : 'puce', type: 'button',
+          'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}${s.utilise_veille ? mention : ''}`,
+          onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true); },
+        }, objet.nom))),
+      el('h3', { class: 'texte-secondaire' }, 'Bases courantes'),
       bases.length === 0
         ? el('p', { class: 'texte-secondaire' }, 'Aucune base courante : désignez-les dans la Configuration.')
-        : el('div', { class: 'puces' }, bases.map((a) => el('button', {
-          class: veille.has(cleElement({ type_element: 'ALIMENT', aliment_id: a.id })) ? 'puce puce--veille' : 'puce', type: 'button',
-          'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}${veille.has(cleElement({ type_element: 'ALIMENT', aliment_id: a.id })) ? ', utilisé lors de la dernière prise de ce type' : ''}`,
-          onclick: () => { fermer(); ajouterBase(a); },
-        }, a.nom))));
+        : el('div', { class: 'puces' }, bases.map((a) => {
+          const dernier = veille.has(cleElement({ type_element: 'ALIMENT', aliment_id: a.id }));
+          return el('button', {
+            class: dernier ? 'puce puce--veille' : 'puce', type: 'button',
+            'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}${dernier ? mention : ''}`,
+            onclick: () => { fermer(); ajouterBase(a); },
+          }, a.nom);
+        })));
   }
 
   /** Ajout d'une base : feuille d'élément (comme une suggestion) avec la portion pré-renseignée (docs/03 §5.4.3). */
@@ -624,7 +626,7 @@ export function afficher(conteneur, contexte, params = []) {
     }, etat.enregistrement ? 'Enregistrement…' : 'Enregistrer');
     remplacer(zones.pied,
       el('div', { class: 'fab-saisie' },
-        el('button', { type: 'button', class: 'fab fab--petit', 'aria-label': 'Ajouter une base courante', onclick: ouvrirBases }, el('span', { 'aria-hidden': 'true' }, '★')),
+        el('button', { type: 'button', class: 'fab fab--petit', 'aria-label': 'Suggestions et bases courantes', onclick: ouvrirBases }, el('span', { 'aria-hidden': 'true' }, '★')),
         el('button', { type: 'button', class: 'fab', 'aria-label': 'Ajouter un aliment, une recette ou un plat préparé', onclick: ouvrirRecherche }, el('span', { 'aria-hidden': 'true' }, '+'))),
       el('div', { class: 'pied-contenu pile' },
         el('button', {
@@ -900,7 +902,6 @@ export function afficher(conteneur, contexte, params = []) {
     const contenu = el('div', { class: 'saisie-ecran' },
       zones.erreur,
       zones.contexte,
-      zones.suggestions,
       zones.lignes);
     remplacer(conteneur, contenu, zones.pied);
     conteneur.parentElement?.prepend(enTete());
