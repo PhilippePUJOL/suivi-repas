@@ -59,9 +59,9 @@ Une barre de navigation basse fixe, présente sur tous les écrans authentifiés
 | E-02 Accueil, E-03 Journal | **Prise** | Ouvre E-04 en création avec la date du jour (ou la date affichée sur E-03), l'heure courante et le type présélectionné (`F-EDIT-01`). |
 | E-05 Référentiel (liste unique) | **Créer** | Ouvre un menu **Créer un aliment / une recette / un plat préparé** (5.5). Sur l'écran d'import, le bouton redevient **Prise**. |
 | E-06 Configuration, menu principal | **Prise** | Ouvre E-04 en création. |
-| E-06 > Types de prise alimentaire | **Type** | Ouvre la fiche *Ajouter un type*. |
-| E-06 > Bases courantes | **Base** | Ouvre la feuille *Ajouter une base courante*. |
-| E-06 > Cibles nutritionnelles | **Poids** | Ouvre la fiche *Mettre à jour le poids de référence* (les cibles sont en nombre fixe : elles se modifient depuis leur ligne). |
+| E-06 > Types de prise alimentaire | **Type** | Ouvre la fiche *Ajouter un type* (seul point d'entrée de l'ajout : l'écran n'a pas de bouton d'ajout dans son contenu). |
+| E-06 > Bases courantes | **Base** | Ouvre la feuille *Ajouter une base courante* (seul point d'entrée de l'ajout). |
+| E-06 > Cibles nutritionnelles | **Actions** (⋮) | Ouvre un menu : **Rétablir les cibles de départ**, **Modifier le poids de référence**, **Historique du poids de référence** (5.6.3). Les cibles sont en nombre fixe : elles se modifient depuis leur ligne. |
 * Référentiel et Configuration sont « hors séquence principale » (`02` §4.5, §4.6) : ils restent accessibles mais en périphérie de la barre.
 
 ### 3.3. En-tête permanent et bandeau de `Mandant`
@@ -460,7 +460,9 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 
 ### 5.6. E-06 — Configuration (`configuration`)
 
-Écran organisé en sections accessibles par une barre de navigation (puces) en tête : Types de prise (`#/configuration/types`), Bases courantes (`#/configuration/bases`), Cibles (`#/configuration/cibles`) et Compte (`#/configuration`, écran de base, avec des cartes menant aux trois autres sections).
+Écran de base (`#/configuration`) : trois cartes menant aux sous-pages Types de prise alimentaire (`#/configuration/types`), Bases courantes (`#/configuration/bases`) et Cibles nutritionnelles (`#/configuration/cibles`), puis la section Compte et `Mandant` (5.6.4). Il n'y a pas de barre de navigation entre les sections, pour gagner de la place à l'écran.
+
+Chaque sous-page porte en tête son titre à gauche et une **croix de fermeture à droite** (comme les fiches des autres écrans), qui ramène à l'écran de base ; le bouton Retour du navigateur et du téléphone produit le même effet.
 
 #### 5.6.1. Types de prise alimentaire (`F-CFG-01`, `RG-TMP-02` à `07`)
 * Liste ordonnée par `Priorité` (1 en haut) : icône, libellé, fenêtre temporelle (« 16:00 – 18:00 » ; « 23:00 – 05:00 · traverse minuit »), badge `Par défaut`.
@@ -470,13 +472,16 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 * Section repliée « Types archivés », chaque type portant, au glissement, les actions **Restaurer** et **Supprimer** : il revient en bas de la liste, avec la priorité la plus basse, et peut ensuite être réordonné (`RG-TMP-07`).
 
 #### 5.6.2. Bases courantes (`F-CFG-02`, `RG-REF-06`)
-* Une base peut aussi être désignée depuis la fiche aliment (5.5.2). Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** (glissement de la ligne, 4.12) ; **Ajouter une base courante** via la recherche unifiée restreinte aux aliments actifs.
+* Une base peut aussi être désignée depuis la fiche aliment (5.5.2). Liste des aliments désignés avec leur grammage par défaut, modifiable en ligne ; **Retirer** (glissement de la ligne, 4.12) ; l'ajout d'une base courante se fait par l'action flottante **Base** (3.2), via la recherche unifiée restreinte aux aliments actifs.
 * L'ordre de la liste est celui des puces dans E-04.
 
 #### 5.6.3. Cibles nutritionnelles (`F-CFG-04`, `RG-CIB-01` à `06`)
-* **Poids de référence** en tête de section : valeur applicable aujourd'hui (« 75 kg depuis le 24/11/2026 ») et action **Mettre à jour**. Dans l'**Historique** du poids, **Modifier** et **Supprimer** une valeur sont révélés par le glissement de sa ligne (4.12). La fiche de mise à jour propose le poids et la **date d'effet**, aujourd'hui par défaut ; choisir une date passée affiche « Les cibles par kg seront recalculées à partir du <date>. » (`RG-CIB-06`). Un lien **Historique** liste les valeurs avec leur date d'effet (modification et suppression possibles).
-* Une ligne par grandeur agrégeable (Énergie, Lipides, dont acides gras saturés, Glucides, dont sucres, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 55,6–77,8 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas.
-* Fiche d'une cible :
+* **Poids de référence** en tête de section : valeur applicable aujourd'hui (« 75 kg depuis le 24/11/2026 »), sans bouton dans le contenu. Les actions sont dans le menu du bouton d'action flottant (3.2) :
+  * **Rétablir les cibles de départ** (voir plus bas) ;
+  * **Modifier le poids de référence** : ouvre la fiche de saisie du poids et de la **date d'effet**, aujourd'hui par défaut. Elle ajoute une valeur à l'historique, ou remplace la valeur existante si un poids existe déjà à cette date d'effet (mention « Un poids de <valeur> kg existe déjà au <date> : il sera remplacé. ») ; choisir une date passée affiche « Les cibles par kg seront recalculées à partir du <date>. » (`RG-CIB-06`) ;
+  * **Historique du poids de référence** : affiche toutes les valeurs avec leur date d'effet. Un tap sur une ligne ouvre sa modification, et un bouton corbeille à contour rouge, à droite de la ligne, la supprime après confirmation (pas de glissement dans cette fenêtre) ; le bouton **Ajouter un poids** de l'historique et le tap sur une ligne ouvrent la même fiche de saisie que *Modifier le poids de référence*, vierge ou préremplie.
+* Une ligne par grandeur agrégeable (Énergie, Lipides, dont acides gras saturés, Glucides, dont sucres, Protéines, Fibres, Sel), avec la définition et la cible effective du jour : « 2 000 kcal », « 25–35 % de l'énergie · 55,6–77,8 g », « 1,6–2 g/kg · 120–150 g », « 25–38 g », « ≤ 5 g », ou « Aucune cible ». L'index glycémique n'apparaît pas. Disposition : chaque ligne prend toute la largeur, le libellé à gauche et la définition à droite, la cible effective du jour (« soit 120 à 150 g aujourd'hui ») sous la définition, alignée à droite ; les sous-grandeurs (dont acides gras saturés, affiché « dont saturés » en liste pour tenir sur deux lignes ; dont sucres) sont en léger retrait avec un filet vertical à gauche. Un tap sur la ligne ouvre la fiche (pas de glissement). Le bloc du poids de référence affiche le titre à gauche et la valeur à droite, la date d'effet (« depuis le 24/11/2026 ») dessous, alignée à droite. Un tap sur le bloc du poids ouvre l'historique du poids de référence.
+* Fiche d'une cible (feuille du bas, comme la fiche du poids ; pas de plein écran) :
   * contrôle segmenté **Valeur cible** / **Plage cible** ;
   * base : **Valeur absolue**, **Par kg de poids** ou **% de l'énergie** (ce dernier pour les lipides, acides gras saturés, glucides, sucres et protéines seulement) ;
   * un champ pour la valeur cible, ou deux champs « Valeur basse » et « Valeur haute » dont un seul peut rester vide ;
@@ -485,7 +490,7 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
   * la suppression d'une cible se fait depuis la liste : **Supprimer** est révélée, avec **Modifier**, par le glissement de la ligne (4.12).
 * Validation : valeur cible strictement positive ; en plage, au moins une borne, et valeur basse strictement inférieure à la valeur haute (« La valeur basse doit être inférieure à la valeur haute. »).
 * Mention sous la liste : « La définition des cibles s'applique à toutes les dates, y compris passées. Un changement de poids s'applique à partir de sa date d'effet. » (`RG-CIB-05`, `RG-CIB-06`).
-* **Cibles de départ** (`RG-CIB-07`) : à la première connexion, la liste est déjà remplie avec : lipides 25 à 35 % de l'énergie ; dont acides gras saturés ≤ 8 % de l'énergie ; glucides 35 à 55 % de l'énergie ; dont sucres ≤ 50 g (sucres totaux) ; protéines 1,6 à 2 g/kg ; fibres 25 à 38 g ; sel ≤ 5 g. Tant que la cible d'énergie et le poids de référence ne sont pas saisis, un encart en tête de section invite à les renseigner (« Renseignez votre cible d'énergie et votre poids pour calculer les cibles en % et par kg »). En bas de section, le bouton **Rétablir les cibles de départ** remplace, après confirmation (« Vos cibles de lipides, glucides, protéines, fibres et sel seront remplacées par les valeurs de départ. La cible d'énergie et votre poids ne changent pas. »), les cibles de ces sept grandeurs.
+* **Cibles de départ** (`RG-CIB-07`) : à la première connexion, la liste est déjà remplie avec : lipides 25 à 35 % de l'énergie ; dont acides gras saturés ≤ 8 % de l'énergie ; glucides 35 à 55 % de l'énergie ; dont sucres ≤ 50 g (sucres totaux) ; protéines 1,6 à 2 g/kg ; fibres 25 à 38 g ; sel ≤ 5 g. Tant que la cible d'énergie et le poids de référence ne sont pas saisis, un encart en tête de section invite à les renseigner (« Renseignez votre cible d'énergie et votre poids pour calculer les cibles en % et par kg »). L'action **Rétablir les cibles de départ** du menu du bouton flottant remplace, après confirmation (« Vos cibles de lipides, glucides, protéines, fibres et sel seront remplacées par les valeurs de départ. La cible d'énergie et votre poids ne changent pas. »), les cibles de ces sept grandeurs.
 
 #### 5.6.4. Compte et `Mandant` (`F-CFG-03`, `RG-MND-04`)
 * Profil Google connecté (nom, adresse, photo).
@@ -684,7 +689,7 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q14** | Pourcentage de la cible atteinte. | Jamais affiché, pas plus que l'écart chiffré : position par `✓` / `↑` / `↓` et couleur vert / orange / bleu ardoise (révision du 29/11/2026) ; seule la vue 7 jours montre l'écart entre l'énergie consommée et la dépense énergétique du jour : par jour sur le graphique, et chiffré en `Écart moyen` de la période (révision du 30/11/2026). | `RG-CIB-03` |
 | **Q15** | Cible des glucides. | Plage de 35 à 55 % de l'énergie, sans calcul de l'énergie restante après lipides et protéines (5.6.3). | — |
 | **Q16** | Cible des sucres. | Cible sur les sucres totaux (« dont sucres »), avec une valeur haute de départ à 50 g, les sucres ajoutés n'étant pas distingués (5.6.3). | — |
-| **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec un bouton « Rétablir les cibles de départ » (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |
+| **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec l'action « Rétablir les cibles de départ » du menu du bouton flottant (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |
 | **Q18** | Reconnexion à chaque ouverture. | Session conservée sur l'appareil (Google sollicité seulement à la première connexion ou après déconnexion) ; dernier `Mandant` mémorisé et rouvert automatiquement ; changement de `Mandant` depuis E-06 sans nouvelle authentification (validé le 27/11/2026). | `00` *Mandant* ; `01` §3.1 ; `RG-MND-02`, `RG-MND-04`, `F-AUTH-01`, `F-AUTH-03`, `F-CFG-03`, `CA-01` ; `04` §4.1, §5 |
 | **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne, total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
 

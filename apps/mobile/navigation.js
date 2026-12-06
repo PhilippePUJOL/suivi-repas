@@ -11,6 +11,7 @@ export const contexte = {
   messageConnexion: null, // message à afficher sur l'écran de connexion
   ecranPrecedent: 'accueil', // retour après « Annuler » dans la saisie
   actionCentrale: null, // action « + » de l'écran affiché, déclenchée par le bouton d'action flottant (F-NAV-01)
+  actionsCentrales: null, // actions nommées du menu du bouton flottant de l'écran affiché (Configuration > Cibles)
   creerDansReferentiel: null, // création d'un élément depuis le Référentiel affiché (aliment, recette, plat)
   creationDemandee: null, // création demandée depuis le menu du bouton flottant du référentiel, à ouvrir à l'arrivée
   priseMiseEnEvidence: null, // id de la prise enregistrée, mise en évidence dans le journal
@@ -22,6 +23,12 @@ export const contexte = {
 export function definirActionCentrale(fn) {
   contexte.actionCentrale = fn;
   return () => { if (contexte.actionCentrale === fn) contexte.actionCentrale = null; };
+}
+
+// Actions nommées du menu du bouton d'action flottant propres à l'écran affiché (docs/03 §3.2, §5.6.3).
+export function definirActionsCentrales(table) {
+  contexte.actionsCentrales = table;
+  return () => { if (contexte.actionsCentrales === table) contexte.actionsCentrales = null; };
 }
 
 let rafraichir = () => {};

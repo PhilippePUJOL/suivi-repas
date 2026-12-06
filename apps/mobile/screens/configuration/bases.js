@@ -6,7 +6,7 @@ import {
   listerBasesCourantes, listerAlimentsCandidats, definirBaseCourante, modifierGrammageBase,
 } from '../../../../shared/services/configuration.service.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
-import { barreSections } from './commun.js';
+import { enteteSection } from './commun.js';
 import { ligneGlissante } from '../../glisser.js';
 
 const ERREUR_GRAMMAGE = 'Le grammage doit être un nombre strictement positif (en g), ou rester vide.';
@@ -86,8 +86,7 @@ export function afficherBases(conteneur, contexte) {
       el('p', { class: 'texte-secondaire' }, 'Ces aliments apparaissent dans l\'accès rapide « Bases » de la saisie, avec leur grammage par défaut en première suggestion de portion. Ordre alphabétique.'),
       bases.length === 0
         ? el('p', { class: 'carte' }, 'Aucune base courante pour l\'instant (matières grasses, huiles, bases de cuisson…).')
-        : el('ul', { class: 'config-liste' }, bases.map(ligneBase)),
-      el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: ouvrirAjout }, 'Ajouter une base courante'));
+        : el('ul', { class: 'config-liste' }, bases.map(ligneBase)));
   }
 
   // ---------------------------------------------------------------- ajout (recherche restreinte aux aliments actifs)
@@ -158,7 +157,7 @@ export function afficherBases(conteneur, contexte) {
     }
   }
 
-  remplacer(conteneur, barreSections('bases'), el('h2', {}, 'Bases courantes'), zoneErreur, zoneListe);
+  remplacer(conteneur, enteteSection('Bases courantes'), zoneErreur, zoneListe);
   remplacer(zoneListe, chargement());
   charger();
   const retirerAction = definirActionCentrale(ouvrirAjout);

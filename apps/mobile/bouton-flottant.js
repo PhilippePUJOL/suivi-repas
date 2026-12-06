@@ -2,7 +2,8 @@
 // basse. Aucun sur l'Accueil et l'Analyse ; menu « Créer à partir d'une prise passée » / « Créer une prise vide »
 // sur le Journal ; menu de création Aliment / Recette / Plat préparé sur le Référentiel ; menu Importer /
 // Exporter sur la Configuration.
-// Dans les sections de la Configuration (types, bases, cibles), « + » déclenche l'ajout propre à la section.
+// Dans les sections Types et Bases de la Configuration, « + » déclenche l'ajout propre à la section ; dans Cibles,
+// le menu propose Rétablir les cibles de départ, Modifier le poids de référence et Historique du poids de référence.
 import { el } from './dom.js';
 import { contexte, naviguer } from './navigation.js';
 import { choisir, notifier } from './ui.js';
@@ -13,7 +14,6 @@ import { ouvrirSelecteurPrisePassee } from './screens/journal/selecteur-prise-pa
 const AJOUTS_CONFIGURATION = {
   types: 'Ajouter un type de prise alimentaire',
   bases: 'Ajouter une base courante',
-  cibles: 'Ajouter un poids de référence',
 };
 
 /** Renvoie la zone du bouton d'action flottant de l'écran, ou null s'il n'en a pas. */
@@ -35,6 +35,17 @@ export function boutonFlottant(nom, params = []) {
     case 'configuration': {
       const section = params[0];
       if (!section) return menuFlottant({ libelle: 'Importer ou exporter', icone: '⇅', entrees: entreesImportExport() });
+      if (section === 'cibles') {
+        const lancer = (cle) => () => contexte.actionsCentrales?.[cle]?.();
+        return menuFlottant({
+          libelle: 'Actions sur les cibles', icone: '⋮',
+          entrees: [
+            { libelle: 'Rétablir les cibles de départ', action: lancer('retablir') },
+            { libelle: 'Modifier le poids de référence', action: lancer('poids') },
+            { libelle: 'Historique du poids de référence', action: lancer('historique') },
+          ],
+        });
+      }
       const libelle = AJOUTS_CONFIGURATION[section];
       if (!libelle) return null;
       return el('div', { class: 'fab-zone' },

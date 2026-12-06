@@ -1,9 +1,9 @@
 /* Styles propres à l'écran configuration : ajouter ici, sans toucher à app.css. */
 
-/* Navigation entre sections */
-.config-sections { display: flex; flex-wrap: wrap; gap: var(--espace-2); margin-bottom: var(--espace-4); }
-.config-sections .puce { display: inline-flex; align-items: center; min-height: var(--cible-tactile); text-decoration: none; color: inherit; }
-.config-sections .puce[aria-current="page"] { background: var(--couleur-principale); color: var(--couleur-principale-texte); border-color: var(--couleur-principale); }
+/* En-tête d'une sous-section : titre et croix de fermeture à droite */
+.config-entete { margin-bottom: var(--espace-4); }
+.config-entete h2 { margin: 0; }
+.config-entete a { text-decoration: none; }
 
 /* Cartes de section de l'écran de base */
 .config-lien { min-height: var(--cible-tactile); text-decoration: none; color: inherit; }
@@ -32,7 +32,16 @@
 .config-ligne--apres { box-shadow: 0 3px 0 0 var(--couleur-principale); }
 
 /* Cibles : sous-grandeurs en retrait, encart d'invitation */
-.config-liste > li > .config-cible--sous.carte { margin-left: var(--espace-4); width: calc(100% - var(--espace-4)); }
+/* Cibles : libellé à gauche, définition à droite, cible du jour dessous à droite ; sous-grandeurs avec filet */
+.config-cible { display: grid; grid-template-columns: 1fr auto; column-gap: var(--espace-2); row-gap: 2px; align-items: baseline; }
+.config-cible__def { text-align: right; }
+.config-cible__jour { grid-column: 1 / -1; text-align: right; }
+.config-liste > li > .config-cible--sous.carte { margin-left: var(--espace-3); width: calc(100% - var(--espace-3)); border-left: 3px solid var(--couleur-bordure); border-radius: 0 var(--rayon-m) var(--rayon-m) 0; }
+
+/* Poids de référence : titre à gauche, valeur à droite, date d'effet dessous à droite */
+.config-poids { width: 100%; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; min-height: var(--cible-tactile); display: grid; grid-template-columns: 1fr auto; column-gap: var(--espace-2); align-items: baseline; }
+.config-poids h3 { margin: 0; }
+.config-poids__date { grid-column: 1 / -1; text-align: right; }
 .config-encart { background: var(--couleur-ambre-douce); color: var(--couleur-ambre); }
 
 details > summary { min-height: var(--cible-tactile); display: flex; align-items: center; cursor: pointer; }
@@ -40,3 +49,6 @@ details > summary { min-height: var(--cible-tactile); display: flex; align-items
 /* Lignes à actions par glissement (types, cibles, poids) */
 .config-item { padding: 0; overflow: hidden; }
 .config-item .config-ligne { padding: var(--espace-3) var(--espace-4); }
+
+/* Suppression par bouton corbeille à contour rouge (comme le retrait de ligne de la saisie de prise) */
+.config-retirer { background: transparent; border: 2px solid var(--couleur-danger); color: var(--couleur-danger); }

@@ -5,7 +5,6 @@ import { el, remplacer } from '../../dom.js';
 import { confirmer, bandeauErreur } from '../../ui.js';
 import { quitterSession, recharger } from '../../navigation.js';
 import { changerMandant, CODES_MANDANT } from '../../../../shared/services/mandant.service.js';
-import { barreSections } from './commun.js';
 import { afficherTypes } from './types.js';
 import { afficherBases } from './bases.js';
 import { afficherCibles } from './cibles.js';
@@ -53,7 +52,6 @@ function afficherCompte(conteneur, contexte) {
     el('span', { 'aria-hidden': 'true' }, '›'));
 
   remplacer(conteneur,
-    barreSections('compte'),
     el('div', { class: 'pile' },
       carteSection('types', '🍽️', 'Types de prise alimentaire', 'Fenêtres horaires, priorités, type par défaut'),
       carteSection('bases', '🫒', 'Bases courantes', 'Aliments en accès rapide et grammage par défaut'),

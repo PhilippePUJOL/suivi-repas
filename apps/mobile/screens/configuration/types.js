@@ -9,7 +9,7 @@ import {
 import {
   validerType, libelleFenetre, traverseMinuit, deplacer, actionsPossibles, separerTypes, heureCourte, ICONES_TYPES,
 } from '../../../../shared/utils/types-prise.js';
-import { barreSections, avecBouton } from './commun.js';
+import { enteteSection, avecBouton } from './commun.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import { ligneGlissante } from '../../glisser.js';
 
@@ -144,7 +144,6 @@ export function afficherTypes(conteneur, contexte) {
     remplacer(zoneListe,
       el('p', { class: 'texte-secondaire' }, '1 = priorité la plus élevée : à l\'heure d\'une prise, c\'est le type de priorité la plus élevée dont la fenêtre couvre l\'heure qui est proposé.'),
       liste,
-      el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: () => ouvrirFiche(null) }, 'Ajouter un type'),
       archives.length > 0 && el('details', { class: 'carte pile' },
         el('summary', {}, `Types archivés (${archives.length})`),
         el('ul', { class: 'config-liste' }, archives.map((t) => el('li', { class: 'config-item carte' }, ligneGlissante({
@@ -257,7 +256,7 @@ export function afficherTypes(conteneur, contexte) {
     libelle.focus();
   }
 
-  remplacer(conteneur, barreSections('types'), el('h2', {}, 'Types de prise alimentaire'), zoneErreur, zoneListe);
+  remplacer(conteneur, enteteSection('Types de prise alimentaire'), zoneErreur, zoneListe);
   remplacer(zoneListe, chargement());
   charger();
   const retirerAction = definirActionCentrale(() => ouvrirFiche(null));

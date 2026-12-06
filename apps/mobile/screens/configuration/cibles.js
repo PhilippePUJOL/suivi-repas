@@ -1,9 +1,9 @@
 // E-06 — Cibles nutritionnelles et poids de référence (docs/03 §5.6.3, F-CFG-04, RG-CIB-01 à 07, CA-16).
-import { definirActionCentrale } from '../../navigation.js';
+import { definirActionsCentrales } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
 import {
-  listerCibles, enregistrerCible, supprimerCible, retablirCiblesDeDepart,
+  listerCibles, enregistrerCible, retablirCiblesDeDepart,
   listerPoidsReference, ajouterPoidsReference, modifierPoidsReference, supprimerPoidsReference,
 } from '../../../../shared/services/configuration.service.js';
 import {
@@ -12,8 +12,7 @@ import {
 } from '../../../../shared/utils/cibles-config.js';
 import { formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { dateLocale } from '../../../../shared/utils/fenetre-temporelle.js';
-import { barreSections, avecBouton } from './commun.js';
-import { ligneGlissante } from '../../glisser.js';
+import { enteteSection, avecBouton } from './commun.js';
 
 const LIBELLES_BASES = { ABSOLUE: 'Valeur absolue', PAR_KG: 'Par kg de poids', POURCENTAGE_ENERGIE: '% de l\'énergie' };
 
@@ -25,6 +24,9 @@ function texteEffectif(cible, variables) {
   const l = libelleEffective(cible, variables);
   return /manquant/.test(l) ? `Cible non calculable : ${l}` : `soit ${l} aujourd'hui`;
 }
+
+// Libellé abrégé en liste, pour que la définition et la cible du jour tiennent sur deux lignes (le libellé complet reste dans l'aria-label et la fiche).
+const LIBELLES_LIGNE = { ACIDES_GRAS_SATURES_G: 'dont saturés' };
 
 export function afficherCibles(conteneur, contexte) {
   const mandantId = contexte.mandant.id;
@@ -55,12 +57,15 @@ export function afficherCibles(conteneur, contexte) {
     }
   }
 
-  async function retirerCible(grandeur, cible) {
+  async function retablirCibles() {
+    if (!(await confirmer({
+      message: 'Vos cibles de lipides, glucides, protéines, fibres et sel seront remplacées par les valeurs de départ. La cible d\'énergie et votre poids ne changent pas.',
+      libelleOui: 'Rétablir',
+    }))) return;
     remplacer(zoneErreur);
-    if (!(await confirmer({ message: `Supprimer la cible « ${LIBELLES_CIBLES[grandeur]} » ? Elle disparaît pour toutes les dates.`, libelleOui: 'Supprimer', danger: true }))) return;
     try {
-      await supprimerCible(mandantId, cible.id);
-      notifier('Cible supprimée.');
+      await retablirCiblesDeDepart(mandantId);
+      notifier('Les cibles de départ sont rétablies.');
       await charger();
     } catch (erreur) { erreurAffichee(erreur); }
   }
@@ -77,58 +82,32 @@ export function afficherCibles(conteneur, contexte) {
       const c = cibleDe(g);
       const relative = c && c.base_cible !== 'ABSOLUE';
       const corps = el('button', {
-          class: `config-ligne__corps carte${SOUS_GRANDEURS_CIBLE.has(g) ? ' config-cible--sous' : ''}`, type: 'button',
+          class: `config-ligne__corps config-cible carte${SOUS_GRANDEURS_CIBLE.has(g) ? ' config-cible--sous' : ''}`, type: 'button',
           'aria-label': `Cible ${LIBELLES_CIBLES[g]} : ${libelleDefinition(c)}. Modifier`,
           onclick: () => ouvrirFicheCible(g),
         },
-        el('span', { class: 'config-ligne__titre' }, LIBELLES_CIBLES[g]),
-        el('span', { class: c ? '' : 'texte-secondaire' }, libelleDefinition(c)),
-        relative && el('span', { class: 'texte-secondaire' }, texteEffectif(c, v)));
-      return el('li', {}, c
-        ? ligneGlissante({
-          contenu: corps,
-          actions: [
-            { libelle: 'Modifier', ariaLabel: `Modifier la cible ${LIBELLES_CIBLES[g]}`, onclick: () => ouvrirFicheCible(g) },
-            { libelle: 'Supprimer', ariaLabel: `Supprimer la cible ${LIBELLES_CIBLES[g]}`, danger: true, onclick: () => retirerCible(g, c) },
-          ],
-        })
-        : corps);
+        el('span', { class: 'config-ligne__titre' }, LIBELLES_LIGNE[g] ?? LIBELLES_CIBLES[g]),
+        el('span', { class: `config-cible__def${c ? '' : ' texte-secondaire'}` }, libelleDefinition(c)),
+        relative && el('span', { class: 'config-cible__jour texte-secondaire' }, texteEffectif(c, v)));
+      return el('li', {}, corps);
     });
 
     remplacer(zoneContenu,
       manquants.length > 0 && el('p', { class: 'carte config-encart', role: 'note' },
         `Renseignez ${manquants.join(' et ')} pour calculer les cibles en % et par kg.`),
-      el('section', { class: 'carte pile', 'aria-labelledby': 'titre-poids' },
+      el('button', { class: 'carte config-poids', type: 'button', onclick: ouvrirHistorique, 'aria-label': `Poids de référence : ${courant ? `${formaterNombre(courant.poids_kg)} kg depuis le ${dateFr(courant.date_effet)}` : 'aucun poids renseigné'}. Afficher l'historique` },
         el('h3', { id: 'titre-poids' }, 'Poids de référence'),
-        el('p', {}, courant ? el('strong', {}, `${formaterNombre(courant.poids_kg)} kg`) : 'Aucun poids renseigné',
-          courant && ` depuis le ${dateFr(courant.date_effet)}`),
-        el('div', { class: 'ligne' },
-          el('button', { class: 'bouton grandit', type: 'button', onclick: () => ouvrirFichePoids(null) }, 'Mettre à jour'),
-          el('button', { class: 'bouton grandit', type: 'button', onclick: ouvrirHistorique }, 'Historique'))),
+        courant ? el('strong', { class: 'config-poids__valeur' }, `${formaterNombre(courant.poids_kg)} kg`) : el('span', { class: 'config-poids__valeur' }, 'Aucun poids renseigné'),
+        courant && el('span', { class: 'config-poids__date texte-secondaire' }, `depuis le ${dateFr(courant.date_effet)}`)),
       el('ul', { class: 'config-liste' }, lignes),
-      el('p', { class: 'texte-secondaire' }, 'La définition des cibles s\'applique à toutes les dates, y compris passées. Un changement de poids s\'applique à partir de sa date d\'effet.'),
-      el('button', {
-        class: 'bouton bouton--large', type: 'button',
-        onclick: async (e) => {
-          if (!(await confirmer({
-            message: 'Vos cibles de lipides, glucides, protéines, fibres et sel seront remplacées par les valeurs de départ. La cible d\'énergie et votre poids ne changent pas.',
-            libelleOui: 'Rétablir',
-          }))) return;
-          remplacer(zoneErreur);
-          try {
-            await avecBouton(e.currentTarget, () => retablirCiblesDeDepart(mandantId));
-            notifier('Les cibles de départ sont rétablies.');
-            await charger();
-          } catch (erreur) { erreurAffichee(erreur); }
-        },
-      }, 'Rétablir les cibles de départ'));
+      el('p', { class: 'texte-secondaire' }, 'La définition des cibles s\'applique à toutes les dates, y compris passées. Un changement de poids s\'applique à partir de sa date d\'effet.'));
   }
 
   // ---------------------------------------------------------------- fiche d'une cible
   function ouvrirFicheCible(grandeur) {
     const existante = cibleDe(grandeur);
     const energie = grandeur === 'ENERGIE_KCAL';
-    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: `Cible : ${LIBELLES_CIBLES[grandeur]}`, pleine: true });
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: `Cible : ${LIBELLES_CIBLES[grandeur]}` });
     const etat = {
       forme: existante?.forme_cible ?? 'VALEUR',
       base: existante?.base_cible ?? 'ABSOLUE',
@@ -221,8 +200,14 @@ export function afficherCibles(conteneur, contexte) {
     const mention = el('p', { class: 'texte-secondaire', 'aria-live': 'polite' });
     const autres = poids.filter((p) => p.id !== ligne?.id);
 
+    // Création : si un poids existe déjà à la date saisie, l'enregistrement le remplace (une seule valeur par date d'effet).
+    const existantA = (d) => (ligne ? null : poids.find((p) => p.date_effet === d) ?? null);
+
     function majMention() {
-      if (date.value && date.value < aujourdhui()) {
+      const existant = existantA(date.value);
+      if (existant) {
+        mention.textContent = `Un poids de ${formaterNombre(existant.poids_kg)} kg existe déjà au ${dateFr(date.value)} : il sera remplacé.`;
+      } else if (date.value && date.value < aujourdhui()) {
         const suivante = dateEffetSuivante(autres, date.value);
         mention.textContent = `Les cibles par kg seront recalculées à partir du ${dateFr(date.value)}`
           + (suivante ? `, jusqu'au ${dateFr(suivante)} (date d'effet suivante).` : '.');
@@ -239,8 +224,9 @@ export function afficherCibles(conteneur, contexte) {
       const r = validerPoids(saisiePoids.value, date.value);
       if (r.erreur) { remplacer(erreurFiche, bandeauErreur(r.erreur)); return; }
       try {
-        await avecBouton(enregistrer, () => (ligne
-          ? modifierPoidsReference(mandantId, ligne.id, date.value, r.poids)
+        const cible = ligne ?? existantA(date.value);
+        await avecBouton(enregistrer, () => (cible
+          ? modifierPoidsReference(mandantId, cible.id, date.value, r.poids)
           : ajouterPoidsReference(mandantId, date.value, r.poids)));
         fermer();
         notifier('Poids de référence enregistré.');
@@ -263,14 +249,15 @@ export function afficherCibles(conteneur, contexte) {
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Historique du poids de référence' });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const rouvrir = () => { fermer(); ouvrirHistorique(); };
-    const lignes = poids.map((p) => el('li', { class: 'config-item carte' }, ligneGlissante({
-      contenu: el('div', { class: 'config-ligne' },
-        el('span', { class: 'grandit' }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`),
-          el('br'), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`))),
-      actions: [
-        { libelle: 'Modifier', ariaLabel: `Modifier le poids du ${dateFr(p.date_effet)}`, onclick: () => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); } },
-        {
-          libelle: 'Supprimer', ariaLabel: `Supprimer le poids du ${dateFr(p.date_effet)}`, danger: true,
+    // Tap sur la ligne : modification ; bouton corbeille à droite : suppression (pas de glissement).
+    const lignes = poids.map((p) => el('li', { class: 'config-item carte' },
+      el('div', { class: 'config-ligne' },
+        el('button', {
+          class: 'config-ligne__corps grandit', type: 'button', 'aria-label': `Modifier le poids du ${dateFr(p.date_effet)}`,
+          onclick: () => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); },
+        }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`)),
+        el('button', {
+          class: 'bouton bouton--icone config-retirer', type: 'button', 'aria-label': `Supprimer le poids du ${dateFr(p.date_effet)}`,
           onclick: async () => {
             if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
             try {
@@ -279,19 +266,18 @@ export function afficherCibles(conteneur, contexte) {
               rouvrir();
             } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
           },
-        },
-      ],
-    })));
+        }, '🗑'))));
     remplacer(feuille,
       el('h2', {}, 'Historique du poids'),
       erreurFiche,
       lignes.length === 0 ? el('p', {}, 'Aucun poids renseigné.') : el('ul', { class: 'config-liste' }, lignes),
+      el('button', { class: 'bouton bouton--principal bouton--large', type: 'button', onclick: () => { fermer(); ouvrirFichePoids(null, ouvrirHistorique); } }, 'Ajouter un poids'),
       barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: fermer }, 'Fermer')));
   }
 
-  remplacer(conteneur, barreSections('cibles'), el('h2', {}, 'Cibles nutritionnelles'), zoneErreur, zoneContenu);
+  remplacer(conteneur, enteteSection('Cibles nutritionnelles'), zoneErreur, zoneContenu);
   remplacer(zoneContenu, chargement());
   charger();
-  const retirerAction = definirActionCentrale(() => ouvrirFichePoids(null));
-  return () => { actif = false; retirerAction(); };
+  const retirerActions = definirActionsCentrales({ retablir: retablirCibles, poids: () => ouvrirFichePoids(null), historique: ouvrirHistorique });
+  return () => { actif = false; retirerActions(); };
 }
