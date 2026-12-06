@@ -1,6 +1,7 @@
 // Recherche unifiée (docs/03 §4.5) : aliments, recettes et plats préparés actifs. Fonction pure.
 import { valeursRecetteEntiere, valeursPlatEntier } from './calcul-nutritionnel.js';
 import { statutAliment } from './statut-aliment.js';
+import { elementRetenu } from './filtre-referentiel.js';
 import { ICONE_RECETTE, ICONE_PLAT_PREPARE } from './banque-icones.js';
 
 import { normaliserRecherche as normaliser, correspondRecherche } from './recherche-texte.js';
@@ -27,14 +28,18 @@ export function badgeElement(typeElement, objet) {
  * Résultats de la recherche unifiée : { type_element, objet, nom, icone, badge }.
  * Les éléments archivés sont exclus (RG-SUP-02). Sans texte, les premiers éléments de chaque nature.
  * `types` restreint la recherche (par défaut, les trois natures).
+ * `filtres` (filtre du Référentiel, filtre-referentiel.js) remplace l'exclusion des archivés : ils sont alors renvoyés si le filtre le demande.
  */
-export function rechercherElements({ aliments = [], recettes = [], plats = [] }, texte, { max = 50, types = ['ALIMENT', 'RECETTE', 'PLAT_PREPARE'] } = {}) {
+const CLE_FILTRE = { ALIMENT: 'aliment', RECETTE: 'recette', PLAT_PREPARE: 'plat' };
+
+export function rechercherElements({ aliments = [], recettes = [], plats = [] }, texte, { max = 50, types = ['ALIMENT', 'RECETTE', 'PLAT_PREPARE'], filtres = null } = {}) {
   const sources = [['ALIMENT', aliments], ['RECETTE', recettes], ['PLAT_PREPARE', plats]];
   const resultats = [];
   for (const [type, liste] of sources) {
     if (!types.includes(type)) continue;
     for (const objet of liste) {
-      if (objet.est_archive || !correspondRecherche(objet.nom, texte)) continue;
+      if (!correspondRecherche(objet.nom, texte)) continue;
+      if (filtres ? !elementRetenu(CLE_FILTRE[type], objet, filtres) : objet.est_archive) continue;
       resultats.push({ type_element: type, objet, nom: objet.nom, icone: type === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[type].icone, badge: badgeElement(type, objet) });
     }
   }

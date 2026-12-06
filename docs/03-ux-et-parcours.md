@@ -150,7 +150,8 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 ### 4.5. Recherche unifiée
 
 * Feuille plein écran avec champ de recherche focalisé et clavier ouvert.
-* Résultats mêlant `Aliments`, `Recettes` et `Plats préparés` **actifs** du `Mandant` (éléments archivés exclus, `RG-SUP-02`), chacun précédé d'une icône de nature (aliment / recette / plat préparé) et suivi de ses badges (`Non évalué`, `Partiellement évalué`).
+* À côté du champ de recherche, un bouton **Filtre** ouvre la **même feuille que le Référentiel** (5.5.1) : types, aliments évalués / non évalués, éléments actifs / archivés, interrupteurs indépendants, compteur sur le bouton, réinitialisation. Par défaut : actifs seulement. Un élément archivé affiché sur demande est grisé, marqué `Archivé` et **non ajoutable** (`RG-SUP-02`). Le filtre est conservé le temps de la saisie de la prise.
+* Résultats mêlant `Aliments`, `Recettes` et `Plats préparés` du `Mandant` selon le filtre, chacun précédé d'une icône de nature (aliment / recette / plat préparé) et suivi de ses badges (`Non évalué`, `Partiellement évalué`).
 * Correspondance **tolérante** (module transverse `shared/utils/recherche-texte.js`, `04` §3.11) : insensible à la casse, aux accents (e, é, è, ê ; i, ï…) et aux ligatures (`oe` = `œ`, `ae` = `æ`) ; tous les mots saisis doivent figurer dans le nom, quel que soit leur ordre. La même règle s'applique à **toute recherche textuelle de l'application** (Référentiel, recherche unifiée, bases courantes, recherche d'aliments d'une recette, banque d'icônes).
 * Dernière proposition de la liste, toujours visible dès qu'un texte est saisi : **« Créer l'aliment « <texte saisi> » »** (`RG-REF-02`).
 * Utilisée en mode restreint aux `Aliments` dans la fiche de recette (avec l'action « Créer l'aliment », `RG-REF-02`) et dans la configuration des bases courantes (sans création). Un `Plat préparé` ou une `Recette` ne se crée jamais à la volée : uniquement depuis E-05.
@@ -235,7 +236,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 ### 4.14. Rail : rangée de puces défilante
 
-* **Rôle** : composant unique pour toute rangée de puces qui défile horizontalement (Suggestions et Bases de la saisie, catégories du sélecteur d'icône). Il rend le défilement visible.
+* **Rôle** : composant unique pour toute rangée de puces qui défile horizontalement (Suggestions de la saisie, catégories du sélecteur d'icône). Il rend le défilement visible.
 * **Structure** : carte (surface, bordure, rayon moyen) contenant, de haut en bas, un titre facultatif avec un compte facultatif, la rangée de puces, puis une piste de position.
 * **Fondu de bord** : un fondu de 32 px apparaît du côté où il reste des puces : à droite au départ, des deux côtés au milieu, à gauche seulement en bout de rangée. Sans débordement, aucun fondu.
 * **Piste de position** : barre de 48 px sous la rangée, curseur de largeur proportionnelle (au moins 20 %), masquée sans débordement.
@@ -341,8 +342,10 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 3. **Accélérateurs** :
    * **Prise vide** (`F-EDIT-02`, `RG-SUG-01`, `CA-08`) : bloc « Reprendre une prise récente » avec les **2 dernières prises du même type** (date, heure, résumé des éléments, `kcal`). Un tap copie tous les éléments, portions, états et notes libres ; si des éléments archivés ou supprimés sont ignorés, une notification l'indique (« 1 élément archivé n'a pas été copié »). Le bloc suit le type sélectionné : changer de type change les 2 propositions. S'il n'existe aucune prise de ce type, le bloc n'est pas affiché.
    * **Prise non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le bloc précédent laisse place au **carrousel de suggestions**, un Rail (4.14) (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
-   * **Bases courantes** (`RG-REF-06`) : Rail (4.14) « Bases » toujours visible (ex. *Huile d'olive*, *Beurre*). Le grammage par défaut n'est pas affiché sur la puce ; il reste dans le libellé accessible.
-   * **Champ de recherche** « Ajouter un aliment, une recette ou un plat préparé » : ouvre la recherche unifiée (4.5).
+   * **Deux boutons d'action** en bas à droite, juste au-dessus du pied fixe, présents en création, modification et duplication (ils remplacent la rangée « Bases » et le champ de recherche qui occupaient le haut de l'écran) :
+     * **bouton principal « + »** (« Ajouter un aliment, une recette ou un plat préparé ») : ouvre la recherche unifiée (4.5) avec son filtre ;
+     * **second bouton ★, plus petit et placé au-dessus du principal** (« Ajouter une base courante », `RG-REF-06`) : ouvre une feuille listant les **Bases courantes** (ex. *Huile d'olive*, *Beurre*), comportement d'ajout décrit en 5.4.3. Le grammage par défaut n'est pas affiché sur la puce ; il reste dans le libellé accessible. Sans base courante, la feuille renvoie à la Configuration ;
+     * les boutons se masquent quand le clavier est ouvert.
 4. **Liste des lignes** (`Éléments de prise alimentaire`) : nom, énergie, badges, et **directement sur la ligne** deux sélecteurs compacts, `Portion` (ouvre le sélecteur de portion 4.4 avec ses suggestions) et état à la pesée (aliment cuisinable seulement, bascule **Cru** / **Cuit**), puis la `Note libre` en sous-titre ; une icône ⓘ ouvre le détail des valeurs et une icône de corbeille retire la ligne ; avertissement non bloquant en ligne si un même couple `(Aliment, état)` figure deux fois (`RG-REC-04`, `CA-07`) : « Cet aliment figure déjà dans la prise avec le même état. » Un tap sur le nom ouvre la feuille d'élément complète (5.4.2) pour la note libre ou le complément de l'aliment.
 5. **Pied fixe** (`F-EDIT-05`) :
    * total de la prise recalculé à chaque modification : `kcal` en grand, lipides / glucides / protéines en petit, indicateur d'incomplétude ; un tap déploie le bloc complet ;
@@ -361,7 +364,7 @@ Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le no
 
 #### 5.4.3. Ajout rapide d'une base courante
 
-Un tap sur une puce de base courante ajoute directement la ligne avec la première portion suggérée (dernière portion utilisée, sinon grammage par défaut), lorsque l'aliment est à état unique. Si l'aliment est cuisinable, la feuille d'élément s'ouvre pour le choix de l'état à la pesée. La ligne ajoutée reste modifiable.
+Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ajoute directement la ligne avec la première portion suggérée (dernière portion utilisée, sinon grammage par défaut), lorsque l'aliment est à état unique. Si l'aliment est cuisinable, la feuille d'élément s'ouvre pour le choix de l'état à la pesée. La ligne ajoutée reste modifiable.
 
 #### 5.4.4. Création et complément d'aliment à la volée
 
@@ -387,7 +390,7 @@ Un tap sur une puce de base courante ajoute directement la ligne avec la premiè
 * **Périmètre** : en **modification** uniquement. En création, la prise alimentaire n'existe pas encore : ni geste ni repère.
 * **Prises parcourues** : celles de la date de la prise alimentaire ouverte, dans l'ordre du journal (heure croissante), figées à l'ouverture de E-04. Le passage ne change jamais de date.
 * **Geste** : un glissement horizontal franc sur la zone de contenu, entre l'en-tête et le pied, ouvre la prise alimentaire suivante (vers la gauche) ou précédente (vers la droite), **avec bouclage** : de la dernière on revient à la première, et inversement. Mêmes seuils et même comportement que 4.13 ; le contenu suit le doigt puis revient en place si le geste n'est pas franc.
-* **Zones exclues** : le geste est ignoré lorsqu'il démarre dans un Rail (suggestions, bases courantes, 4.14), un champ de saisie, un sélecteur ou un bouton d'une ligne, ou dans une feuille ouverte.
+* **Zones exclues** : le geste est ignoré lorsqu'il démarre dans un Rail (suggestions, 4.14), un champ de saisie, un sélecteur ou un bouton d'une ligne, ou dans une feuille ouverte.
 * **Repère** : « 2 / 4 » dans l'en-tête, encadré des flèches `‹` (précédente) et `›` (suivante), qui font le même passage au tap et au clavier. Avec une seule prise alimentaire à cette date, ni repère ni geste.
 * **Historique** : le passage remplace l'adresse (`#/saisie-prise-alimentaire/<id>`) sans créer d'entrée d'historique : le bouton Retour et **Annuler** ramènent à l'écran d'origine, pas à la prise alimentaire précédente.
 * **Modifications non enregistrées** : un dialogue « Cette prise alimentaire a été modifiée. » propose **Enregistrer et passer**, **Abandonner** (passe sans enregistrer) et **Rester**. Si la prise ne peut pas être enregistrée (5.4.1, pied), **Enregistrer et passer** est remplacé par le motif, et seuls **Abandonner** et **Rester** restent proposés. En cas d'erreur à l'enregistrement, on reste sur la prise alimentaire avec le bandeau d'erreur (5.4.5).

@@ -22,7 +22,7 @@ import { selecteurPortion } from './selecteur-portion.js';
 import { barreGrandeur } from '../../ui-barres.js';
 import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerTypesPriseAlimentaire } from '../../../../shared/services/configuration.service.js';
-import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
+import { listerTousAliments } from '../../../../shared/services/aliment.service.js';
 import { listerRecettes } from '../../../../shared/services/recette.service.js';
 import { listerPlatsPrepares } from '../../../../shared/services/plat-prepare.service.js';
 import { listerCibles, listerPoidsReference } from '../../../../shared/services/cible.service.js';
@@ -38,6 +38,8 @@ import { ciblesEffectivesDuJour, positionner, libelleEnergieSurCible } from '../
 import { lireCaloriesActives } from '../../../../shared/services/calories-actives.service.js';
 import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
 import { rechercherElements, badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
+import { filtresParDefaut } from '../../../../shared/utils/filtre-referentiel.js';
+import { ouvrirFeuilleFiltre, majBoutonFiltre } from '../../feuille-filtre.js';
 import { typePreselectionne, dateLocale, heureLocale, instantLocal } from '../../../../shared/utils/fenetre-temporelle.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 
@@ -89,7 +91,11 @@ export function afficher(conteneur, contexte, params = []) {
   contexte.preparationSaisie = null;
   let actif = true;
   let types = [];
-  let aliments = [];
+  let aliments = []; // actifs : suggestions, bases (RG-SUP-02)
+  let alimentsTous = []; // archivés compris : recherche d'ajout filtrable comme le Référentiel
+  let recettesTous = [];
+  let platsTous = [];
+  const filtres = filtresParDefaut(); // conservés le temps de la saisie
   let recettes = []; // recettes actives (RG-SUP-02)
   let plats = []; // plats préparés actifs
   let recettesPlatsIndisponibles = false; // panne de chargement : la saisie d'aliments reste possible
@@ -123,7 +129,6 @@ export function afficher(conteneur, contexte, params = []) {
     lignes: el('div'),
     pied: el('footer', { class: 'pied-saisie' }),
     suggestions: el('div', { class: 'pile' }),
-    bases: el('div'),
   };
 
   // Historiques mis en cache le temps de la saisie (RG-SUG-01 à 03) ; une panne réseau ne bloque
@@ -136,10 +141,11 @@ export function afficher(conteneur, contexte, params = []) {
   async function charger() {
     remplacer(conteneur, chargement());
     try {
-      [types, aliments] = await Promise.all([
+      [types, alimentsTous] = await Promise.all([
         listerTypesPriseAlimentaire(contexte.mandant.id),
-        listerAlimentsActifs(contexte.mandant.id),
+        listerTousAliments(contexte.mandant.id),
       ]);
+      aliments = alimentsTous.filter((a) => !a.est_archive);
       if (idSource) {
         // Duplication (F-JRN-03, P-08) : création pré-remplie, date du jour et heure courante,
         // type présélectionné selon l'heure (RG-TMP-04).
@@ -192,6 +198,8 @@ export function afficher(conteneur, contexte, params = []) {
   async function chargerRecettesEtPlats() {
     try {
       const [toutesRecettes, tousPlats] = await Promise.all([listerRecettes(contexte.mandant.id), listerPlatsPrepares(contexte.mandant.id)]);
+      recettesTous = toutesRecettes;
+      platsTous = tousPlats;
       recettes = toutesRecettes.filter((r) => !r.est_archive);
       plats = tousPlats.filter((p) => !p.est_archive);
       recettesPlatsIndisponibles = false;
@@ -542,18 +550,20 @@ export function afficher(conteneur, contexte, params = []) {
     remplacer(zones.suggestions, rs);
   }
 
-  /** Rangée « Bases » (RG-REF-06, docs/03 §5.4.3). */
-  function dessinerBases() {
+  /** Liste des Bases courantes en feuille (RG-REF-06, docs/03 §5.4.3), ouverte par le second bouton d'action. */
+  function ouvrirBases() {
     const bases = aliments.filter((a) => a.est_base_courante);
-    if (bases.length === 0) { remplacer(zones.bases, null); return; }
-    const rb = rail({ titre: 'Bases', libelle: 'Bases courantes', compte: bases.length });
-    // Le grammage par défaut n'est plus affiché (point 9) : il reste dans le libellé accessible.
-    remplacer(rb.puces, bases.map((a) => el('button', {
-      class: 'puce', type: 'button',
-      'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
-      onclick: () => ajouterBase(a),
-    }, a.nom)));
-    remplacer(zones.bases, rb);
+    const { feuille, fermer } = ouvrirFeuille({ titre: 'Bases courantes', confirmerAbandon: false });
+    remplacer(feuille,
+      el('div', { class: 'ligne' }, el('h2', { class: 'grandit' }, 'Bases courantes'),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      bases.length === 0
+        ? el('p', { class: 'texte-secondaire' }, 'Aucune base courante : désignez-les dans la Configuration.')
+        : el('div', { class: 'puces' }, bases.map((a) => el('button', {
+          class: 'puce', type: 'button',
+          'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
+          onclick: () => { fermer(); ajouterBase(a); },
+        }, a.nom))));
   }
 
   /** Ajout direct d'une base à état unique avec sa première portion suggérée (docs/03 §5.4.3). */
@@ -617,6 +627,9 @@ export function afficher(conteneur, contexte, params = []) {
       onclick: () => enregistrer(),
     }, etat.enregistrement ? 'Enregistrement…' : 'Enregistrer');
     remplacer(zones.pied,
+      el('div', { class: 'fab-saisie' },
+        el('button', { type: 'button', class: 'fab fab--petit', 'aria-label': 'Ajouter une base courante', onclick: ouvrirBases }, el('span', { 'aria-hidden': 'true' }, '★')),
+        el('button', { type: 'button', class: 'fab', 'aria-label': 'Ajouter un aliment, une recette ou un plat préparé', onclick: ouvrirRecherche }, el('span', { 'aria-hidden': 'true' }, '+'))),
       el('div', { class: 'pied-contenu pile' },
         el('button', {
           class: 'total bouton--discret', type: 'button', style: 'border:0;background:none;padding:0;cursor:pointer;text-align:left',
@@ -640,27 +653,31 @@ export function afficher(conteneur, contexte, params = []) {
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Rechercher un élément', pleine: true, confirmerAbandon: false });
     const resultats = el('div', { role: 'listbox', 'aria-label': 'Résultats' });
     const champ = el('input', {
-      class: 'saisie', type: 'search', placeholder: 'Ajouter un aliment, une recette ou un plat préparé', autocomplete: 'off',
+      class: 'saisie grandit', type: 'search', placeholder: 'Ajouter un aliment, une recette ou un plat préparé', autocomplete: 'off',
       'aria-label': 'Rechercher un aliment, une recette ou un plat préparé',
       oninput: () => majResultats(),
     });
     function majResultats() {
       const texte = champ.value.trim();
-      const trouves = rechercherElements({ aliments, recettes, plats }, texte);
+      const trouves = rechercherElements({ aliments: alimentsTous, recettes: recettesTous, plats: platsTous }, texte, { filtres });
       remplacer(resultats,
         recettesPlatsIndisponibles && bandeauErreur('Les recettes et plats préparés n\'ont pas pu être chargés : seuls les aliments sont proposés.', async () => {
           recettesPlatsIndisponibles = false;
           await chargerRecettesEtPlats();
           majResultats();
         }),
+        filtres.types.size === 0 && el('p', { class: 'texte-secondaire', style: 'padding: 12px' }, 'Aucun type d\'élément sélectionné : ouvrez le filtre pour en choisir.'),
         trouves.map((r) => el('button', {
           class: 'resultat-recherche', type: 'button', role: 'option',
-          'aria-label': `${NATURES[r.type_element].libelle} ${r.nom}${r.badge ? `, ${r.badge}` : ''}`,
+          // Un élément archivé reste visible si le filtre le demande, mais ne s'ajoute pas (RG-SUP-02).
+          disabled: Boolean(r.objet.est_archive),
+          'aria-label': `${NATURES[r.type_element].libelle} ${r.nom}${r.badge ? `, ${r.badge}` : ''}${r.objet.est_archive ? ', archivé, non ajoutable' : ''}`,
           onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigne(r.type_element, r.objet), true); },
         },
         el('span', { 'aria-hidden': 'true' }, r.icone),
         el('span', { class: 'grandit' }, r.nom),
         r.type_element !== 'ALIMENT' && el('span', { class: 'texte-secondaire' }, NATURES[r.type_element].libelle),
+        r.objet.est_archive && el('span', { class: 'badge' }, 'Archivé'),
         r.badge && el('span', { class: 'badge badge--ambre' }, r.badge))),
         texte && el('button', {
           class: 'resultat-recherche resultat-recherche--creer', type: 'button',
@@ -671,6 +688,7 @@ export function afficher(conteneur, contexte, params = []) {
               surCree: (aliment) => {
                 aliments.push(aliment);
                 aliments.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+                alimentsTous.push(aliment);
                 ouvrirFeuilleElement(nouvelleLigneAliment(aliment), true);
               },
             });
@@ -678,8 +696,16 @@ export function afficher(conteneur, contexte, params = []) {
         }, `Créer l'aliment « ${texte} »`),
         !texte && trouves.length === 0 && el('p', { class: 'texte-secondaire', style: 'padding: 12px' }, 'Votre référentiel est vide : saisissez un nom pour créer un aliment.'));
     }
+    const boutonFiltre = el('button', {
+      class: 'bouton', type: 'button', 'aria-haspopup': 'dialog',
+      onclick: () => ouvrirFeuilleFiltre({
+        filtres, donnees: { aliment: alimentsTous, recette: recettesTous, plat: platsTous },
+        surChange: () => { majBoutonFiltre(boutonFiltre, filtres); majResultats(); },
+      }),
+    });
+    majBoutonFiltre(boutonFiltre, filtres);
     remplacer(feuille,
-      el('div', { class: 'ligne' }, champ, el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
+      el('div', { class: 'ligne' }, champ, boutonFiltre, el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: fermer }, '✕')),
       resultats);
     majResultats();
     champ.focus();
@@ -796,8 +822,8 @@ export function afficher(conteneur, contexte, params = []) {
   // ---------------------------------------------------------------- compléments d'aliment à la volée
   function appliquerAlimentModifie(aliment) {
     aliments = aliments.map((x) => (x.id === aliment.id ? aliment : x));
+    alimentsTous = alimentsTous.map((x) => (x.id === aliment.id ? aliment : x));
     etat.lignes.forEach((l) => { if (l.aliment_id === aliment.id) l.aliment = aliment; });
-    dessinerBases();
     dessinerLignes();
     dessinerPied();
   }
@@ -873,15 +899,12 @@ export function afficher(conteneur, contexte, params = []) {
 
   function dessiner() {
     dessinerContexte();
-    dessinerBases();
     dessinerLignes();
     dessinerPied();
     const contenu = el('div', { class: 'saisie-ecran' },
       zones.erreur,
       zones.contexte,
       zones.suggestions,
-      zones.bases,
-      el('button', { class: 'bouton bouton--large champ-recherche', type: 'button', onclick: ouvrirRecherche }, '🔍 Ajouter un aliment, une recette ou un plat préparé'),
       zones.lignes);
     remplacer(conteneur, contenu, zones.pied);
     conteneur.parentElement?.prepend(enTete());
