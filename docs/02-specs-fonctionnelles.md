@@ -147,7 +147,7 @@ Tous les calculs de suggestion s'opèrent exclusivement sur les données actives
      2. puis les **`Recettes` et `Plats préparés` de la dernière prise du même type dont la date est strictement antérieure à celle de la prise** (« la veille » au sens de la spec), sauf celles déjà présentes dans le premier groupe.
    * **Ordre d'affichage** : d'abord le premier groupe, par nombre d'utilisations décroissant, puis par ordre alphabétique en cas d'égalité ; ensuite le second groupe, par ordre alphabétique.
    * **Affichage** : le nom de l'élément seul, sans grammage ni icône d'élément.
-   * **Mise en évidence** : tout élément suggéré qui figure dans la dernière prise du même type de date strictement antérieure (qu'il vienne du premier ou du second groupe) est mis en évidence par un repère visuel qui ne repose pas sur la couleur seule.
+   * **Mise en évidence** : tout élément suggéré qui figure dans la dernière prise du même type de date strictement antérieure (qu'il vienne du premier ou du second groupe) est mis en évidence par un contour épais (sans icône), qui ne repose pas sur la couleur seule.
    * **Exclusion dynamique des éléments déjà ajoutés** : Dès qu'un élément (`Aliment`, `Recette` ou `Plat préparé`) est présent dans la liste des éléments de la `Prise alimentaire` en cours, il **disparaît automatiquement** du carrousel de suggestions rapides pour cette prise (et réapparaît s'il est retiré de la prise).
 
 3. **RG-SUG-03 — Suggestion de portions (saisie de quantité)** :
