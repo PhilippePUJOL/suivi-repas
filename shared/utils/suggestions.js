@@ -149,6 +149,19 @@ function decalerJour(jour, delta) {
 const comparerNoms = (a, b) => nomElement(a).localeCompare(nomElement(b), 'fr', { sensitivity: 'base' });
 
 /**
+ * Clés (`cleElement`) des éléments de la dernière prise du type dont la date locale est strictement
+ * antérieure à `dateReference` : sert à mettre en évidence ce qui a été utilisé lors de cette prise
+ * (suggestions, `RG-SUG-02`, et Bases courantes, `RG-REF-06`). Ensemble vide si aucune prise.
+ */
+export function clesDerniereprise(prises, {
+  typeId, dateReference, exclureIdPrise = null, jourDe = (p) => dateLocale(new Date(p.horodatage_prise)),
+} = {}) {
+  if (!typeId || !dateReference) return new Set();
+  const derniere = prisesDuType(prises, typeId, exclureIdPrise).find((p) => jourDe(p) < dateReference);
+  return new Set((derniere?.elements ?? []).filter((e) => !e.est_element_supprime).map(cleElement).filter(Boolean));
+}
+
+/**
  * RG-SUG-02 — suggestions d'éléments pour le type de prise sélectionné, sans doublon :
  *  1. les 5 éléments les plus utilisés sur les 30 jours précédant la date de la prise (nombre de
  *     prises du type qui les contiennent, décroissant ; égalité : ordre alphabétique) ;

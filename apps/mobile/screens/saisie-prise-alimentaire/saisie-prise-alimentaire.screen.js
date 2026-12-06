@@ -16,7 +16,7 @@ import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocVa
 import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { rail } from '../../ui-rail.js';
-import { nomElement, cleElement, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
+import { nomElement, cleElement, clesDerniereprise, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
 import { selecteurPortion } from './selecteur-portion.js';
 import { barreGrandeur } from '../../ui-barres.js';
@@ -548,8 +548,13 @@ export function afficher(conteneur, contexte, params = []) {
   }
 
   /** Liste des Bases courantes en feuille (RG-REF-06, docs/03 §5.4.3), ouverte par le second bouton d'action. */
-  function ouvrirBases() {
+  async function ouvrirBases() {
     const bases = aliments.filter((a) => a.est_base_courante);
+    // Bases utilisées lors de la dernière prise du même type : mises en évidence comme les suggestions.
+    const historique = etat.typeId ? await historiqueDuType(etat.typeId) : null;
+    const veille = historique
+      ? clesDerniereprise(historique.historique, { typeId: etat.typeId, dateReference: etat.date, exclureIdPrise: idPrise })
+      : new Set();
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Bases courantes', confirmerAbandon: false });
     remplacer(feuille,
       el('div', { class: 'ligne' }, el('h2', { class: 'grandit' }, 'Bases courantes'),
@@ -557,8 +562,8 @@ export function afficher(conteneur, contexte, params = []) {
       bases.length === 0
         ? el('p', { class: 'texte-secondaire' }, 'Aucune base courante : désignez-les dans la Configuration.')
         : el('div', { class: 'puces' }, bases.map((a) => el('button', {
-          class: 'puce', type: 'button',
-          'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}`,
+          class: veille.has(cleElement({ type_element: 'ALIMENT', aliment_id: a.id })) ? 'puce puce--veille' : 'puce', type: 'button',
+          'aria-label': `Ajouter ${a.nom}${a.grammage_base_defaut ? ` ${formaterNombre(a.grammage_base_defaut)} g` : ''}${veille.has(cleElement({ type_element: 'ALIMENT', aliment_id: a.id })) ? ', utilisé lors de la dernière prise de ce type' : ''}`,
           onclick: () => { fermer(); ajouterBase(a); },
         }, a.nom))));
   }

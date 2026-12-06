@@ -364,6 +364,8 @@ Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le no
 
 #### 5.4.3. Ajout rapide d'une base courante
 
+Les bases utilisées lors de la dernière prise du même type (date strictement antérieure à celle de la prise) sont mises en évidence par le même contour épais que les suggestions (`RG-SUG-02`), sans icône.
+
 Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre la **feuille d'élément** (5.4.2), comme pour une suggestion, avec la `Portion` **pré-renseignée** : première portion suggérée (dernière portion utilisée, sinon grammage par défaut, `RG-SUG-03`). L'utilisateur confirme ou ajuste la quantité, puis touche **Ajouter** ; pour un aliment cuisinable, il choisit aussi l'état à la pesée.
 
 #### 5.4.4. Création et complément d'aliment à la volée

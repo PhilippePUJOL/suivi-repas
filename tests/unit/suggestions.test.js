@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   suggererPrisesACopier, copierElements, messageIgnores, suggererElements, suggererPortions,
-  cleElement, resumeElements, nomElement, TYPES_ELEMENT_SUPPORTES,
+  cleElement, clesDerniereprise, resumeElements, nomElement, TYPES_ELEMENT_SUPPORTES,
 } from '../../shared/utils/suggestions.js';
 
 const ali = (id, extra = {}) => ({ id, nom: `Aliment ${id}`, est_archive: false, ...extra });
@@ -113,6 +113,18 @@ test('RG-SUG-02 : mise en évidence des éléments de la dernière prise antéri
   // à la date du 18, la dernière prise antérieure est celle du 06 : a et c sont « de la veille », b non
   const au18 = Object.fromEntries(suggererElements(prises, { ...base, dateReference: '2026-11-18' }).map((x) => [x.aliment_id, x.utilise_veille]));
   assert.deepEqual(au18, { a: true, b: false, c: true });
+});
+
+test('RG-SUG-02, RG-REF-06 : clés de la dernière prise antérieure du type (bases comprises)', () => {
+  const prises = [
+    prise('10', '12:00', 'DEJ', [el('huile'), el('a')]),
+    prise('18', '12:00', 'DEJ', [el('beurre'), el('a')]),
+    prise('19', '12:00', 'DIN', [el('x')]),
+    prise('20', '12:00', 'DEJ', [el('z')]),
+  ];
+  assert.deepEqual([...clesDerniereprise(prises, base)].sort(), [cleElement(el('a')), cleElement(el('beurre'))].sort());
+  assert.equal(clesDerniereprise(prises, { typeId: 'DEJ', dateReference: '2026-11-05' }).size, 0);
+  assert.equal(clesDerniereprise(prises, { typeId: null, dateReference: REF }).size, 0);
 });
 
 test('RG-SUG-02, CA-07 : exclusion des éléments déjà présents, retour quand ils sont retirés', () => {
