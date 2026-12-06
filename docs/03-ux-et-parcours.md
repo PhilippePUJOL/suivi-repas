@@ -341,7 +341,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * en **modification** d'une prise déjà enregistrée, le type est considéré comme choisi : changer l'heure ne le modifie pas  (`RG-TMP-04`, `F-JRN-03`).
 3. **Accélérateurs** :
    * **Prise vide** (`F-EDIT-02`, `RG-SUG-01`, `CA-08`) : bloc « Reprendre une prise récente » avec les **2 dernières prises du même type** (date, heure, résumé des éléments, `kcal`). Un tap copie tous les éléments, portions, états et notes libres ; si des éléments archivés ou supprimés sont ignorés, une notification l'indique (« 1 élément archivé n'a pas été copié »). Le bloc suit le type sélectionné : changer de type change les 2 propositions. S'il n'existe aucune prise de ce type, le bloc n'est pas affiché.
-   * **Prise non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le bloc précédent laisse place au **carrousel de suggestions**, un Rail (4.14) (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
+   * **Prise vide ou non vide** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`) : le **carrousel de suggestions** est affiché dès l'ouverture, sous le bloc « Reprendre une prise récente » tant que la prise est vide ; dès le premier ajout, le bloc de copie disparaît et le carrousel reste. C'est un Rail (4.14) (jusqu'à 5 éléments), dont sont retirés en temps réel les éléments déjà présents dans la prise ; un élément retiré de la prise y réapparaît.
    * **Deux boutons d'action** en bas à droite, juste au-dessus du pied fixe, présents en création, modification et duplication (ils remplacent la rangée « Bases » et le champ de recherche qui occupaient le haut de l'écran) :
      * **bouton principal « + »** (« Ajouter un aliment, une recette ou un plat préparé ») : ouvre la recherche unifiée (4.5) avec son filtre ;
      * **second bouton ★, plus petit et placé au-dessus du principal** (« Ajouter une base courante », `RG-REF-06`) : ouvre une feuille listant les **Bases courantes** (ex. *Huile d'olive*, *Beurre*), comportement d'ajout décrit en 5.4.3. Le grammage par défaut n'est pas affiché sur la puce ; il reste dans le libellé accessible. Sans base courante, la feuille renvoie à la Configuration ;
@@ -515,8 +515,8 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 
 ### P-02 — Saisie rapide d'une prise habituelle (copie)
 1. E-02 : tap sur **+ Prise alimentaire** à 12:40.
-2. E-04 : date du jour, 12:40, *Déjeuner* présélectionné (`RG-TMP-04`) ; bloc « Reprendre une prise récente » avec les 2 derniers déjeuners.
-3. Tap sur le déjeuner d'hier : éléments, portions, états et notes copiés ; le bloc laisse place au carrousel de suggestions.
+2. E-04 : date du jour, 12:40, *Déjeuner* présélectionné (`RG-TMP-04`) ; bloc « Reprendre une prise récente » avec les 2 derniers déjeuners, et carrousel de suggestions d'éléments dessous.
+3. Tap sur le déjeuner d'hier : éléments, portions, états et notes copiés ; le bloc de copie disparaît ; le carrousel de suggestions, déjà affiché, reste.
 4. Ajustement éventuel d'une portion via ses puces de suggestion.
 5. **Enregistrer** → E-03 sur la date du jour, prise mise en évidence.
 
