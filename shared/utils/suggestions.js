@@ -152,7 +152,7 @@ const comparerNoms = (a, b) => nomElement(a).localeCompare(nomElement(b), 'fr', 
  * RG-SUG-02 — suggestions d'éléments pour le type de prise sélectionné, sans doublon :
  *  1. les 5 éléments les plus utilisés sur les 30 jours précédant la date de la prise (nombre de
  *     prises du type qui les contiennent, décroissant ; égalité : ordre alphabétique) ;
- *  2. puis les recettes de la dernière prise du même type de date strictement antérieure, par
+ *  2. puis les recettes et plats préparés de la dernière prise du même type de date strictement antérieure, par
  *     ordre alphabétique, hors celles déjà dans le premier groupe.
  * Chaque proposition porte `utilise_veille` : l'élément figure dans cette dernière prise antérieure.
  * Sont exclus : éléments archivés ou supprimés, types non supportés, bases courantes
@@ -199,7 +199,7 @@ export function suggererElements(prises, {
     if (cle !== null && !veille.has(cle)) veille.set(cle, e);
   }
   const prises5 = new Set(populaires.map((g) => g.cle));
-  const recettes = [...veille].filter(([cle, e]) => e.type_element === 'RECETTE' && !prises5.has(cle))
+  const recettes = [...veille].filter(([cle, e]) => e.type_element !== 'ALIMENT' && !prises5.has(cle))
     .map(([cle, ligne]) => ({ cle, ligne }))
     .sort((a, b) => comparerNoms(a.ligne, b.ligne));
 

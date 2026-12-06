@@ -57,7 +57,7 @@ test("messages d'éléments ignorés", () => {
 const rec = (id, nom, extra = {}) => ({
   type_element: 'RECETTE', recette_id: id, recette: { id, nom, est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 2, ...extra,
 });
-const ids = (s) => s.map((x) => x.aliment_id ?? x.recette_id);
+const ids = (s) => s.map((x) => x.aliment_id ?? x.recette_id ?? x.plat_prepare_id);
 const REF = '2026-11-20';
 const base = { typeId: 'DEJ', dateReference: REF };
 
@@ -84,11 +84,12 @@ test('RG-SUG-02 : une ligne répétée dans une même prise compte une fois ; au
   assert.equal(new Set(s.map((x) => x.cle)).size, s.length);
 });
 
-test('RG-SUG-02 : recettes de la dernière prise antérieure du type, alphabétiques, après les 5 plus utilisés', () => {
+test('RG-SUG-02 : recettes et plats préparés de la dernière prise antérieure du type, alphabétiques, après les 5 plus utilisés', () => {
   const prises = [
     prise('05', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e')]),
     prise('06', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e'), rec('r2', 'Tarte')]),
-    prise('17', '12:00', 'DEJ', [el('f'), rec('r3', 'Soupe'), rec('r2', 'Tarte'), rec('r1', 'Quiche')]),
+    prise('17', '12:00', 'DEJ', [el('f'), rec('r3', 'Soupe'), rec('r2', 'Tarte'), rec('r1', 'Quiche'),
+      { type_element: 'PLAT_PREPARE', plat_prepare_id: 'p1', plat_prepare: { id: 'p1', nom: 'Lasagnes', est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 1 }]),
     prise('19', '12:00', 'DIN', [rec('r9', 'Autre type')]),
     prise('20', '20:00', 'DEJ', [rec('r8', 'Même jour')]),
     prise('21', '12:00', 'DEJ', [rec('r7', 'Futur')]),
@@ -96,7 +97,7 @@ test('RG-SUG-02 : recettes de la dernière prise antérieure du type, alphabéti
   const s = suggererElements(prises, base);
   // top 5 : a b c d e (2 prises chacun) ; puis recettes du 17 : Quiche, Soupe, Tarte (r2 ×2 → déjà ? non : 2 prises, égalité alpha)
   assert.deepEqual(ids(s).slice(0, 5), ['a', 'b', 'c', 'd', 'e']);
-  assert.deepEqual(ids(s).slice(5), ['r1', 'r3', 'r2']);
+  assert.deepEqual(ids(s).slice(5), ['p1', 'r1', 'r3', 'r2']); // Lasagnes, Quiche, Soupe, Tarte
   assert.equal(new Set(s.map((x) => x.cle)).size, s.length);
 });
 
