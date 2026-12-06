@@ -530,13 +530,7 @@ export function afficher(conteneur, contexte, params = []) {
     if (!actif || jeton !== jetonSuggestions) return;
     if (!historique) return remplacer(zones.suggestions);
 
-    // Prise vide : aucune suggestion (la copie d'une prise passée se fait depuis le Journal, RG-SUG-01).
-    if (etat.lignes.length === 0 && !idPrise) {
-      remplacer(zones.suggestions, null);
-      return;
-    }
-
-    // RG-SUG-02 : prise non vide, carrousel sans les éléments déjà présents
+    // RG-SUG-02 : carrousel toujours affiché, y compris sur prise vide, sans les éléments déjà présents
     const dejaPresents = new Set(etat.lignes.map(cleElement).filter(Boolean));
     const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents, typesSupportes: TYPES_ELEMENT_SUPPORTES })
       .map((s) => ({ s, objet: objetActif(s) }))
