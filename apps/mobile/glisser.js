@@ -7,8 +7,6 @@
 import { el } from './dom.js';
 
 let ouverte = null; // une seule ligne ouverte à la fois
-const indicesFaits = new Set(); // indice d'entrouverture : une fois par session et par type de liste
-const DECALAGE_INDICE = 44; // px
 const SEUIL_INTENTION = 8; // px avant de décider horizontal / vertical
 const RATIO_HORIZONTAL = 1.5;
 
@@ -23,9 +21,8 @@ document.addEventListener('pointerdown', (e) => {
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.annexes] actions annexes (second glissement vers la gauche)
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.gauche] actions révélées à gauche par un glissement vers la droite
  * @param {string} [p.classe] classes ajoutées à la ligne
- * @param {string} [p.cleIndice] clé de l'indice d'entrouverture (défaut : `classe`) ; il n'est joué qu'une fois par session et par clé
  */
-export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '', cleIndice }) {
+export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '' }) {
   const bouton = (a) => el('button', {
     class: `glisser__action${a.danger ? ' glisser__action--danger' : ''}${a.archiver ? ' glisser__action--archiver' : ''}`, type: 'button', 'aria-label': a.ariaLabel ?? a.libelle,
     onclick: (e) => { e.stopPropagation(); fermer(); a.onclick(e); },
@@ -80,20 +77,6 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
     const pos = positions();
     poigneeD?.classList.toggle('glisser__poignee--masquee', !(etat >= 0 && pos[etat + 1] !== undefined));
     poigneeG?.classList.toggle('glisser__poignee--masquee', !(etat <= 0 && pos[etat - 1] !== undefined));
-  }
-  // Indice : la première ligne visible de chaque type de liste s'entrouvre brièvement, une fois par session.
-  const cle = cleIndice ?? (classe || 'defaut');
-  if (groupeActions && typeof IntersectionObserver !== 'undefined'
-      && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    const obs = new IntersectionObserver((entrees) => {
-      if (!entrees.some((x) => x.isIntersecting)) return;
-      obs.disconnect();
-      if (indicesFaits.has(cle) || etat !== 0 || !noeud.isConnected) return;
-      indicesFaits.add(cle);
-      appliquer(-DECALAGE_INDICE, true);
-      setTimeout(() => { if (etat === 0) appliquer(0, true); }, 900);
-    }, { threshold: 0.9 });
-    queueMicrotask(() => obs.observe(noeud));
   }
   majPoignees();
   // Cran voisin dans le sens du geste (vers la gauche : -1 → 0 → 1 → 2 ; vers la droite : l'inverse).
