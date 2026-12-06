@@ -19,3 +19,20 @@
 .glisser--carte .carte-prise { box-shadow: none; }
 .glisser__piste--gauche { right: auto; left: 0; }
 .glisser__piste--gauche .glisser__action { background: var(--couleur-principale); }
+
+/* Poignées de glissement : liseré de 10 px à trois points sur le bord du côté où un glissement est possible (docs/03 §4.12) */
+.glisser__contenu--poignee-d { padding-right: 10px; }
+.glisser__contenu--poignee-g { padding-left: 10px; }
+.glisser__poignee {
+  position: absolute; top: 0; bottom: 0; width: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px;
+  background: var(--couleur-fond); pointer-events: none; transition: opacity 0.15s;
+}
+.glisser__poignee::before, .glisser__poignee::after { content: ''; }
+.glisser__poignee::before, .glisser__poignee::after, .glisser__poignee { --pt: var(--couleur-texte-secondaire); }
+.glisser__poignee--droite { right: 0; border-left: 1px solid var(--couleur-bordure); }
+.glisser__poignee--gauche { left: 0; border-right: 1px solid var(--couleur-bordure); }
+.glisser__poignee::before, .glisser__poignee::after {
+  width: 3px; height: 3px; border-radius: 50%; background: var(--pt); box-shadow: 0 6px 0 var(--pt);
+}
+.glisser__poignee--masquee { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .glisser__poignee { transition: none; } }

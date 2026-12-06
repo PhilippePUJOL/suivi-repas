@@ -7,6 +7,8 @@
 import { el } from './dom.js';
 
 let ouverte = null; // une seule ligne ouverte à la fois
+const indicesFaits = new Set(); // indice d'entrouverture : une fois par session et par type de liste
+const DECALAGE_INDICE = 44; // px
 const SEUIL_INTENTION = 8; // px avant de décider horizontal / vertical
 const RATIO_HORIZONTAL = 1.5;
 
@@ -21,8 +23,9 @@ document.addEventListener('pointerdown', (e) => {
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.annexes] actions annexes (second glissement vers la gauche)
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.gauche] actions révélées à gauche par un glissement vers la droite
  * @param {string} [p.classe] classes ajoutées à la ligne
+ * @param {string} [p.cleIndice] clé de l'indice d'entrouverture (défaut : `classe`) ; il n'est joué qu'une fois par session et par clé
  */
-export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '' }) {
+export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '', cleIndice }) {
   const bouton = (a) => el('button', {
     class: `glisser__action${a.danger ? ' glisser__action--danger' : ''}${a.archiver ? ' glisser__action--archiver' : ''}`, type: 'button', 'aria-label': a.ariaLabel ?? a.libelle,
     onclick: (e) => { e.stopPropagation(); fermer(); a.onclick(e); },
@@ -33,8 +36,19 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
   const groupeGauche = groupe(gauche);
   const piste = el('div', { class: 'glisser__piste' }, groupeAnnexes, groupeActions);
   const pisteGauche = groupeGauche ? el('div', { class: 'glisser__piste glisser__piste--gauche' }, groupeGauche) : null;
-  const corps = el('div', { class: 'glisser__contenu' }, contenu);
+  // Poignées (liserés à points) : une par côté où un glissement est possible. Décoratives (aria-hidden) ;
+  // la disponibilité est annoncée par aria-description sur la ligne.
+  const poigneeD = groupeActions ? el('span', { class: 'glisser__poignee glisser__poignee--droite', 'aria-hidden': 'true' }) : null;
+  const poigneeG = groupeGauche ? el('span', { class: 'glisser__poignee glisser__poignee--gauche', 'aria-hidden': 'true' }) : null;
+  const corps = el('div', {
+    class: `glisser__contenu${poigneeD ? ' glisser__contenu--poignee-d' : ''}${poigneeG ? ' glisser__contenu--poignee-g' : ''}`,
+  }, contenu, poigneeG, poigneeD);
   const noeud = el('div', { class: `glisser ${classe}`.trim(), role: 'group' }, pisteGauche, piste, corps);
+  const libelles = (l) => l.map((a) => a.libelle).join(', ');
+  const aide = [];
+  if (groupeActions) aide.push(`${libelles([...annexes, ...actions])} par glissement vers la gauche`);
+  if (groupeGauche) aide.push(`${libelles(gauche)} par glissement vers la droite`);
+  if (aide.length > 0) noeud.setAttribute('aria-description', `Actions disponibles : ${aide.join(' ; ')}.`);
 
   // Crans : -1 actions de gauche, 0 fermée, 1 actions, 2 actions + annexes. Valeur = décalage du contenu (px).
   let etat = 0;
@@ -56,10 +70,32 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
     etat = n;
     appliquer(positions()[n] ?? 0, true);
     noeud.classList.toggle('glisser--ouvert', n !== 0);
+    majPoignees();
     if (n !== 0) ouverte = { noeud, fermer };
     else if (ouverte?.noeud === noeud) ouverte = null;
   }
   function fermer() { aller(0); }
+  // Une poignée reste affichée tant qu'un cran de plus existe de son côté (un second cran à gauche compris).
+  function majPoignees() {
+    const pos = positions();
+    poigneeD?.classList.toggle('glisser__poignee--masquee', !(etat >= 0 && pos[etat + 1] !== undefined));
+    poigneeG?.classList.toggle('glisser__poignee--masquee', !(etat <= 0 && pos[etat - 1] !== undefined));
+  }
+  // Indice : la première ligne visible de chaque type de liste s'entrouvre brièvement, une fois par session.
+  const cle = cleIndice ?? (classe || 'defaut');
+  if (groupeActions && typeof IntersectionObserver !== 'undefined'
+      && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    const obs = new IntersectionObserver((entrees) => {
+      if (!entrees.some((x) => x.isIntersecting)) return;
+      obs.disconnect();
+      if (indicesFaits.has(cle) || etat !== 0 || !noeud.isConnected) return;
+      indicesFaits.add(cle);
+      appliquer(-DECALAGE_INDICE, true);
+      setTimeout(() => { if (etat === 0) appliquer(0, true); }, 900);
+    }, { threshold: 0.9 });
+    queueMicrotask(() => obs.observe(noeud));
+  }
+  majPoignees();
   // Cran voisin dans le sens du geste (vers la gauche : -1 → 0 → 1 → 2 ; vers la droite : l'inverse).
   const voisin = (cran, versGauche) => (versGauche ? cran + 1 : cran - 1);
 

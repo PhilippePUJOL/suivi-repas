@@ -130,6 +130,11 @@
 - **Périmètre / Exclusions** : Le tap sur la ligne n'est pas une action de ligne : il déplie le détail ou ouvre la fiche. Ne s'applique pas aux boutons des barres d'action des fiches (Enregistrer, Annuler).
 - **Synonymes proscrits** : menu `⋯`, swipe (terme d'interface uniquement dans les docs techniques).
 
+### Poignée de glissement
+- **Définition** : Liseré de 10 px à trois points, affiché sur le bord d'une ligne du côté où un glissement révèle des `Actions de ligne`. Elle signale que le glissement existe ; elle n'est pas une zone de saisie propre (le geste se fait sur toute la ligne).
+- **Périmètre / Exclusions** : Distincte de la poignée de réordonnancement (glisser-déposer des types de prise, 5.8), qui déplace la ligne.
+- **Synonymes proscrits** : *grip*, *indicateur de swipe*.
+
 ### Élément supprimé
 - **Définition** : Mention affichée à la place d'un aliment, d'une recette ou d'un plat préparé supprimé définitivement, dans les prises alimentaires et les recettes qui le contenaient. Sa contribution aux valeurs nutritionnelles vaut `0`.
 - **Périmètre / Exclusions** : Résulte uniquement d'une suppression physique. Déclenche l'indicateur d'incomplétude. Ne désigne pas un élément archivé.
