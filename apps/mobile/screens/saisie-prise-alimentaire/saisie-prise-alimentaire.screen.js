@@ -566,18 +566,12 @@ export function afficher(conteneur, contexte, params = []) {
         }, a.nom))));
   }
 
-  /** Ajout direct d'une base à état unique avec sa première portion suggérée (docs/03 §5.4.3). */
+  /** Ajout d'une base : feuille d'élément (comme une suggestion) avec la portion pré-renseignée (docs/03 §5.4.3). */
   async function ajouterBase(aliment) {
     const ligne = nouvelleLigneAliment(aliment);
-    // Aliment cuisinable : l'état à la pesée est obligatoire, la feuille s'ouvre.
-    if (aliment.est_cuisinable) return ouvrirFeuilleElement(ligne, true);
     const premiere = (await portionsSuggerees(aliment))[0];
-    if (!premiere) return ouvrirFeuilleElement(ligne, true);
-    ligne.portion_grammes = premiere.portion_grammes;
-    etat.lignes.push(ligne);
-    etat.modifie = true;
-    dessinerLignes();
-    dessinerPied();
+    if (premiere) ligne.portion_grammes = premiere.portion_grammes;
+    ouvrirFeuilleElement(ligne, true);
   }
 
   // ---------------------------------------------------------------- pied : totaux et enregistrement

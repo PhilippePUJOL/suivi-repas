@@ -109,7 +109,7 @@
 .ligne-element:first-child { border-top: 0; }
 .ligne-element .nom { font-weight: 600; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; min-height: 32px; }
 .ligne-element .commandes { display: flex; align-items: center; gap: var(--espace-2); flex-wrap: wrap; }
-.ligne-element .bouton--retirer-ligne { margin-left: auto; background: var(--couleur-danger); border-color: var(--couleur-danger); color: #fff; }
+.ligne-element .bouton--retirer-ligne { margin-left: auto; background: transparent; border: 2px solid var(--couleur-danger); color: var(--couleur-danger); }
 .ligne-element .portion { width: 96px; }
 .ligne-element .note { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); font-style: italic; }
 .champ-recherche { text-align: left; color: var(--couleur-texte-secondaire); justify-content: flex-start; }
