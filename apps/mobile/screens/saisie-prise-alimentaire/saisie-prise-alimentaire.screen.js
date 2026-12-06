@@ -406,7 +406,7 @@ export function afficher(conteneur, contexte, params = []) {
       commandes.push(el('span', { class: 'texte-secondaire' }, libellePortion(ligne)));
     }
     commandes.push(el('button', {
-      class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Retirer ${nomElement(ligne)} de la prise`,
+      class: 'bouton bouton--icone bouton--retirer-ligne', type: 'button', 'aria-label': `Retirer ${nomElement(ligne)} de la prise`,
       onclick: () => { etat.lignes = etat.lignes.filter((l) => l !== ligne); etat.modifie = true; dessinerLignes(); dessinerPied(); },
     }, '🗑'));
 
