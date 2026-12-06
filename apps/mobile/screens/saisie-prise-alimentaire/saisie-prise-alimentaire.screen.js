@@ -2,7 +2,7 @@
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
 // réel, enregistrement atomique, erreurs sans perte de saisie, session expirée.
-// Saisie rapide : carrousel de suggestions (RG-SUG-02), bases courantes (RG-REF-06), puces de portions
+// Saisie rapide : carrousel de suggestions, toujours affiché (RG-SUG-02), bases courantes (RG-REF-06), puces de portions
 // (RG-SUG-03), duplication d'une prise (#/saisie-prise-alimentaire/dupliquer/<id>, F-JRN-03).
 // La copie d'une prise passée (RG-SUG-01) se choisit avant la saisie, dans le sélecteur ouvert depuis le
 // Journal (screens/journal/selecteur-prise-passee.js) : il transmet contexte.preparationSaisie
@@ -332,6 +332,7 @@ export function afficher(conteneur, contexte, params = []) {
         etat.modifie = true;
         await chargerJournee();
         dessinerPied();
+        dessinerSuggestions(); // la fenêtre de 30 jours et la prise précédente suivent la date
       },
     });
     remplacer(zones.contexte, el('div', { class: 'contexte-temporel' }, select, heure, date));
@@ -532,15 +533,17 @@ export function afficher(conteneur, contexte, params = []) {
 
     // RG-SUG-02 : carrousel toujours affiché, y compris sur prise vide, sans les éléments déjà présents
     const dejaPresents = new Set(etat.lignes.map(cleElement).filter(Boolean));
-    const propositions = suggererElements(historique.historique, { typeId, exclureIdPrise: idPrise, dejaPresents, typesSupportes: TYPES_ELEMENT_SUPPORTES })
+    const basesIds = new Set(aliments.filter((a) => a.est_base_courante).map((a) => a.id)); // jamais suggérées
+    const propositions = suggererElements(historique.historique, { typeId, dateReference: etat.date, exclureIdPrise: idPrise, dejaPresents, basesIds, typesSupportes: TYPES_ELEMENT_SUPPORTES })
       .map((s) => ({ s, objet: objetActif(s) }))
       .filter(({ objet }) => objet); // élément encore actif (non archivé, non supprimé)
     if (propositions.length === 0) { remplacer(zones.suggestions, null); return; }
     const rs = rail({ titre: 'Suggestions', libelle: 'Suggestions', compte: propositions.length });
     remplacer(rs.puces, propositions.map(({ s, objet }) => el('button', {
-      class: 'puce', type: 'button', 'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}`,
+      class: s.utilise_veille ? 'puce puce--veille' : 'puce', type: 'button',
+      'aria-label': `Ajouter ${s.type_element === 'ALIMENT' ? '' : `${NATURES[s.type_element].libelle.toLowerCase()} `}${objet.nom}${s.utilise_veille ? ', utilisé lors de la dernière prise de ce type' : ''}`,
       onclick: () => ouvrirFeuilleElement(nouvelleLigne(s.type_element, objet), true),
-    }, `${s.type_element === 'ALIMENT' ? (objet.icone ?? NATURES.ALIMENT.icone) : NATURES[s.type_element].icone} ${objet.nom}`)));
+    }, objet.nom)));
     remplacer(zones.suggestions, rs);
   }
 

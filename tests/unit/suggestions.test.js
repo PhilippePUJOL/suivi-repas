@@ -54,63 +54,89 @@ test("messages d'éléments ignorés", () => {
   assert.equal(messageIgnores(2, 0), "2 éléments archivés n'ont pas été copiés.");
 });
 
-test('RG-SUG-02 : 3 derniers + 2 plus fréquents, 5 uniques', () => {
+const rec = (id, nom, extra = {}) => ({
+  type_element: 'RECETTE', recette_id: id, recette: { id, nom, est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 2, ...extra,
+});
+const ids = (s) => s.map((x) => x.aliment_id ?? x.recette_id);
+const REF = '2026-11-20';
+const base = { typeId: 'DEJ', dateReference: REF };
+
+test('RG-SUG-02 : 5 plus utilisés sur 30 jours, décroissant puis alphabétique ; fenêtre et type respectés', () => {
   const prises = [
-    prise('01', '12:00', 'DEJ', [el('a'), el('a')]),
-    prise('02', '12:00', 'DEJ', [el('a'), el('b')]),
-    prise('03', '12:00', 'DEJ', [el('b'), el('c')]),
-    prise('04', '12:00', 'DEJ', [el('d')]),
-    prise('05', '12:00', 'DEJ', [el('e')]),
-    prise('06', '12:00', 'DEJ', [el('f')]),
-    prise('06', '13:00', 'DIN', [el('z'), el('z'), el('z')]),
+    prise('01', '12:00', 'DEJ', [el('z')]), // hors fenêtre (> 30 jours)
+    prise('05', '12:00', 'DEJ', [el('b'), el('c')]),
+    prise('06', '12:00', 'DEJ', [el('b'), el('a'), el('d')]),
+    prise('07', '12:00', 'DEJ', [el('b'), el('e'), el('f'), el('g')]),
+    prise('08', '12:00', 'DEJ', [el('c'), el('a')]),
+    prise('09', '12:00', 'DIN', [el('y'), el('y')]), // autre type
+    prise('20', '12:00', 'DEJ', [el('x')]), // même jour que la prise : exclue
   ];
-  const s = suggererElements(prises, { typeId: 'DEJ' });
-  // derniers : f (06), e (05), d (04) ; fréquents : a (3), b (2)
-  assert.deepEqual(s.map((x) => x.aliment_id), ['f', 'e', 'd', 'a', 'b']);
+  // b ×3, a ×2, c ×2, puis égalité à 1 : d, e (f, g coupés par la limite de 5)
+  assert.deepEqual(ids(suggererElements(prises, base)), ['b', 'a', 'c', 'd', 'e']);
+  assert.deepEqual(suggererElements(prises, { ...base, typeId: 'PDJ' }), []);
+  assert.deepEqual(suggererElements(prises, { typeId: null, dateReference: REF }), []);
 });
 
-test('RG-SUG-02 : doublons entre les deux listes → complété par les plus fréquents suivants', () => {
+test('RG-SUG-02 : une ligne répétée dans une même prise compte une fois ; aucun doublon', () => {
+  const prises = [prise('05', '12:00', 'DEJ', [el('a'), el('a'), el('b')]), prise('06', '12:00', 'DEJ', [el('b')])];
+  const s = suggererElements(prises, base);
+  assert.deepEqual(ids(s), ['b', 'a']);
+  assert.equal(new Set(s.map((x) => x.cle)).size, s.length);
+});
+
+test('RG-SUG-02 : recettes de la dernière prise antérieure du type, alphabétiques, après les 5 plus utilisés', () => {
   const prises = [
-    prise('01', '12:00', 'DEJ', [el('c'), el('c'), el('d')]),
-    prise('02', '12:00', 'DEJ', [el('a'), el('a'), el('a')]),
-    prise('03', '12:00', 'DEJ', [el('b'), el('b')]),
-    prise('04', '12:00', 'DEJ', [el('a')]),
-    prise('05', '12:00', 'DEJ', [el('b')]),
-    prise('06', '12:00', 'DEJ', [el('e')]),
+    prise('05', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e')]),
+    prise('06', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e'), rec('r2', 'Tarte')]),
+    prise('17', '12:00', 'DEJ', [el('f'), rec('r3', 'Soupe'), rec('r2', 'Tarte'), rec('r1', 'Quiche')]),
+    prise('19', '12:00', 'DIN', [rec('r9', 'Autre type')]),
+    prise('20', '20:00', 'DEJ', [rec('r8', 'Même jour')]),
+    prise('21', '12:00', 'DEJ', [rec('r7', 'Futur')]),
   ];
-  // derniers : e, b, a ; fréquents : a (4), b (3) déjà pris → suivants : c (2), d (1)
-  const s = suggererElements(prises, { typeId: 'DEJ' });
-  assert.deepEqual(s.map((x) => x.aliment_id), ['e', 'b', 'a', 'c', 'd']);
-  assert.equal(new Set(s.map((x) => x.cle)).size, 5);
+  const s = suggererElements(prises, base);
+  // top 5 : a b c d e (2 prises chacun) ; puis recettes du 17 : Quiche, Soupe, Tarte (r2 ×2 → déjà ? non : 2 prises, égalité alpha)
+  assert.deepEqual(ids(s).slice(0, 5), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(ids(s).slice(5), ['r1', 'r3', 'r2']);
+  assert.equal(new Set(s.map((x) => x.cle)).size, s.length);
+});
+
+test('RG-SUG-02 : mise en évidence des éléments de la dernière prise antérieure du type', () => {
+  const prises = [
+    prise('05', '12:00', 'DEJ', [el('a'), el('b')]),
+    prise('06', '12:00', 'DEJ', [el('a'), el('c')]),
+    prise('18', '12:00', 'DEJ', [el('c'), rec('r1', 'Soupe')]),
+  ];
+  const s = suggererElements(prises, base);
+  assert.deepEqual(Object.fromEntries(s.map((x) => [x.aliment_id ?? x.recette_id, x.utilise_veille])),
+    { a: false, b: false, c: true, r1: true });
+  // à la date du 18, la dernière prise antérieure est celle du 06 : a et c sont « de la veille », b non
+  const au18 = Object.fromEntries(suggererElements(prises, { ...base, dateReference: '2026-11-18' }).map((x) => [x.aliment_id, x.utilise_veille]));
+  assert.deepEqual(au18, { a: true, b: false, c: true });
 });
 
 test('RG-SUG-02, CA-07 : exclusion des éléments déjà présents, retour quand ils sont retirés', () => {
-  const prises = [prise('01', '12:00', 'DEJ', [el('a'), el('b'), el('c')])];
+  const prises = [prise('05', '12:00', 'DEJ', [el('a'), el('b'), el('c')])];
   const present = new Set([cleElement(el('a'))]);
-  assert.deepEqual(suggererElements(prises, { typeId: 'DEJ', dejaPresents: present }).map((x) => x.aliment_id).sort(), ['b', 'c']);
-  assert.deepEqual(suggererElements(prises, { typeId: 'DEJ', dejaPresents: new Set() }).map((x) => x.aliment_id).sort(), ['a', 'b', 'c']);
+  assert.deepEqual(ids(suggererElements(prises, { ...base, dejaPresents: present })), ['b', 'c']);
+  assert.deepEqual(ids(suggererElements(prises, { ...base, dejaPresents: new Set() })), ['a', 'b', 'c']);
 });
 
-test('RG-SUG-02 : archivés, supprimés, types non supportés et prise en cours exclus', () => {
-  const recette = { type_element: 'RECETTE', recette_id: 'r1', recette: { id: 'r1', nom: 'Soupe', est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 2 };
+test('RG-SUG-02 : bases courantes, archivés, supprimés, types non supportés et prise en cours exclus', () => {
   const prises = [
-    prise('01', '12:00', 'DEJ', [
+    prise('05', '12:00', 'DEJ', [
       el('a', 100, { aliment: ali('a', { est_archive: true }) }),
-      el('b'),
-      recette,
+      el('b'), el('huile'), rec('r1', 'Soupe'),
       { type_element: 'ALIMENT', aliment_id: null, aliment: null, est_element_supprime: true, mode_portion: 'GRAMMES', portion_grammes: 1 },
     ], 'p1'),
-    prise('02', '12:00', 'DEJ', [el('c')], 'p2'),
+    prise('06', '12:00', 'DEJ', [el('c')], 'p2'),
   ];
   assert.deepEqual(TYPES_ELEMENT_SUPPORTES, ['ALIMENT', 'RECETTE', 'PLAT_PREPARE']);
-  const alimentsSeuls = { typeId: 'DEJ', typesSupportes: ['ALIMENT'] };
-  assert.deepEqual(suggererElements(prises, alimentsSeuls).map((x) => x.aliment_id).sort(), ['b', 'c']);
-  assert.deepEqual(suggererElements(prises, { ...alimentsSeuls, exclureIdPrise: 'p2' }).map((x) => x.aliment_id), ['b']);
-  // par défaut, les recettes actives sont proposées ; une recette archivée ne l'est jamais
-  assert.ok(suggererElements(prises, { typeId: 'DEJ' }).some((x) => x.cle === 'RECETTE:r1'));
-  const archivee = [prise('13', '12:00', 'DEJ', [{ ...recette, recette: { id: 'r1', nom: 'Soupe', est_archive: true } }], 'p9')];
-  assert.deepEqual(suggererElements(archivee, { typeId: 'DEJ' }), []);
-  assert.deepEqual(suggererElements(prises, { typeId: null }), []);
+  const avecBases = { ...base, basesIds: new Set(['huile']) };
+  assert.deepEqual(ids(suggererElements(prises, avecBases)), ['b', 'c', 'r1']);
+  assert.deepEqual(ids(suggererElements(prises, { ...avecBases, typesSupportes: ['ALIMENT'] })), ['b', 'c']);
+  assert.deepEqual(ids(suggererElements(prises, { ...avecBases, exclureIdPrise: 'p2' })), ['b', 'r1']);
+  const archivee = [prise('05', '12:00', 'DEJ', [rec('r1', 'Soupe', { recette: { id: 'r1', nom: 'Soupe', est_archive: true } })])];
+  assert.deepEqual(suggererElements(archivee, base), []);
 });
 
 test('RG-SUG-03 : 3 dernières + 2 plus fréquentes portions, 5 uniques', () => {

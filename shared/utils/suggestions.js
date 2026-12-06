@@ -1,6 +1,8 @@
 // Suggestions de saisie rapide (docs/02 RG-SUG-01 à 03, RG-REF-06). Fonctions pures : l'historique
 // est fourni par le service (prises alimentaires du Mandant actif), aucun accès réseau ni DOM.
 
+import { dateLocale } from './fenetre-temporelle.js';
+
 /**
  * Types d'élément proposés par les suggestions et la recherche : aliments, recettes et plats
  * préparés (RG-SUG-02). La copie d'une prise ne dépend pas de cette constante : elle conserve les
@@ -10,8 +12,9 @@ export const TYPES_ELEMENT_SUPPORTES = Object.freeze(['ALIMENT', 'RECETTE', 'PLA
 
 const NB_PRISES_COPIE = 2; // RG-SUG-01
 const NB_SUGGESTIONS = 5; // RG-SUG-02, RG-SUG-03
-const NB_DERNIERS = 3;
-const NB_FREQUENTS = 2;
+const NB_DERNIERS = 3; // RG-SUG-03
+const JOURS_FENETRE = 30; // RG-SUG-02
+const NB_FREQUENTS = 2; // RG-SUG-03
 
 const CHAMP_OBJET = { ALIMENT: 'aliment', RECETTE: 'recette', PLAT_PREPARE: 'plat_prepare' };
 const CHAMP_ID = { ALIMENT: 'aliment_id', RECETTE: 'recette_id', PLAT_PREPARE: 'plat_prepare_id' };
@@ -137,28 +140,71 @@ function deriersEtFrequents(occurrences, cle, max) {
   return choisis;
 }
 
+/** Jour précédent ou suivant d'une date 'AAAA-MM-JJ' (calendrier, sans fuseau). */
+function decalerJour(jour, delta) {
+  const [a, m, j] = jour.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, j + delta)).toISOString().slice(0, 10);
+}
+
+const comparerNoms = (a, b) => nomElement(a).localeCompare(nomElement(b), 'fr', { sensitivity: 'base' });
+
 /**
- * RG-SUG-02 — jusqu'à 5 éléments uniques (3 derniers + 2 plus fréquents) de l'historique du type.
- * Sont exclus : éléments archivés ou supprimés, types d'élément non supportés, éléments déjà
- * présents dans la prise en cours (`dejaPresents`, ensemble de clés `cleElement`), prise en cours.
- * Chaque proposition : { cle, type_element, aliment_id|recette_id|plat_prepare_id, aliment|recette|plat_prepare }.
+ * RG-SUG-02 — suggestions d'éléments pour le type de prise sélectionné, sans doublon :
+ *  1. les 5 éléments les plus utilisés sur les 30 jours précédant la date de la prise (nombre de
+ *     prises du type qui les contiennent, décroissant ; égalité : ordre alphabétique) ;
+ *  2. puis les recettes de la dernière prise du même type de date strictement antérieure, par
+ *     ordre alphabétique, hors celles déjà dans le premier groupe.
+ * Chaque proposition porte `utilise_veille` : l'élément figure dans cette dernière prise antérieure.
+ * Sont exclus : éléments archivés ou supprimés, types non supportés, bases courantes
+ * (`basesIds` : ensemble d'identifiants d'aliments), éléments déjà présents dans la prise en
+ * cours (`dejaPresents`, clés `cleElement`), prise en cours (`exclureIdPrise`).
+ * `dateReference` : date locale 'AAAA-MM-JJ' de la prise ; `jourDe(prise)` : date locale d'une prise
+ * de l'historique (par défaut, `dateLocale` de son horodatage).
  */
 export function suggererElements(prises, {
-  typeId, exclureIdPrise = null, dejaPresents = new Set(), typesSupportes = TYPES_ELEMENT_SUPPORTES, max = NB_SUGGESTIONS,
+  typeId, dateReference, exclureIdPrise = null, dejaPresents = new Set(), basesIds = new Set(),
+  typesSupportes = TYPES_ELEMENT_SUPPORTES, max = NB_SUGGESTIONS, jourDe = (p) => dateLocale(new Date(p.horodatage_prise)),
 } = {}) {
-  if (!typeId) return [];
-  const occurrences = [];
-  for (const prise of prisesDuType(prises, typeId, exclureIdPrise)) {
-    for (const e of prise.elements ?? []) {
-      if (e.est_element_supprime || !typesSupportes.includes(e.type_element)) continue;
-      const objet = e[CHAMP_OBJET[e.type_element]];
-      const cle = cleElement(e);
-      if (!objet || objet.est_archive || !cle || dejaPresents.has(cle)) continue;
-      occurrences.push({ ...e, cle });
+  if (!typeId || !dateReference) return [];
+  const debut = decalerJour(dateReference, -JOURS_FENETRE);
+  const valide = (e) => {
+    if (e.est_element_supprime || !typesSupportes.includes(e.type_element)) return null;
+    const objet = e[CHAMP_OBJET[e.type_element]];
+    const cle = cleElement(e);
+    if (!objet || objet.est_archive || !cle || dejaPresents.has(cle)) return null;
+    if (e.type_element === 'ALIMENT' && basesIds.has(e.aliment_id)) return null;
+    return cle;
+  };
+  const anterieures = prisesDuType(prises, typeId, exclureIdPrise)
+    .map((p) => ({ p, jour: jourDe(p) })).filter(({ jour }) => jour < dateReference);
+
+  const groupes = new Map(); // clé → { cle, ligne, nombre } (nombre de prises distinctes)
+  for (const { p, jour } of anterieures) {
+    if (jour < debut) continue;
+    const vues = new Set();
+    for (const e of p.elements ?? []) {
+      const cle = valide(e);
+      if (cle === null || vues.has(cle)) continue;
+      vues.add(cle);
+      const g = groupes.get(cle);
+      if (g) g.nombre += 1; else groupes.set(cle, { cle, ligne: e, nombre: 1 });
     }
   }
-  return deriersEtFrequents(occurrences, (o) => o.cle, max).map(({ premiere: o }) => ({
-    cle: o.cle,
+  const populaires = [...groupes.values()]
+    .sort((a, b) => b.nombre - a.nombre || comparerNoms(a.ligne, b.ligne)).slice(0, max);
+
+  const veille = new Map(); // clé → ligne, dernière prise antérieure du type
+  for (const e of anterieures[0]?.p.elements ?? []) {
+    const cle = valide(e);
+    if (cle !== null && !veille.has(cle)) veille.set(cle, e);
+  }
+  const prises5 = new Set(populaires.map((g) => g.cle));
+  const recettes = [...veille].filter(([cle, e]) => e.type_element === 'RECETTE' && !prises5.has(cle))
+    .map(([cle, ligne]) => ({ cle, ligne }))
+    .sort((a, b) => comparerNoms(a.ligne, b.ligne));
+
+  return [...populaires, ...recettes].map(({ cle, ligne: o }) => ({
+    cle,
     type_element: o.type_element,
     aliment_id: o.aliment_id ?? null,
     recette_id: o.recette_id ?? null,
@@ -166,6 +212,7 @@ export function suggererElements(prises, {
     aliment: o.aliment ?? null,
     recette: o.recette ?? null,
     plat_prepare: o.plat_prepare ?? null,
+    utilise_veille: veille.has(cle),
   }));
 }
 

@@ -39,3 +39,7 @@
 /* Passage d'une prise à l'autre (F-EDIT-06, docs/03 §5.4.6) : repère « 2 / 4 » entre les flèches ‹ ›. */
 .passage-prise { display: inline-flex; align-items: center; flex-shrink: 0; }
 .passage-prise__position { min-width: 3.2em; text-align: center; font-size: var(--taille-s); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--couleur-texte-secondaire); }
+
+/* RG-SUG-02 : suggestion utilisée lors de la dernière prise du même type (repère non coloré : trait épais, gras, ↺). */
+.saisie-ecran .puce--veille { border-width: 2px; border-color: var(--couleur-principale, #2f5d8a); font-weight: 600; }
+.saisie-ecran .puce--veille::before { content: '\21BA\00a0'; }
