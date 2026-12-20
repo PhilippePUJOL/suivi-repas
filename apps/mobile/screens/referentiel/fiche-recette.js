@@ -11,6 +11,7 @@ import {
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { erreurRecette, resumeRecette, etatRequis, LIBELLE_ELEMENT_SUPPRIME } from '../../../../shared/utils/recette-referentiel.js';
+import { valeursAvecChoix } from '../../ui-affichage-valeurs.js';
 import { ouvrirFicheAliment } from './fiche-aliment.js';
 
 /**
@@ -33,7 +34,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     etat_aliment: c.etat_aliment ?? null,
     poidsTexte: formaterNombre(c.poids_g),
   }));
-  const empreinte = () => JSON.stringify([nom.value.trim(), poidsTotal.value.trim(),
+  const empreinte = () => JSON.stringify([nom.value.trim(), poidsTotal.value.trim(), nombreParts.value.trim(),
     lignes.map((l) => [l.aliment?.id ?? null, l.est_element_supprime, l.etat_aliment, l.poidsTexte.trim()])]);
   // Abandon : confirmation seulement en édition et si la recette a changé.
   const { feuille, fermer, annuler } = ouvrirFeuille({
@@ -45,10 +46,12 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: recette?.nom ?? '', autocomplete: 'off', required: true });
   const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total net de la recette en grammes', value: formaterNombre(recette?.poids_total_net_g) });
+  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts de la recette', value: recette?.nombre_parts ?? '' });
+  let affichageDemande = null; // choix Entière / Par part / aux 100 g : non mémorisé entre deux ouvertures (RG-REC-06)
   const zoneLignes = el('div', { class: 'pile' });
   const zoneResume = el('div', { class: 'pile', 'aria-live': 'polite' });
-  const instantane = () => ({ empreinte: empreinte(), nom: nom.value, poids: poidsTotal.value, lignes: lignes.map((l) => ({ ...l })) });
-  let reference = { empreinte: '', nom: '', poids: '', lignes: [] };
+  const instantane = () => ({ empreinte: empreinte(), nom: nom.value, poids: poidsTotal.value, parts: nombreParts.value, lignes: lignes.map((l) => ({ ...l })) });
+  let reference = { empreinte: '', nom: '', poids: '', parts: '', lignes: [] };
 
   // ---------------------------------------------------------------- lecture
   function lignesLues() {
@@ -57,7 +60,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
 
   function lireFormulaire() {
     const p = lireNombre(poidsTotal.value);
-    return { nom: nom.value, poidsTotalNet: p, lignes: lignesLues() };
+    return { nom: nom.value, poidsTotalNet: p, nombreParts: lireNombre(nombreParts.value), lignes: lignesLues() };
   }
 
   // ---------------------------------------------------------------- valeurs calculées
@@ -65,7 +68,8 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     const lu = lireFormulaire();
     const calcul = lu.lignes.map((l) => ({ ...l, poids_g: l.poids_g > 0 ? l.poids_g : 0 }));
     const poidsNet = lu.poidsTotalNet > 0 ? lu.poidsTotalNet : null;
-    const r = resumeRecette({ poidsTotalNet: poidsNet, lignes: calcul });
+    const parts = Number.isInteger(lu.nombreParts) && lu.nombreParts > 0 ? lu.nombreParts : null;
+    const r = resumeRecette({ poidsTotalNet: poidsNet, nombreParts: parts, lignes: calcul });
     remplacer(zoneResume,
       el('h2', {}, 'Valeurs calculées'),
       r.partiellementEvalue && el('div', { class: 'pile' },
@@ -73,12 +77,10 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
         el('ul', { class: 'texte-secondaire' }, r.enCause.map((c) => el('li', {}, c.motif ? `${c.nom} : ${c.motif}` : c.nom)))),
       lignes.length === 0
         ? el('p', { class: 'texte-secondaire' }, 'Ajoutez des aliments pour voir les valeurs de la recette.')
-        : [el('h3', {}, 'Recette entière'), blocValeurs(r.valeurs),
-          r.valeursPour100g
-            ? [el('h3', {}, 'Aux 100 g'), blocValeurs(r.valeursPour100g)]
-            : el('p', { class: 'texte-secondaire' }, 'Les valeurs aux 100 g apparaissent lorsque le poids total net est renseigné.')]);
+        : valeursAvecChoix({ resume: r, nombreParts: parts, poidsTotal: poidsNet, demande: affichageDemande, surChoix: (c) => { affichageDemande = c; dessinerResume(); } }));
   }
   poidsTotal.addEventListener('input', dessinerResume);
+  nombreParts.addEventListener('input', dessinerResume);
 
   // ---------------------------------------------------------------- lignes
   const nomLigne = (l) => (l.est_element_supprime ? LIBELLE_ELEMENT_SUPPRIME : l.aliment.nom);
@@ -96,14 +98,14 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     lignes.splice(index, 1);
     dessinerLignes();
     dessinerResume();
-  }
-
     // Retrait par glissement : annulable 4 s, la ligne reprend sa place (RG-LST-03).
     if (annulable) notifierAvecAction('Aliment retiré de la recette', 'Annuler', () => {
       lignes.splice(Math.min(index, lignes.length), 0, ligne);
       dessinerLignes();
       dessinerResume();
     });
+  }
+
   // Même structure que la ligne du Référentiel (lignes-referentiel.js, ligneRecettePlat) :
   // icône + nom à gauche, poids puis énergie à droite, badges (état, Non évalué) en seconde ligne.
   function contenuLigne(l, { detail = null, onclick, ariaLabel }) {
@@ -241,7 +243,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     boutonEnregistrer.disabled = true;
     boutonEnregistrer.setAttribute('aria-busy', 'true');
     try {
-      await enregistrerRecette(mandantId, { id: recette?.id ?? null, nom: lu.nom, poidsTotalNet: lu.poidsTotalNet, lignes: lu.lignes });
+      await enregistrerRecette(mandantId, { id: recette?.id ?? null, nom: lu.nom, poidsTotalNet: lu.poidsTotalNet, nombreParts: lu.nombreParts, lignes: lu.lignes });
       notifier(creation ? `« ${lu.nom.trim()} » créée.` : `« ${lu.nom.trim()} » enregistrée.`);
       surChange?.();
       if (creation) { fermer(); return; }
@@ -265,6 +267,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     if (empreinte() !== reference.empreinte && !(await confirmer({ message: 'Abandonner les modifications en cours ?', libelleOui: 'Abandonner', libelleNon: 'Continuer', danger: true }))) return;
     nom.value = reference.nom;
     poidsTotal.value = reference.poids;
+    nombreParts.value = reference.parts;
     lignes.splice(0, lignes.length, ...reference.lignes.map((l) => ({ ...l })));
     remplacer(zoneErreur);
     enEdition = false;
@@ -276,6 +279,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     dessinerLignes();
     dessinerResume();
     const poidsNet = lireNombre(poidsTotal.value);
+    const nbParts = lireNombre(nombreParts.value);
     remplacer(feuille,
       el('div', { class: 'ligne ligne--espacee' },
         el('h2', {}, creation ? 'Créer une recette' : (enEdition ? 'Modifier la recette' : titreRecette)),
@@ -287,10 +291,12 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
       zoneLignes,
       enEdition && el('button', { class: 'bouton bouton--large', type: 'button', onclick: ouvrirRecherche }, '+ Ajouter un aliment'),
       enEdition
-        ? el('label', { class: 'champ' },
-          el('span', {}, 'Poids total net (g, facultatif)'), poidsTotal,
-          el('small', { class: 'texte-secondaire' }, 'Renseignez-le pour pouvoir saisir une portion en grammes.'))
-        : poidsNet > 0 && el('p', { class: 'texte-secondaire' }, `Poids total net : ${formaterNombre(poidsNet)} g`),
+        ? [el('div', { class: 'champs-cote-a-cote' },
+          el('label', { class: 'champ' }, el('span', {}, 'Poids total net (g)'), poidsTotal),
+          el('label', { class: 'champ' }, el('span', {}, 'Nombre de parts'), nombreParts)),
+        el('small', { class: 'texte-secondaire' }, 'Poids total : portion en grammes. Nombre de parts : portion en parts et valeurs par part. Tous deux facultatifs.')]
+        : (poidsNet > 0 || Number.isInteger(nbParts) && nbParts > 0) && el('p', { class: 'texte-secondaire' },
+          [poidsNet > 0 && `Poids total net : ${formaterNombre(poidsNet)} g`, nbParts > 0 && `Nombre de parts : ${nbParts}`].filter(Boolean).join(' · ')),
       zoneResume,
       enEdition
         ? barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annulerEdition }, 'Annuler'), boutonEnregistrer)

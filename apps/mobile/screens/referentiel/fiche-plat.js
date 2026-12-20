@@ -9,6 +9,7 @@ import {
 import { GRANDEURS_AGREGEABLES, GRANDEURS_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { lireNombre, formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { erreurPlat, resumePlat } from '../../../../shared/utils/recette-referentiel.js';
+import { valeursAvecChoix } from '../../ui-affichage-valeurs.js';
 
 function libelleChamp(g) {
   const base = g === 'sucres_g' ? 'Dont sucres' : g === 'acides_gras_satures_g' ? 'Dont acides gras saturés' : LIBELLES_GRANDEURS[g];
@@ -26,6 +27,8 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
   const nom = el('input', { class: 'saisie', type: 'text', value: plat?.nom ?? nomInitial, autocomplete: 'off', required: true });
   const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total du plat en grammes', value: formaterNombre(plat?.poids_total_g) });
+  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts du plat', value: plat?.nombre_parts ?? '' });
+  let affichageDemande = null; // choix Entier / Par part / aux 100 g : non mémorisé (RG-REC-06)
   const aidePoids = el('small', { class: 'texte-secondaire' });
   const titreValeurs = el('h2', {});
 
@@ -43,7 +46,7 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
   function lireFormulaire() {
     const valeurs = {};
     for (const g of GRANDEURS_AGREGEABLES) valeurs[g] = lireNombre(champs[g].saisie.value);
-    return { nom: nom.value, baseValeurs: etat.base, poidsTotal: lireNombre(poidsTotal.value), valeurs };
+    return { nom: nom.value, baseValeurs: etat.base, poidsTotal: lireNombre(poidsTotal.value), nombreParts: lireNombre(nombreParts.value), valeurs };
   }
 
   // ---------------------------------------------------------------- base des valeurs
@@ -59,7 +62,7 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     titreValeurs.textContent = etat.base === 'PAR_100G' ? 'Valeurs aux 100 g' : 'Valeurs pour le plat entier';
     aidePoids.textContent = etat.base === 'PAR_100G'
       ? 'Obligatoire avec des valeurs aux 100 g.'
-      : 'Facultatif. Renseignez-le pour pouvoir saisir une portion en grammes.';
+      : 'Poids total facultatif (portion en grammes). Nombre de parts facultatif (portion en parts, valeurs par part).';
   }
 
   // ---------------------------------------------------------------- valeurs calculées
@@ -68,16 +71,18 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     const lu = lireFormulaire();
     const poids = lu.poidsTotal > 0 ? lu.poidsTotal : null;
     const nombresValides = Object.fromEntries(Object.entries(lu.valeurs).map(([g, v]) => [g, Number.isNaN(v) ? null : v]));
-    const r = resumePlat({ baseValeurs: lu.baseValeurs, poidsTotal: poids, valeurs: nombresValides });
+    const parts = Number.isInteger(lu.nombreParts) && lu.nombreParts > 0 ? lu.nombreParts : null;
+    const r = resumePlat({ baseValeurs: lu.baseValeurs, poidsTotal: poids, nombreParts: parts, valeurs: nombresValides });
     const manquantes = r.manquantes.map((g) => LIBELLES_GRANDEURS[g].toLowerCase());
     remplacer(zoneResume,
+      el('h2', {}, 'Valeurs calculées'),
       el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
         el('span', { class: r.partiellementEvalue ? 'badge badge--ambre' : 'badge' }, r.partiellementEvalue ? 'Partiellement évalué' : 'Complet')),
       manquantes.length > 0 && el('p', { class: 'texte-secondaire' }, `Non renseigné : ${manquantes.join(', ')}.`),
-      el('h3', {}, 'Plat entier'), blocValeurs(r.valeurs),
-      r.valeursPour100g && lu.baseValeurs === 'PLAT_ENTIER' && [el('h3', {}, 'Aux 100 g'), blocValeurs(r.valeursPour100g)]);
+      valeursAvecChoix({ resume: r, nombreParts: parts, poidsTotal: poids, demande: affichageDemande, masculin: true, surChoix: (c) => { affichageDemande = c; dessinerResume(); } }));
   }
   poidsTotal.addEventListener('input', dessinerResume);
+  nombreParts.addEventListener('input', dessinerResume);
 
   // ---------------------------------------------------------------- enregistrement
   const boutonEnregistrer = el('button', { class: 'bouton bouton--principal bouton--large', type: 'button' }, creation ? 'Créer le plat préparé' : 'Enregistrer');
@@ -86,7 +91,7 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     const lu = lireFormulaire();
     const message = erreurPlat(lu);
     if (message) return remplacer(zoneErreur, bandeauErreur(message));
-    const champsPlat = { nom: lu.nom, base_valeurs: lu.baseValeurs, poids_total_g: lu.poidsTotal, ...lu.valeurs };
+    const champsPlat = { nom: lu.nom, base_valeurs: lu.baseValeurs, poids_total_g: lu.poidsTotal, nombre_parts: lu.nombreParts, ...lu.valeurs };
     boutonEnregistrer.disabled = true;
     boutonEnregistrer.setAttribute('aria-busy', 'true');
     try {
@@ -111,7 +116,10 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivé')),
     el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),
     zoneBase,
-    el('label', { class: 'champ' }, el('span', {}, 'Poids total (g)'), poidsTotal, aidePoids),
+    el('div', { class: 'champs-cote-a-cote' },
+      el('label', { class: 'champ' }, el('span', {}, 'Poids total (g)'), poidsTotal),
+      el('label', { class: 'champ' }, el('span', {}, 'Nombre de parts'), nombreParts)),
+    aidePoids,
     titreValeurs,
     el('div', { class: 'grille-valeurs' }, GRANDEURS_AFFICHAGE.map((g) => champs[g].noeud)),
     zoneResume,

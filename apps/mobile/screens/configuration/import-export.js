@@ -113,6 +113,7 @@ export function afficherImport(conteneur, contexte) {
     const rejets = operations.filter((o) => o.type === 'REJETER');
     const nonEvalues = operations.filter((o) => (o.type === 'CREER' || o.type === 'METTRE_A_JOUR') && o.statut === 'NON_EVALUE');
     const aEcrire = compteRendu.crees + compteRendu.mis_a_jour;
+    const aAvertir = operations.filter((o) => (o.type === 'CREER' || o.type === 'METTRE_A_JOUR') && o.avertissements?.length > 0);
 
     const blocs = [
       el('section', { class: 'carte pile' },
@@ -151,6 +152,13 @@ export function afficherImport(conteneur, contexte) {
         rejets.map((r) => el('div', { class: 'ligne-detail', style: 'flex-direction: column' },
           el('strong', {}, `Ligne ${r.numero} — ${r.nom || 'sans nom'}`),
           el('span', { class: 'avertissement' }, r.motifs.join(' '))))));
+    }
+
+    if (aAvertir.length > 0) { // formats XS à XL non croissants : avertissement non bloquant (RG-REF-08)
+      blocs.push(el('section', { class: 'carte pile' },
+        el('h2', {}, `Avertissements (${aAvertir.length})`),
+        aAvertir.map((o) => el('div', { class: 'ligne-detail', style: 'flex-direction: column' },
+          el('strong', {}, o.nom), el('span', { class: 'avertissement' }, o.avertissements.join(' '))))));
     }
 
     if (nonEvalues.length > 0) {

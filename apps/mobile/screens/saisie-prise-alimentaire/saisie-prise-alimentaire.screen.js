@@ -40,7 +40,7 @@ import {
 } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { ciblesEffectivesDuJour, positionner, libelleEnergieSurCible } from '../../../../shared/utils/cible-nutritionnelle.js';
 import { lireCaloriesActives } from '../../../../shared/services/calories-actives.service.js';
-import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
+import { modesDisponibles, modeInitial, motifPortionInvalide, portionInitiale, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
 import { rechercherElements, badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
 import { filtresParDefaut } from '../../../../shared/utils/filtre-referentiel.js';
 import { ouvrirFeuilleFiltre, majBoutonFiltre } from '../../feuille-filtre.js';
@@ -446,7 +446,7 @@ export function afficher(conteneur, contexte, params = []) {
    * seulement si le poids total est renseigné (RG-REC-03).
    */
   function portionsElement(typeElement, objet) {
-    const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g);
+    const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g, objet.nombre_parts);
     const grammageDefaut = typeElement === 'ALIMENT' && objet.est_base_courante ? objet.grammage_base_defaut : null;
     const cle = `${typeElement}:${objet.id}:${modes.join('')}`;
     if (!cachePortions.has(cle)) {
@@ -469,8 +469,8 @@ export function afficher(conteneur, contexte, params = []) {
       recette_id: typeElement === 'RECETTE' ? objet.id : null, plat_prepare_id: typeElement === 'PLAT_PREPARE' ? objet.id : null,
       recette: typeElement === 'RECETTE' ? objet : null, plat_prepare: typeElement === 'PLAT_PREPARE' ? objet : null,
       aliment_id: null, aliment: null, etat_aliment: null,
-      mode_portion: modeInitial(typeElement, modesDisponibles(typeElement, poidsTotalElement({ type_element: typeElement, recette: objet, plat_prepare: objet }))),
       portion_grammes: null, portion_pourcentage: null, portion_numerateur: null, portion_denominateur: null, note_libre: null,
+      ...portionInitiale(modeInitial(typeElement, modesDisponibles(typeElement, poidsTotalElement({ type_element: typeElement, recette: objet, plat_prepare: objet }), objet.nombre_parts)), objet.nombre_parts ?? null),
     };
   }
 

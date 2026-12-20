@@ -115,3 +115,12 @@
 .ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion { width: 100%; min-width: 0; }
 .ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion--part { width: 56px; flex: 0 0 56px; }
 .ecran-item .detail-valeurs { scroll-margin-bottom: 120px; margin-bottom: var(--espace-3); }
+
+/* Contrôle de mode de portion à 4 segments (Parts / Fraction / % / g) : largeur au contenu, jamais étiré. */
+.selecteur-portion .segmente { width: fit-content; max-width: 100%; }
+.selecteur-portion .segmente button { min-width: 0; padding: 0 var(--espace-3); white-space: nowrap; }
+/* Écran d'item : 4 segments + champ sur une ligne à 360 px, police 130 % (NFR-SUP-UI-01). */
+.ecran-item .selecteur-portion .segmente button { padding: 0 var(--espace-2); min-width: 40px; }
+/* Si 4 segments + champ ne tiennent pas (360 px, police 130 %), le champ passe sous le contrôle plutôt que de déborder. */
+.ecran-item .selecteur-portion__ligne { flex-wrap: wrap; row-gap: var(--espace-1); min-width: 0; }
+.ecran-item .selecteur-portion__saisie { min-width: 0; }

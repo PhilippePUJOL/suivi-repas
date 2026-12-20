@@ -56,3 +56,18 @@
 .fiche-points b.on { width: 18px; background: var(--couleur-principale); }
 .fiche-aliment .fiche-statut { display: flex; align-items: center; gap: var(--espace-1); flex-shrink: 0; font-size: var(--taille-s); }
 .fiche-manuel { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--couleur-principale); color: var(--couleur-principale); font-size: 0.7rem; font-weight: 700; line-height: 1; }
+
+/* Fiche aliment, panneau Formats (docs/03 §5.5.2, RG-REF-08) : 3 colonnes sur deux lignes (XS S M / L XL). */
+.grille-formats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espace-2); }
+.grille-formats .champ { min-width: 0; }
+.grille-formats .champ > span { white-space: nowrap; font-size: var(--taille-s); }
+.grille-formats .saisie { min-height: var(--hauteur-champ, 36px); padding-top: 4px; padding-bottom: 4px; min-width: 0; }
+
+/* Poids total et nombre de parts côte à côte (docs/03 §5.5.3, §5.5.4) ; l'étiquette reste au-dessus de son champ. */
+.champs-cote-a-cote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
+.champs-cote-a-cote .champ { min-width: 0; }
+.champs-cote-a-cote .champ > span { white-space: nowrap; }
+@media (max-width: 340px) { .champs-cote-a-cote { grid-template-columns: 1fr; } }
+/* Choix d'affichage des valeurs (docs/03 §4.3) : une seule ligne, colonnes égales. */
+.choix-affichage { display: flex; width: 100%; }
+.choix-affichage button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 var(--espace-2); white-space: nowrap; }

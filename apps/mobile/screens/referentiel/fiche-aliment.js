@@ -10,6 +10,7 @@ import {
 import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { statutAliment, grandeursManquantes } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
+import { FORMATS, motifFormatInvalide, formatsNonCroissants, AVERTISSEMENT_ORDRE_FORMATS } from '../../../../shared/utils/formats-aliment.js';
 
 const ORDRE_SAISIE = ['energie_kcal', 'sel_g', 'lipides_g', 'acides_gras_satures_g', 'glucides_g', 'sucres_g', 'proteines_g', 'fibres_g']; // l'IG n'est plus saisi dans la fiche
 const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson' };
@@ -47,6 +48,20 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   base.addEventListener('change', majBase);
   majBase();
   const manuel = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_non_evalue_manuel) });
+
+  // Formats XS à XL (RG-REF-08) : poids de référence facultatifs ; un ordre non croissant n'est qu'un avertissement.
+  const formats = {};
+  const avertFormats = el('p', { class: 'avertissement', hidden: true, 'aria-live': 'polite' }, AVERTISSEMENT_ORDRE_FORMATS);
+  const majAvertFormats = () => {
+    const lus = Object.fromEntries(FORMATS.map((f) => [f.champ, lireNombre(formats[f.champ].value)]));
+    avertFormats.hidden = !formatsNonCroissants(lus);
+  };
+  for (const f of FORMATS) {
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `Format ${f.taille}, poids en grammes`, value: formaterNombre(aliment?.[f.champ]) });
+    saisie.addEventListener('input', majAvertFormats);
+    formats[f.champ] = saisie;
+    saisie.noeud = el('label', { class: 'champ' }, el('span', {}, `${f.taille} (g)`), saisie);
+  }
 
   const champs = {};
   const lignesCuit = {};
@@ -167,7 +182,15 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
         return remplacer(zoneErreur, bandeauErreur('Le grammage doit être un nombre strictement positif (en g), ou rester vide.'));
       }
     }
+    const poidsFormats = {};
+    for (const f of FORMATS) {
+      const v = lireNombre(formats[f.champ].value);
+      const motif = Number.isNaN(v) ? motifFormatInvalide('x') : motifFormatInvalide(v);
+      if (motif) return remplacer(zoneErreur, bandeauErreur(`Format ${f.taille} : ${motif}`));
+      poidsFormats[f.champ] = v;
+    }
     const champsAliment = {
+      ...poidsFormats,
       est_base_courante: base.checked,
       grammage_base_defaut: grammageBase,
       nom: nom.value.trim(),
@@ -195,7 +218,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     }
   });
 
-  // ---------------------------------------------------------------- assemblage : trois panneaux, onglets + points + balayage (docs/03 §5.5.2)
+  // ---------------------------------------------------------------- assemblage : quatre panneaux, onglets + points + balayage (docs/03 §5.5.2)
   const blocs = [];
   function bloc(id, titre, resume, contenu, ouvert) {
     const corps = el('div', { class: 'fiche-panneau pile', role: 'tabpanel', id: `fiche-${id}` }, contenu);
@@ -220,6 +243,12 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const blocValeurs = bloc('valeurs', 'Valeurs',
     () => `${nbRenseignes()} / ${ORDRE_SAISIE.length}`,
     [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, ORDRE_SAISIE.map((g) => champs[g].noeud))], !creation);
+  const blocFormats = bloc('formats', 'Formats',
+    () => FORMATS.filter((f) => formats[f.champ].value.trim() !== '').map((f) => f.taille).join(' ') || 'aucun',
+    [el('div', { class: 'grille-formats' }, FORMATS.map((f) => formats[f.champ].noeud)),
+    el('p', { class: 'texte-secondaire' }, 'Poids de référence : un tap les reporte dans la portion à la saisie.'),
+    avertFormats], false);
+  majAvertFormats();
   const blocAutres = bloc('autres', 'Autres',
     () => base.checked ? 'base courante' : (source.value.trim() ? 'source renseignée' : 'source, base courante'),
     [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer non évalué')),
@@ -251,6 +280,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
 
   // Touche « Suivant » du clavier : enchaîne les champs dans l'ordre de RG-REF-01, en ouvrant le bloc concerné.
   const ordre = [[nom, blocIdentite], [rendement, blocIdentite], ...ORDRE_SAISIE.map((g) => [champs[g], blocValeurs]),
+    ...FORMATS.map((f) => [formats[f.champ], blocFormats]),
     [source, blocAutres], [reference, blocAutres], [grammage, blocAutres]];
   ordre.forEach(([champ], i) => {
     champ.setAttribute('enterkeyhint', i === ordre.length - 1 ? 'done' : 'next');

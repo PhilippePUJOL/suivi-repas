@@ -116,3 +116,9 @@ textarea.saisie { padding: var(--espace-2) var(--espace-3); min-height: 64px; }
 @keyframes rail-amorce { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(-28px); } }
 .rail.anime:not(.sans-debord) .rail-puces > * { animation: rail-amorce .9s ease-in-out .4s 1; }
 @media (prefers-reduced-motion: reduce) { .rail.anime .rail-puces > * { animation: none; } }
+
+/* Puces de format d'un aliment (docs/03 §4.14, §4.15, RG-SUG-04) : groupe distinct des portions suggérées,
+   séparé par un filet vertical ; la taille est en gras. */
+.puce--format { background: var(--couleur-principale-douce); border-color: var(--couleur-principale); white-space: nowrap; flex: 0 0 auto; }
+.puce--format strong { font-weight: 700; }
+.rail-filet { flex: 0 0 1px; align-self: stretch; margin: var(--espace-1) 0; background: var(--couleur-bordure); }

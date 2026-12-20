@@ -7,8 +7,9 @@ import { selecteurPortion } from './selecteur-portion.js';
 import { rail } from '../../ui-rail.js';
 import { listerHistoriquePortions } from '../../../../shared/services/prise-alimentaire.service.js';
 import { contributionElement, formaterNombre, formaterValeur, lireNombre, libellePortion } from '../../../../shared/utils/calcul-nutritionnel.js';
-import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
+import { modesDisponibles, modeInitial, motifPortionInvalide, portionInitiale, modePortionUi, nombrePartsElement, partsDepuisPortion, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
 import { badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
+import { formatsDefinis } from '../../../../shared/utils/formats-aliment.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { nomElement, suggererPortions } from '../../../../shared/utils/suggestions.js';
 
@@ -31,7 +32,7 @@ export function badgeLigne(ligne) {
 const cachePortions = new Map();
 /** Portions suggérées pour un élément (RG-SUG-03) ; en cas de panne, le grammage par défaut seul. */
 export function portionsElement(mandantId, typeElement, objet, exclureId = null) {
-  const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g);
+  const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g, objet.nombre_parts);
   const grammageDefaut = typeElement === 'ALIMENT' && objet.est_base_courante ? objet.grammage_base_defaut : null;
   const cle = `${mandantId}:${typeElement}:${objet.id}:${modes.join('')}:${exclureId ?? ''}`;
   if (!cachePortions.has(cle)) {
@@ -138,15 +139,28 @@ export function ouvrirEcranItem(options) {
     railPortions.hidden = true;
     // Une seule ligne : état à la pesée (si cuisinable) à gauche, champ des grammes à droite ; puis le Rail des suggestions.
     elements.push(el('div', { class: 'selecteur-portion__ligne' }, etatCuisson?.puces, el('label', { class: 'ligne portion-g' }, portion, el('span', {}, 'g'))), etatCuisson?.aide, railPortions);
-    portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then((portions) => {
-      railPortions.hidden = portions.length === 0;
-      remplacer(railPortions.puces, portions.map((p) => el('button', {
-        class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
-        onmousedown: (e) => e.preventDefault(), // garde le focus (et le clavier) sur le champ de portion
-        onclick: () => { portion.value = formaterNombre(p.portion_grammes); portion.dispatchEvent(new Event('input')); },
-      }, libellePortion(p))));
+    // Rail : puces de format de l'aliment (RG-SUG-04), filet, puis portions suggérées (RG-SUG-03). Les formats
+    // forment un groupe à part : ils ne consomment aucun des 5 emplacements de suggestion.
+    const remplirPortion = (grammes) => { portion.value = formaterNombre(grammes); portion.dispatchEvent(new Event('input')); };
+    const puceRail = (libelle, aria, grammes, classe = '') => el('button', {
+      class: `puce${classe}`, type: 'button', 'aria-label': aria,
+      onmousedown: (e) => e.preventDefault(), // garde le focus (et le clavier) sur le champ de portion
+      onclick: () => remplirPortion(grammes),
+    }, libelle);
+    const puceFormat = (f) => {
+      const puce = puceRail('', `Format ${f.taille}, ${formaterNombre(f.poids)} g`, f.poids, ' puce--format');
+      puce.append(el('strong', {}, f.taille), ` · ${formaterNombre(f.poids)} g`);
+      return puce;
+    };
+    const dessinerRail = (portions) => {
+      const formats = formatsDefinis(a).map(puceFormat);
+      const suggestions = portions.map((p) => puceRail(libellePortion(p), `Portion ${libellePortion(p)}`, p.portion_grammes));
+      railPortions.hidden = formats.length + suggestions.length === 0;
+      remplacer(railPortions.puces, formats, formats.length > 0 && suggestions.length > 0 && el('span', { class: 'rail-filet', 'aria-hidden': 'true' }), suggestions);
       railPortions.actualiser();
-    });
+    };
+    dessinerRail([]);
+    portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then(dessinerRail);
   } else if (objet && !ligne.est_element_supprime) {
     // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
     // première portion suggérée tant que l'utilisateur n'a rien saisi.
@@ -158,9 +172,12 @@ export function ouvrirEcranItem(options) {
     if (estNouvelle) {
       suggestions.then((portions) => {
         if (!portionVide(ligne)) return;
-        const mode = modeInitial(ligne.type_element, modesDisponibles(ligne.type_element, poidsTotalElement(ligne)), portions);
-        if (mode === ligne.mode_portion) return;
-        Object.assign(ligne, portionDuMode(mode));
+        const n = nombrePartsElement(ligne);
+        // Une fraction de dénominateur N de l'historique compte comme une suggestion du mode Parts (RG-SUG-04).
+        const vues = portions.map((p) => (partsDepuisPortion(p, n) !== null ? { ...p, mode_portion: 'PARTS' } : p));
+        const mode = modeInitial(ligne.type_element, modesDisponibles(ligne.type_element, poidsTotalElement(ligne), n), vues);
+        if (mode === modePortionUi(ligne, n)) return;
+        Object.assign(ligne, portionInitiale(mode, n));
         montrerSelecteur();
         majApercu();
       });
