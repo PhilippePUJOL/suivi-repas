@@ -62,12 +62,16 @@ export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger
   el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`));
   return ligneGlissante({
     contenu: [ligne, panneau],
+    declencher: true,
+    // Même geste que le journal : gauche court = Modifier, gauche long = Supprimer, droite = Archiver / Restaurer (RG-LST-03).
     actions: [
       { libelle: 'Modifier', ariaLabel: `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a) },
+      { libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } },
+    ],
+    gauche: [
       a.est_archive
         ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, false)) charger(); } }
         : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true)) charger(); } },
-      { libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } },
     ],
   });
 }
@@ -93,12 +97,15 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
   el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', valeurs.energie_kcal)} kcal ${poids ? `/ ${formaterNombre(poids)} g` : (nature === 'recette' ? '(entière)' : '(entier)')}`));
   return ligneGlissante({
     contenu: [detail, panneau],
+    declencher: true,
     actions: [
       { libelle: 'Modifier', ariaLabel: `Modifier ${e.nom}`, onclick: () => ouvrirFiche(e) },
+      { libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } },
+    ],
+    gauche: [
       e.est_archive
         ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${e.nom}`, onclick: () => restaurer(e) }
         : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true)) charger(); } },
-      { libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } },
     ],
   });
 }
