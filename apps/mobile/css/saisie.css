@@ -114,3 +114,4 @@
 .ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .ligne { flex-wrap: nowrap; }
 .ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion { width: 100%; min-width: 0; }
 .ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion--part { width: 56px; flex: 0 0 56px; }
+.ecran-item .detail-valeurs { scroll-margin-bottom: 120px; margin-bottom: var(--espace-3); }

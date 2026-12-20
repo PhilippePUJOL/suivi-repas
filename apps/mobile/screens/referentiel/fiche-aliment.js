@@ -1,7 +1,8 @@
 // E-05 — Fiche aliment (docs/03 §5.5.2, F-CAT-01, RG-REF-*, RG-ETAT-*, RG-SUP-*) :
 // création et édition complètes d'un aliment depuis le référentiel, en feuille plein écran.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, choisir } from '../../ui.js';
+import { archiverOuRestaurer, supprimerOuArchiver } from './actions-referentiel.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import {
   creerAliment, modifierAliment, compterUtilisations,
@@ -58,7 +59,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     lignesCuit[g] = cuit;
     champs[g] = saisie;
     saisie.addEventListener('input', majApercu);
-    champs[g].noeud = el('div', { class: 'champ' },
+    champs[g].noeud = el('div', { class: `champ${g === 'energie_kcal' ? ' champ--large' : ''}` },
       el('span', {}, libelleChamp(g)),
       el('div', { class: 'ligne' }, el('div', { class: 'grandit' }, saisie), effacer),
       cuit);
@@ -81,7 +82,8 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     return { valeurs, rendement: r };
   }
 
-  const zoneStatut = el('div', { class: 'pile', 'aria-live': 'polite' });
+  let majResumes = null;
+  const zoneStatut = el('div', { class: 'ligne fiche-statut', 'aria-live': 'polite' });
   function majApercu() {
     const lu = lireFormulaire();
     const valeurs = lu.erreur ? {} : lu.valeurs;
@@ -89,11 +91,12 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     const evalue = statutAliment(courant) === 'EVALUE';
     const manquants = grandeursManquantes(courant).map((g) => LIBELLES_MANQUANTS[g].toLowerCase());
     remplacer(zoneStatut,
-      el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-        el('span', { class: evalue ? 'badge' : 'badge badge--ambre' }, evalue ? 'Évalué' : 'Non évalué'),
-        etat.est_archive && el('span', { class: 'badge' }, 'Archivé')),
-      manquants.length > 0 && el('p', { class: 'texte-secondaire' }, `Manquent : ${manquants.join(', ')}.`),
-      manuel.checked && manquants.length === 0 && el('p', { class: 'texte-secondaire' }, 'Marqué non évalué manuellement.'));
+      el('span', { class: evalue ? 'badge' : 'badge badge--ambre' }, evalue ? 'Évalué' : 'Non évalué'),
+      etat.est_archive && el('span', { class: 'badge' }, 'Archivé'),
+      manquants.length > 0
+        ? el('span', { class: 'texte-secondaire', title: manquants.join(', ') }, `Manquent : ${manquants.length} valeur${manquants.length > 1 ? 's' : ''}`)
+        : manuel.checked && el('span', { class: 'texte-secondaire' }, 'Non évalué manuellement'));
+    majResumes?.();
     // Valeurs aux 100 g cuit calculées (valeur crue ÷ rendement), lecture seule.
     for (const g of GRANDEURS_ALIMENT) {
       const v = valeurs[g];
@@ -126,16 +129,17 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
       },
     }, libelle);
     remplacer(zoneCuisson,
-      el('div', { class: 'champ' },
-        el('span', {}, verrou ? 'Cuisson 🔒' : 'Cuisson'),
-        el('div', { class: 'segmente', role: 'group', 'aria-label': 'Cuisson de l\'aliment' }, choix(true, 'Se cuisine'), choix(false, 'État unique'))));
+      el('div', { class: 'fiche-cuisson' },
+        el('div', { class: 'champ' },
+          el('span', {}, verrou ? 'Cuisson 🔒' : 'Cuisson'),
+          el('div', { class: 'segmente', role: 'group', 'aria-label': 'Cuisson de l\'aliment' }, choix(true, 'Se cuisine'), choix(false, 'État unique'))),
+        etat.est_cuisinable && el('label', { class: 'champ fiche-cuisson__rendement' },
+          el('span', {}, 'Rendement'), rendement)));
     remplacer(zoneRendement, etat.est_cuisinable
-      ? [el('label', { class: 'champ' },
-        el('span', {}, 'Rendement de cuisson'), rendement,
-        el('small', { class: 'texte-secondaire' }, 'Poids cuit = poids cru × rendement (ex. riz 2,3 ; lentilles 2,6 ; viande 0,8).')),
-      calculRendement()]
+      ? [el('small', { class: 'texte-secondaire' }, 'Poids cuit = poids cru × rendement (ex. riz 2,3 ; viande 0,8).'), calculRendement()]
       : null);
     titreValeurs.textContent = etat.est_cuisinable ? 'Valeurs aux 100 g (cru)' : 'Valeurs aux 100 g';
+    majResumes?.();
   }
 
   function calculRendement() {
@@ -149,12 +153,12 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     cru.addEventListener('input', calculer);
     cuit.addEventListener('input', calculer);
     return el('details', {},
-      el('summary', { style: 'cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--couleur-principale)' }, 'Calculer à partir d\'une pesée'),
+      el('summary', { class: 'fiche-lien' }, 'Calculer le rendement à partir d\'une pesée…'),
       el('div', { class: 'grille-valeurs' },
         el('label', { class: 'champ' }, el('span', {}, 'Poids cru pesé (g)'), cru),
         el('label', { class: 'champ' }, el('span', {}, 'Poids cuit pesé (g)'), cuit)));
   }
-  const titreValeurs = el('h2', {}, 'Valeurs aux 100 g');
+  const titreValeurs = { textContent: '' };
 
   // ---------------------------------------------------------------- enregistrement
   const boutonEnregistrer = el('button', { class: 'bouton bouton--principal bouton--large', type: 'button' }, creation ? 'Créer l\'aliment' : 'Enregistrer');
@@ -199,32 +203,91 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     }
   });
 
-  // ---------------------------------------------------------------- assemblage
-  remplacer(feuille,
-    el('div', { class: 'ligne ligne--espacee' },
-      el('h2', {}, creation ? 'Créer un aliment' : 'Fiche aliment'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
-    zoneErreur,
-    el('div', { class: 'ligne' },
+  // ---------------------------------------------------------------- assemblage : accordéon à un seul bloc ouvert (docs/03 §5.5.2)
+  const blocs = [];
+  function bloc(id, titre, resume, contenu, ouvert) {
+    const corps = el('div', { class: 'fiche-bloc__corps pile' }, contenu);
+    const resumeNoeud = el('small', { class: 'texte-secondaire fiche-bloc__resume' });
+    const entete = el('button', { type: 'button', class: 'fiche-bloc__titre', 'aria-expanded': String(ouvert) }, el('span', {}, titre), resumeNoeud);
+    const racine = el('section', { class: 'fiche-bloc carte' }, entete, corps);
+    const b = { id, racine, entete, corps, resume: () => { resumeNoeud.textContent = resume(); } };
+    const regler = (o) => { b.ouvert = o; corps.hidden = !o; entete.setAttribute('aria-expanded', String(o)); };
+    b.ouvrir = () => { for (const x of blocs) x.regler(x === b); setTimeout(() => racine.scrollIntoView({ block: 'nearest' }), 0); };
+    b.regler = regler;
+    entete.addEventListener('click', () => { if (b.ouvert) regler(false); else b.ouvrir(); });
+    regler(ouvert);
+    blocs.push(b);
+    return b;
+  }
+  const nbRenseignes = () => GRANDEURS_ALIMENT.filter((g) => champs[g].value.trim() !== '').length;
+  const blocIdentite = bloc('identite', 'Identité et cuisson',
+    () => `${nom.value.trim() || '—'} · ${etat.est_cuisinable === null ? 'cuisson ?' : etat.est_cuisinable ? 'se cuisine' : 'état unique'}`,
+    [el('div', { class: 'fiche-identite' },
       el('label', { class: 'champ grandit' }, el('span', {}, 'Nom'), nom),
       el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud)),
-    zoneStatut,
-    el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
-    zoneCuisson,
-    zoneRendement,
-    titreValeurs,
-    el('div', { class: 'grille-valeurs' }, GRANDEURS_ALIMENT_AFFICHAGE.map((g) => champs[g].noeud)),
-    el('details', {},
-      el('summary', { style: 'cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--couleur-principale)' }, 'Source et référence (informatif)'),
-      el('div', { class: 'pile' },
-        el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
-        el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference))),
+    zoneCuisson, zoneRendement], creation);
+  const blocValeurs = bloc('valeurs', 'Valeurs aux 100 g',
+    () => `${nbRenseignes()} / ${GRANDEURS_ALIMENT.length}`,
+    [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, GRANDEURS_ALIMENT_AFFICHAGE.map((g) => champs[g].noeud))], !creation);
+  const blocAutres = bloc('autres', 'Autres informations',
+    () => base.checked ? 'base courante' : (source.value.trim() ? 'source renseignée' : 'source, base courante'),
+    [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
+    el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
+    el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference),
     el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante (accès rapide « Bases » de la saisie)')),
-    zoneGrammage,
-    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer));
+    zoneGrammage], false);
+  majResumes = () => blocs.forEach((b) => b.resume());
+
+  // Touche « Suivant » du clavier : enchaîne les champs dans l'ordre de RG-REF-01, en ouvrant le bloc concerné.
+  const ordre = [[nom, blocIdentite], [rendement, blocIdentite], ...GRANDEURS_ALIMENT_AFFICHAGE.map((g) => [champs[g], blocValeurs]),
+    [source, blocAutres], [reference, blocAutres], [grammage, blocAutres]];
+  ordre.forEach(([champ], i) => {
+    champ.setAttribute('enterkeyhint', i === ordre.length - 1 ? 'done' : 'next');
+    champ.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      for (let j = i + 1; j < ordre.length; j += 1) {
+        const [suivant, cible] = ordre[j];
+        if (!suivant.isConnected || (suivant === grammage && zoneGrammage.hidden)) continue;
+        if (!cible.ouvert) cible.ouvrir();
+        suivant.focus();
+        return;
+      }
+      champ.blur();
+    });
+    // Le champ actif est amené dans la zone visible au-dessus du clavier.
+    champ.addEventListener('focus', () => setTimeout(() => champ.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300));
+  });
+
+  async function menuFiche() {
+    const choix = await choisir({
+      titre: aliment.nom, message: 'Que faire de cet aliment ?',
+      options: [
+        { libelle: etat.est_archive ? 'Restaurer' : 'Archiver', valeur: 'archiver' },
+        { libelle: 'Supprimer…', valeur: 'supprimer', danger: true },
+      ],
+    });
+    let fait = false;
+    if (choix === 'archiver') fait = await archiverOuRestaurer('aliment', mandantId, aliment, !etat.est_archive);
+    if (choix === 'supprimer') fait = await supprimerOuArchiver('aliment', mandantId, aliment);
+    if (fait) { fermer(); surChange?.(null); }
+  }
+
+  feuille.classList.add('fiche-aliment');
+  remplacer(feuille,
+    el('div', { class: 'ligne ligne--espacee fiche-entete' },
+      el('h2', {}, creation ? 'Créer un aliment' : aliment.nom),
+      el('div', { class: 'ligne' },
+        !creation && el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Plus d\'actions', onclick: menuFiche }, '⋮'),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))),
+    zoneErreur,
+    blocs.map((b) => b.racine),
+    el('div', { class: 'fiche-pied' }, zoneStatut,
+      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer)));
 
   dessinerCuisson();
   majApercu();
+  nom.addEventListener('input', () => majResumes?.());
 
   if (!creation) {
     compterUtilisations(mandantId, aliment.id).then((u) => {
@@ -234,5 +297,5 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
       // Sans le décompte, le verrou ne s'affiche pas ; la base refuse de toute façon un changement interdit.
     });
   }
-  nom.focus();
+  if (creation) nom.focus();
 }

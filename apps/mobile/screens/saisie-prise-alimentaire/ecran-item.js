@@ -169,7 +169,10 @@ export function ouvrirEcranItem(options) {
   }
   const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'Note libre : ex. poêlé, fait maison', 'aria-label': 'Note libre', maxlength: '200' });
   // Détail des valeurs replié : inutile pendant la saisie, le résumé du pied suffit (docs/03 §4.15).
-  elements.push(note, zoneErreur, el('details', { class: 'detail-valeurs' }, el('summary', {}, 'Détail des valeurs de la portion'), apercu));
+  const detailValeurs = el('details', { class: 'detail-valeurs' }, el('summary', {}, 'Détail des valeurs de la portion'), apercu);
+  // Clavier ouvert : le détail déplié est ramené dans la zone visible (au-dessus du pied fixe).
+  detailValeurs.addEventListener('toggle', () => { if (detailValeurs.open) setTimeout(() => detailValeurs.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); });
+  elements.push(note, zoneErreur, detailValeurs);
 
   const valider = el('button', {
     class: 'bouton bouton--principal bouton--large', type: 'button',
