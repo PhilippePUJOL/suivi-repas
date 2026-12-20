@@ -153,8 +153,10 @@ export function ouvrirEcranItem(options) {
       return puce;
     };
     const dessinerRail = (portions) => {
-      const formats = formatsDefinis(a).map(puceFormat);
-      const suggestions = portions.map((p) => puceRail(libellePortion(p), `Portion ${libellePortion(p)}`, p.portion_grammes));
+      const definis = formatsDefinis(a);
+      const formats = definis.map(puceFormat);
+      // Une suggestion au même poids qu'un format n'est pas répétée : la puce de format suffit.
+      const suggestions = portions.filter((p) => !definis.some((f) => Number(f.poids) === Number(p.portion_grammes))).map((p) => puceRail(libellePortion(p), `Portion ${libellePortion(p)}`, p.portion_grammes));
       railPortions.hidden = formats.length + suggestions.length === 0;
       remplacer(railPortions.puces, formats, formats.length > 0 && suggestions.length > 0 && el('span', { class: 'rail-filet', 'aria-hidden': 'true' }), suggestions);
       railPortions.actualiser();
