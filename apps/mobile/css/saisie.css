@@ -98,3 +98,10 @@
 .ecran-item .detail-valeurs summary { min-height: 32px; display: flex; align-items: center; color: var(--couleur-principale); font-size: var(--taille-s); cursor: pointer; }
 .ecran-item .pied-item .barre-actions { padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
 .ecran-item .valeurs-portion { padding-top: var(--espace-1); padding-bottom: var(--espace-1); }
+
+/* Portions suggérées d'un aliment : Rail pleine largeur sous le champ de portion (docs/03 §4.14), compact. */
+.ecran-item .rail--portions { padding: var(--espace-2) 0 var(--espace-1); }
+.ecran-item .rail--portions[hidden] { display: none; }
+.ecran-item .rail--portions .puce { min-height: 40px; }
+.ecran-item .rail--portions .rail-piste { margin-top: var(--espace-1); }
+.ecran-item label.ligne .portion, .ecran-item label.ligne .saisie { width: 120px; }

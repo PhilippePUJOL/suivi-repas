@@ -4,6 +4,7 @@
 import { el, remplacer } from '../../dom.js';
 import { barreActions, bandeauErreur, choisir, indicateurIncompletude, blocValeurs, ouvrirFeuille } from '../../ui.js';
 import { selecteurPortion } from './selecteur-portion.js';
+import { rail } from '../../ui-rail.js';
 import { listerHistoriquePortions } from '../../../../shared/services/prise-alimentaire.service.js';
 import { contributionElement, formaterNombre, formaterValeur, lireNombre, libellePortion } from '../../../../shared/utils/calcul-nutritionnel.js';
 import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
@@ -130,13 +131,19 @@ export function ouvrirEcranItem(options) {
       oninput: () => { const v = lireNombre(portion.value); ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null; majApercu(); },
     });
     portion.setAttribute('aria-label', 'Portion en grammes');
-    const zonePuces = el('div', { class: 'rail-portion' });
-    elements.push(el('div', { class: 'selecteur-portion__ligne' }, el('label', { class: 'ligne' }, portion, el('span', {}, 'g')), zonePuces));
+    // Portions suggérées : composant Rail (docs/03 §4.14), pleine largeur sous le champ, masqué sans suggestion.
+    const railPortions = rail({ libelle: 'Portions suggérées' });
+    railPortions.classList.add('rail--portions');
+    railPortions.hidden = true;
+    elements.push(el('label', { class: 'ligne' }, portion, el('span', {}, 'g')), railPortions);
     portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then((portions) => {
-      remplacer(zonePuces, pucesPortions(portions, (p) => {
-        portion.value = formaterNombre(p.portion_grammes);
-        portion.dispatchEvent(new Event('input'));
-      }));
+      railPortions.hidden = portions.length === 0;
+      remplacer(railPortions.puces, portions.map((p) => el('button', {
+        class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
+        onmousedown: (e) => e.preventDefault(), // garde le focus (et le clavier) sur le champ de portion
+        onclick: () => { portion.value = formaterNombre(p.portion_grammes); portion.dispatchEvent(new Event('input')); },
+      }, libellePortion(p))));
+      railPortions.actualiser();
     });
   } else if (objet && !ligne.est_element_supprime) {
     // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
