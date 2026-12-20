@@ -80,8 +80,8 @@
 .ecran-item .titre-item { margin: 0; min-width: 0; flex: 1; font-size: var(--taille-m, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ecran-item .ligne--espacee .ligne { flex-shrink: 0; gap: var(--espace-1); }
 .ecran-item .pile--serre { display: flex; flex-direction: column; gap: var(--espace-1); }
-.ecran-item .segmente { display: flex; width: 100%; }
-.ecran-item .segmente button { flex: 1; min-height: 40px; }
+.ecran-item .segmente { display: inline-flex; flex: 0 0 auto; width: auto; }
+.ecran-item .segmente button { flex: 0 0 auto; min-width: 48px; min-height: 40px; padding: 0 var(--espace-3); }
 .ecran-item .saisie { min-height: 40px; }
 .ecran-item .selecteur-portion--compact { gap: var(--espace-2); }
 .ecran-item .selecteur-portion__ligne { display: flex; align-items: center; gap: var(--espace-2); min-width: 0; }
@@ -105,3 +105,12 @@
 .ecran-item .rail--portions .puce { min-height: 40px; }
 .ecran-item .rail--portions .rail-piste { margin-top: var(--espace-1); }
 .ecran-item label.ligne .portion, .ecran-item label.ligne .saisie { width: 120px; }
+
+/* Écran d'item : contrôle de mode (Part / % / g, Cru / Cuit) à gauche et champ de saisie à droite, sur une seule ligne. */
+.ecran-item .selecteur-portion__ligne { display: flex; align-items: center; gap: var(--espace-2); min-width: 0; flex-wrap: wrap; }
+.ecran-item .selecteur-portion__ligne > .selecteur-portion__saisie { flex: 1; min-width: 0; }
+.ecran-item .selecteur-portion__ligne > .portion-g { flex: 1; min-width: 96px; }
+.ecran-item .selecteur-portion__ligne > .portion-g .portion, .ecran-item .selecteur-portion__ligne > .portion-g .saisie { width: 100%; min-width: 0; }
+.ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .ligne { flex-wrap: nowrap; }
+.ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion { width: 100%; min-width: 0; }
+.ecran-item .selecteur-portion__ligne .selecteur-portion__saisie .portion--part { width: 56px; flex: 0 0 56px; }

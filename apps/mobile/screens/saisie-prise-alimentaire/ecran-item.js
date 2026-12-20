@@ -110,6 +110,7 @@ export function ouvrirEcranItem(options) {
     elements.push(el('button', { class: 'bouton', type: 'button', onclick: () => { fermer(); surCompleter(a); } }, 'Compléter l\'aliment'));
   }
   let portion = null;
+  let etatCuisson = null; // { puces, aide } : état à la pesée d'un aliment cuisinable, placé sur la ligne du champ de portion
   if (ligne.type_element === 'ALIMENT' && a) {
     if (a.est_cuisinable) {
       const puces = el('div', { class: 'segmente segmente--plein', role: 'group', 'aria-label': 'État à la pesée' });
@@ -124,7 +125,7 @@ export function ouvrirEcranItem(options) {
           : '');
       };
       dessinerPuces();
-      elements.push(el('div', { class: 'pile pile--serre' }, puces, aide));
+      etatCuisson = { puces, aide };
     }
     portion = el('input', {
       class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(ligne.portion_grammes),
@@ -135,7 +136,8 @@ export function ouvrirEcranItem(options) {
     const railPortions = rail({ libelle: 'Portions suggérées' });
     railPortions.classList.add('rail--portions');
     railPortions.hidden = true;
-    elements.push(el('label', { class: 'ligne' }, portion, el('span', {}, 'g')), railPortions);
+    // Une seule ligne : état à la pesée (si cuisinable) à gauche, champ des grammes à droite ; puis le Rail des suggestions.
+    elements.push(el('div', { class: 'selecteur-portion__ligne' }, etatCuisson?.puces, el('label', { class: 'ligne portion-g' }, portion, el('span', {}, 'g'))), etatCuisson?.aide, railPortions);
     portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then((portions) => {
       railPortions.hidden = portions.length === 0;
       remplacer(railPortions.puces, portions.map((p) => el('button', {

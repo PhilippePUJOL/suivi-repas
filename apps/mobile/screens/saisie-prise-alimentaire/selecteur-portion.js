@@ -140,7 +140,8 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
   }
 
   if (compact) {
-    remplacer(racine, modes.length > 1 && segmente, zoneSaisie, railPortions);
+    // Une seule ligne : contrôle de mode à gauche, champ(s) à droite ; puis le Rail des suggestions.
+    remplacer(racine, el('div', { class: 'selecteur-portion__ligne' }, modes.length > 1 && segmente, zoneSaisie), railPortions);
     majRail();
   } else {
     remplacer(racine, modes.length > 1 && segmente, zoneSaisie, zonePuces);
