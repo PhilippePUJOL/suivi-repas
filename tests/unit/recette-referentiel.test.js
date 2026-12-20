@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  valeursPour100g, erreurRecette, chargeRecette, resumeRecette, erreurPlat, resumePlat, phraseUsage,
+  valeursPour100g, erreurRecette, chargeRecette, resumeRecette, erreurPlat, resumePlat, phraseUsage, valeursParPart, choixAffichage,
 } from '../../shared/utils/recette-referentiel.js';
 
 const complet = { energie_kcal: 100, glucides_g: 10, sucres_g: 1, lipides_g: 1, acides_gras_satures_g: 0.1, proteines_g: 3, fibres_g: 2, sel_g: 0, index_glycemique: 50 };
@@ -65,7 +65,7 @@ test('chargeRecette : état conservé pour un aliment cuisinable seulement, lign
       { aliment: null, est_element_supprime: true, poids_g: 5 },
     ],
   });
-  assert.deepEqual(c.recette, { id: 'r1', mandant_id: 'm1', nom: 'Riz gras', poids_total_net_g: 400 });
+  assert.deepEqual(c.recette, { id: 'r1', mandant_id: 'm1', nom: 'Riz gras', poids_total_net_g: 400, nombre_parts: null });
   assert.deepEqual(c.compositions, [
     { aliment_id: 'riz', etat_aliment: 'CUIT', poids_g: 200, est_element_supprime: false },
     { aliment_id: 'huile', etat_aliment: null, poids_g: 10, est_element_supprime: false },
@@ -102,4 +102,29 @@ test('RG-SUP-01 : phrase de décompte d\'usage', () => {
   assert.equal(phraseUsage('recette', { prises: 0, recettes: 0 }), null);
   assert.equal(phraseUsage('recette', { prises: 1 }), 'Cette recette est utilisée dans 1 prise alimentaire.');
   assert.equal(phraseUsage('plat', { prises: 12 }), 'Ce plat préparé est utilisé dans 12 prises alimentaires.');
+});
+
+test('RG-REC-06, CA-33 : valeurs par part, choix d\'affichage et plat aux 100 g', () => {
+  assert.equal(valeursParPart({ energie_kcal: 1600 }, null), null);
+  assert.equal(valeursParPart({ energie_kcal: 1600 }, 0), null);
+  assert.equal(valeursParPart({ energie_kcal: 1600 }, 8).energie_kcal, 200);
+  assert.deepEqual(choixAffichage({ nombreParts: 8, poidsTotal: 1000 }), { choix: ['ENTIERE', 'PAR_PART', 'PAR_100G'], defaut: 'PAR_PART', controle: true });
+  assert.deepEqual(choixAffichage({ nombreParts: null, poidsTotal: 1000 }), { choix: ['ENTIERE', 'PAR_100G'], defaut: 'ENTIERE', controle: true });
+  assert.deepEqual(choixAffichage({ nombreParts: 4, poidsTotal: null }), { choix: ['ENTIERE', 'PAR_PART'], defaut: 'PAR_PART', controle: true });
+  assert.equal(choixAffichage({ nombreParts: null, poidsTotal: null }).controle, false);
+  // plat saisi à 120 kcal aux 100 g, 500 g, 4 parts : 600 kcal entier, 150 kcal par part
+  const plat = resumePlat({ baseValeurs: 'PAR_100G', poidsTotal: 500, nombreParts: 4, valeurs: { energie_kcal: 120, glucides_g: 10, sucres_g: 1, lipides_g: 2, acides_gras_satures_g: 1, proteines_g: 5, fibres_g: 1, sel_g: 0.5 } });
+  assert.equal(plat.valeurs.energie_kcal, 600);
+  assert.equal(plat.valeursParPart.energie_kcal, 150);
+  assert.equal(resumePlat({ baseValeurs: 'PLAT_ENTIER', poidsTotal: null, valeurs: { energie_kcal: 600 } }).valeursParPart, null);
+});
+
+test('RG-REC-05 : nombre de parts refusé s\'il n\'est pas un entier > 0 ; transmis à la RPC', () => {
+  const lignes = [{ aliment: huile, poids_g: 100 }];
+  assert.equal(erreurRecette({ nom: 'G', nombreParts: null, lignes }), null);
+  assert.equal(erreurRecette({ nom: 'G', nombreParts: 8, lignes }), null);
+  for (const n of [0, -1, 2.5, NaN]) assert.ok(erreurRecette({ nom: 'G', nombreParts: n, lignes }), String(n));
+  assert.ok(erreurPlat({ nom: 'P', baseValeurs: 'PLAT_ENTIER', nombreParts: 0, valeurs: {} }));
+  assert.equal(chargeRecette({ mandantId: 'm', nom: 'G', poidsTotalNet: null, nombreParts: 8, lignes }).recette.nombre_parts, 8);
+  assert.equal(resumeRecette({ poidsTotalNet: 1000, nombreParts: 8, lignes }).valeursParPart.energie_kcal, resumeRecette({ poidsTotalNet: 1000, lignes }).valeurs.energie_kcal / 8);
 });

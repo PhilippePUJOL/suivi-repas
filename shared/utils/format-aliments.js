@@ -2,6 +2,7 @@
 // Sert à l'écran d'import / export et au script scripts/referentiel-vers-sql.js.
 import { GRANDEURS_AGREGEABLES, estRenseigne } from './grandeurs.js';
 import { statutAliment } from './statut-aliment.js';
+import { FORMATS, CHAMPS_FORMATS, formatsNonCroissants, AVERTISSEMENT_ORDRE_FORMATS } from './formats-aliment.js';
 
 export const FORMAT = 'suivi-repas/aliments';
 export const VERSION = 1;
@@ -11,6 +12,7 @@ export const CHAMPS = Object.freeze([
   'nom', 'cuisinable', 'rendement_cuisson',
   ...GRANDEURS_AGREGEABLES,
   'index_glycemique', 'icone', 'non_evalue_manuel', 'archive', 'reference_externe', 'source',
+  ...CHAMPS_FORMATS, // RG-REF-08 : facultatifs, en fin de ligne pour rester compatible avec les fichiers antérieurs
 ]);
 
 /** Clé de rapprochement des doublons : sans casse ni espaces en début et fin. */
@@ -69,6 +71,7 @@ export function decouperCsv(texte) {
  */
 export function normaliserEnregistrement(brut) {
   const erreurs = [];
+  const avertissements = [];
   const aliment = {};
 
   const nom = estVide(brut.nom) ? '' : String(brut.nom).trim();
@@ -109,8 +112,16 @@ export function normaliserEnregistrement(brut) {
   // Informatifs : texte libre, sans effet sur le calcul ni sur le statut (docs/04 §3.8).
   if (!estVide(brut.reference_externe)) aliment.reference_externe = String(brut.reference_externe).trim();
   if (!estVide(brut.source)) aliment.source = String(brut.source).trim();
+  // Formats (RG-REF-08) : poids strictement positifs ; un ordre non croissant n'est qu'un avertissement.
+  for (const f of FORMATS) {
+    if (estVide(brut[f.champ])) continue;
+    const v = lireDecimal(brut[f.champ]);
+    if (!Number.isFinite(v) || v <= 0) erreurs.push(`« ${f.champ} » doit être un poids en grammes strictement positif.`);
+    else aliment[f.champ] = v;
+  }
+  if (formatsNonCroissants(aliment)) avertissements.push(AVERTISSEMENT_ORDRE_FORMATS);
   // « archive » est ignoré à l'import.
-  return { aliment, erreurs };
+  return { aliment, erreurs, avertissements };
 }
 
 /**
@@ -203,11 +214,14 @@ export function planifierImport(lignes, existants, choixDoublon, idsUtilises = n
           continue;
         }
       }
-      operations.push({ type: 'METTRE_A_JOUR', numero: l.numero, nom: existant.nom, id: existant.id, valeurs, statut: statutAliment(resultat) });
+      operations.push({
+        type: 'METTRE_A_JOUR', numero: l.numero, nom: existant.nom, id: existant.id, valeurs, statut: statutAliment(resultat),
+        avertissements: formatsNonCroissants(resultat) ? [AVERTISSEMENT_ORDRE_FORMATS] : [],
+      });
     } else {
       const valeurs = {};
       for (const [k, v] of Object.entries(l.aliment)) if (v !== undefined) valeurs[k] = v;
-      operations.push({ type: 'CREER', numero: l.numero, nom: l.aliment.nom, valeurs, statut: statutAliment(valeurs) });
+      operations.push({ type: 'CREER', numero: l.numero, nom: l.aliment.nom, valeurs, statut: statutAliment(valeurs), avertissements: l.avertissements ?? [] });
     }
   }
   const compter = (t) => operations.filter((o) => o.type === t).length;
@@ -238,6 +252,7 @@ function versEnregistrement(a) {
   e.archive = Boolean(a.est_archive);
   e.reference_externe = a.reference_externe ?? null;
   e.source = a.source ?? null;
+  for (const c of CHAMPS_FORMATS) e[c] = estRenseigne(a[c]) ? Number(a[c]) : null;
   return e;
 }
 

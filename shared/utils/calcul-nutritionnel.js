@@ -99,7 +99,7 @@ export function ratioPortion(element, poidsTotal) {
   switch (element.mode_portion) {
     case 'POURCENTAGE':
       return Number(element.portion_pourcentage) / 100;
-    case 'PART':
+    case 'FRACTION':
       return Number(element.portion_numerateur) / Number(element.portion_denominateur);
     case 'GRAMMES':
       return estRenseigne(poidsTotal) && Number(poidsTotal) > 0
@@ -202,7 +202,7 @@ export function libellePortion(element) {
       return `${formaterNombre(element.portion_grammes)} g`;
     case 'POURCENTAGE':
       return `${formaterNombre(element.portion_pourcentage)} %`;
-    case 'PART':
+    case 'FRACTION':
       return `${element.portion_numerateur}/${element.portion_denominateur}`;
     default:
       return '';

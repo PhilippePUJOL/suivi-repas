@@ -58,7 +58,7 @@ test('CA-11 : recette sans poids total consommée en part 1/4 ou à 150 %', () =
   const gateau = { poids_total_net_g: null, compositions: [
     { aliment: { ...complet, energie_kcal: 400, est_cuisinable: false }, poids_g: 500, etat_aliment: null },
   ] };
-  const quart = contributionElement({ type_element: 'RECETTE', recette: gateau, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 4 });
+  const quart = contributionElement({ type_element: 'RECETTE', recette: gateau, mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 4 });
   assert.equal(quart.valeurs.energie_kcal, 500);
   assert.deepEqual(quart.causes, []);
   const p150 = contributionElement({ type_element: 'RECETTE', recette: gateau, mode_portion: 'POURCENTAGE', portion_pourcentage: 150 });
@@ -104,6 +104,6 @@ test('affichage : arrondis, tiret pour non renseigné, lecture des nombres saisi
   assert.equal(lireNombre('2,5'), 2.5);
   assert.equal(lireNombre(''), null);
   assert.ok(Number.isNaN(lireNombre('abc')));
-  assert.equal(libellePortion({ mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 4 }), '1/4');
+  assert.equal(libellePortion({ mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 4 }), '1/4');
   assert.equal(libellePortion({ mode_portion: 'GRAMMES', portion_grammes: 150 }), '150 g');
 });

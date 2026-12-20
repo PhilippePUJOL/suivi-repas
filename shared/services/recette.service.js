@@ -7,7 +7,7 @@ import { chargeRecette } from '../utils/recette-referentiel.js';
 // Lecture avec la composition et les aliments : les valeurs sont toujours calculées à la
 // consultation, jamais figées (RG-CAL-06).
 const SELECTION_RECETTE = `
-  id, nom, poids_total_net_g, est_archive,
+  id, nom, poids_total_net_g, nombre_parts, est_archive,
   compositions:compositions_recette (
     id, aliment_id, etat_aliment, poids_g, est_element_supprime, libelle_element_supprime, position,
     aliment:aliments ( ${COLONNES_ALIMENT} )
@@ -30,8 +30,8 @@ export async function listerRecettes(mandantId) {
  * Enregistre une recette et sa composition en une seule transaction (RPC enregistrer_recette) ;
  * création si id est absent. Renvoie l'identifiant de la recette.
  */
-export async function enregistrerRecette(mandantId, { id = null, nom, poidsTotalNet, lignes }) {
-  const { recette, compositions } = chargeRecette({ id, mandantId, nom, poidsTotalNet, lignes });
+export async function enregistrerRecette(mandantId, { id = null, nom, poidsTotalNet, nombreParts = null, lignes }) {
+  const { recette, compositions } = chargeRecette({ id, mandantId, nom, poidsTotalNet, nombreParts, lignes });
   return appeler(
     () => supabase().rpc('enregistrer_recette', { p_recette: recette, p_compositions: compositions }),
     'La recette n\'a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.');

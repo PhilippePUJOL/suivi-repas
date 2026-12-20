@@ -105,3 +105,36 @@ test('source et référence externe : lues (code-barres numérique ou texte), ex
   const viaJson = lireFichierAliments(exporterJson(aliments, 'TEST')).lignes[0].aliment;
   assert.equal(viaJson.reference_externe, '0012345');
 });
+
+test('RG-REF-08, CA-34 : formats lus, exportés, rétrocompatibles, avertissement d\'ordre', () => {
+  // fichier antérieur (sans champs de format) : aucune erreur
+  const ancien = lireFichierAliments(JSON_EXEMPLE);
+  assert.ok(ancien.lignes.every((l) => l.erreurs.length === 0 && l.avertissements.length === 0));
+  const pomme = { nom: 'Pomme', cuisinable: false, energie_kcal: 52, poids_format_s_g: 120, poids_format_m_g: 180, poids_format_l_g: '220' };
+  const lu = lireFichierAliments(JSON.stringify({ aliments: [pomme] })).lignes[0];
+  assert.deepEqual(lu.erreurs, []);
+  assert.equal(lu.aliment.poids_format_l_g, 220);
+  assert.equal(lu.aliment.poids_format_xs_g, undefined);
+  for (const mauvais of [0, -5, 'abc']) {
+    const l = lireFichierAliments(JSON.stringify({ aliments: [{ ...pomme, poids_format_m_g: mauvais }] })).lignes[0];
+    assert.ok(l.erreurs.some((e) => e.includes('poids_format_m_g')), String(mauvais));
+  }
+  const desordre = lireFichierAliments(JSON.stringify({ aliments: [{ ...pomme, poids_format_m_g: 100 }] })).lignes[0];
+  assert.deepEqual(desordre.erreurs, []);
+  assert.equal(desordre.avertissements.length, 1);
+  // export : champs présents en JSON et en fin de CSV, réimportables
+  const json = JSON.parse(exporterJson([{ nom: 'Pomme', est_cuisinable: false, poids_format_s_g: 120, poids_format_m_g: 180 }], 'REAL'));
+  assert.equal(json.aliments[0].poids_format_s_g, 120);
+  assert.equal(json.aliments[0].poids_format_xs_g, null);
+  const csv = exporterCsv([{ nom: 'Pomme', est_cuisinable: false, poids_format_s_g: 120.5 }]);
+  assert.ok(csv.split('\r\n')[0].endsWith('poids_format_xs_g;poids_format_s_g;poids_format_m_g;poids_format_l_g;poids_format_xl_g'));
+  assert.equal(lireFichierAliments(csv).lignes[0].aliment.poids_format_s_g, 120.5);
+});
+
+test('RG-REF-07 : en mise à jour, un format absent du fichier laisse le format existant', () => {
+  const existant = { id: 'a1', nom: 'Pomme', est_cuisinable: false, poids_format_m_g: 180 };
+  const { lignes } = lireFichierAliments(JSON.stringify({ aliments: [{ nom: 'Pomme', cuisinable: false, energie_kcal: 52 }] }));
+  const plan = planifierImport(lignes, [existant], () => 'METTRE_A_JOUR');
+  assert.equal('poids_format_m_g' in plan.operations[0].valeurs, false);
+  assert.deepEqual(plan.operations[0].avertissements, []);
+});

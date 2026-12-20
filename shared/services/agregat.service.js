@@ -12,7 +12,7 @@ const SELECTION = `
     portion_grammes, portion_pourcentage, portion_numerateur, portion_denominateur,
     est_element_supprime, libelle_element_supprime, position,
     aliment:aliments ( ${COLONNES_ALIMENT} ),
-    recette:recettes ( id, nom, poids_total_net_g, est_archive,
+    recette:recettes ( id, nom, poids_total_net_g, nombre_parts, est_archive,
       compositions:compositions_recette ( aliment_id, etat_aliment, poids_g, est_element_supprime,
         aliment:aliments ( ${COLONNES_ALIMENT} ) ) ),
     plat_prepare:plats_prepares ( * )

@@ -32,7 +32,7 @@ test('RG-SUG-01 : la copie ignore les éléments archivés ou supprimés et le s
     el('a', 150, { etat_aliment: 'CUIT', note_libre: 'poêlé' }),
     el('b', 10, { aliment: ali('b', { est_archive: true }) }),
     { type_element: 'ALIMENT', aliment_id: null, aliment: null, est_element_supprime: true, mode_portion: 'GRAMMES', portion_grammes: 5 },
-    { type_element: 'RECETTE', recette_id: 'r1', recette: { id: 'r1', nom: 'Soupe', est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 4 },
+    { type_element: 'RECETTE', recette_id: 'r1', recette: { id: 'r1', nom: 'Soupe', est_archive: false }, mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 4 },
   ];
   const r = copierElements(elements);
   assert.equal(r.lignes.length, 2);
@@ -55,7 +55,7 @@ test("messages d'éléments ignorés", () => {
 });
 
 const rec = (id, nom, extra = {}) => ({
-  type_element: 'RECETTE', recette_id: id, recette: { id, nom, est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 2, ...extra,
+  type_element: 'RECETTE', recette_id: id, recette: { id, nom, est_archive: false }, mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 2, ...extra,
 });
 const ids = (s) => s.map((x) => x.aliment_id ?? x.recette_id ?? x.plat_prepare_id);
 const REF = '2026-11-20';
@@ -89,7 +89,7 @@ test('RG-SUG-02 : recettes et plats préparés de la dernière prise antérieure
     prise('05', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e')]),
     prise('06', '12:00', 'DEJ', [el('a'), el('b'), el('c'), el('d'), el('e'), rec('r2', 'Tarte')]),
     prise('17', '12:00', 'DEJ', [el('f'), rec('r3', 'Soupe'), rec('r2', 'Tarte'), rec('r1', 'Quiche'),
-      { type_element: 'PLAT_PREPARE', plat_prepare_id: 'p1', plat_prepare: { id: 'p1', nom: 'Lasagnes', est_archive: false }, mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 1 }]),
+      { type_element: 'PLAT_PREPARE', plat_prepare_id: 'p1', plat_prepare: { id: 'p1', nom: 'Lasagnes', est_archive: false }, mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 1 }]),
     prise('19', '12:00', 'DIN', [rec('r9', 'Autre type')]),
     prise('20', '20:00', 'DEJ', [rec('r8', 'Même jour')]),
     prise('21', '12:00', 'DEJ', [rec('r7', 'Futur')]),
@@ -163,13 +163,13 @@ test('RG-SUG-03 : 3 dernières + 2 plus fréquentes portions, 5 uniques', () => 
 
 test('RG-SUG-03 : deux portions sont identiques si même mode et même valeur', () => {
   const occ = [
-    { j: '01', m: 'GRAMMES', g: 100 }, { j: '02', m: 'GRAMMES', g: 100 }, { j: '03', m: 'PART', n: 1, d: 4 },
+    { j: '01', m: 'GRAMMES', g: 100 }, { j: '02', m: 'GRAMMES', g: 100 }, { j: '03', m: 'FRACTION', n: 1, d: 4 },
     { j: '04', m: 'POURCENTAGE', p: 50 }, { j: '05', m: 'GRAMMES', g: 100 }, { j: '06', m: 'GRAMMES', g: 100 },
   ].map((o) => ({
     horodatage_prise: `2026-11-${o.j}T12:00:00Z`, mode_portion: o.m, portion_grammes: o.g,
     portion_pourcentage: o.p, portion_numerateur: o.n, portion_denominateur: o.d,
   }));
-  assert.deepEqual(suggererPortions(occ).map((p) => p.mode_portion), ['GRAMMES', 'POURCENTAGE', 'PART']);
+  assert.deepEqual(suggererPortions(occ).map((p) => p.mode_portion), ['GRAMMES', 'POURCENTAGE', 'FRACTION']);
   assert.equal(suggererPortions(occ, { modes: ['GRAMMES'] }).length, 1);
 });
 

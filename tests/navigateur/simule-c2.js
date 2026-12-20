@@ -27,13 +27,13 @@ function priseRecette(decalage, heure, libelleType, lignes) {
   base.prises_alimentaires.push({ id, mandant_id: M, type_prise_alimentaire_id: type(libelleType), horodatage_prise: `${date}T${heure}:00`, date_locale: date });
   lignes.forEach((l, position) => base.elements_prise_alimentaire.push({
     id: `${id}-${position}`, prise_alimentaire_id: id, mandant_id: M, aliment_id: null, recette_id: null, plat_prepare_id: null, etat_aliment: null,
-    mode_portion: 'PART', portion_grammes: null, portion_pourcentage: null, portion_numerateur: null, portion_denominateur: null,
+    mode_portion: 'FRACTION', portion_grammes: null, portion_pourcentage: null, portion_numerateur: null, portion_denominateur: null,
     note_libre: null, est_element_supprime: false, libelle_element_supprime: null, position, ...l,
   }));
 }
 // Hier au dîner : un quart de « Gâteau au yaourt » ; avant-hier : 150 % de « Pizza du traiteur ».
 priseRecette(1, '20:10', 'Dîner', [
-  { type_element: 'RECETTE', recette_id: 'r-2', mode_portion: 'PART', portion_numerateur: 1, portion_denominateur: 4 },
+  { type_element: 'RECETTE', recette_id: 'r-2', mode_portion: 'FRACTION', portion_numerateur: 1, portion_denominateur: 4 },
 ]);
 priseRecette(2, '20:20', 'Dîner', [
   { type_element: 'PLAT_PREPARE', plat_prepare_id: 'p-3', mode_portion: 'POURCENTAGE', portion_pourcentage: 150 },

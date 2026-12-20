@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase-client.js';
 import { appeler } from './erreurs.js';
 import { GRANDEURS_AGREGEABLES } from '../utils/grandeurs.js';
 
-export const COLONNES_PLAT = ['id', 'nom', 'poids_total_g', 'base_valeurs', ...GRANDEURS_AGREGEABLES, 'est_archive'].join(', ');
+export const COLONNES_PLAT = ['id', 'nom', 'poids_total_g', 'nombre_parts', 'base_valeurs', ...GRANDEURS_AGREGEABLES, 'est_archive'].join(', ');
 
 /** Tous les plats préparés du mandant, archivés compris, triés par nom. */
 export async function listerPlatsPrepares(mandantId) {
@@ -17,6 +17,7 @@ function ligne(champs) {
     nom: String(champs.nom).trim(),
     base_valeurs: champs.base_valeurs,
     poids_total_g: champs.poids_total_g ?? null,
+    nombre_parts: champs.nombre_parts ?? null,
   };
   for (const g of GRANDEURS_AGREGEABLES) l[g] = champs[g] ?? null; // null = non renseigné (RG-REF-03)
   return l;

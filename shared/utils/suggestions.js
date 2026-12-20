@@ -43,7 +43,7 @@ export function clePortion(p) {
   switch (p.mode_portion) {
     case 'GRAMMES': return `G:${Number(p.portion_grammes)}`;
     case 'POURCENTAGE': return `P:${Number(p.portion_pourcentage)}`;
-    case 'PART': return `T:${Number(p.portion_numerateur)}/${Number(p.portion_denominateur)}`;
+    case 'FRACTION': return `T:${Number(p.portion_numerateur)}/${Number(p.portion_denominateur)}`;
     default: return null;
   }
 }
@@ -235,7 +235,7 @@ export function suggererElements(prises, {
  * `modes` limite les modes proposés (un aliment se pèse toujours en grammes). Pour une base
  * courante sans historique, le grammage par défaut est proposé en premier (et seul).
  */
-export function suggererPortions(occurrences, { modes = ['GRAMMES', 'POURCENTAGE', 'PART'], grammageDefaut = null, max = NB_SUGGESTIONS } = {}) {
+export function suggererPortions(occurrences, { modes = ['GRAMMES', 'POURCENTAGE', 'FRACTION'], grammageDefaut = null, max = NB_SUGGESTIONS } = {}) {
   const triees = occurrences
     .filter((o) => modes.includes(o.mode_portion) && clePortion(o) !== null)
     .sort((a, b) => horodatage(b) - horodatage(a));
@@ -248,8 +248,8 @@ export function suggererPortions(occurrences, { modes = ['GRAMMES', 'POURCENTAGE
     mode_portion: o.mode_portion,
     portion_grammes: o.mode_portion === 'GRAMMES' ? Number(o.portion_grammes) : null,
     portion_pourcentage: o.mode_portion === 'POURCENTAGE' ? Number(o.portion_pourcentage) : null,
-    portion_numerateur: o.mode_portion === 'PART' ? Number(o.portion_numerateur) : null,
-    portion_denominateur: o.mode_portion === 'PART' ? Number(o.portion_denominateur) : null,
+    portion_numerateur: o.mode_portion === 'FRACTION' ? Number(o.portion_numerateur) : null,
+    portion_denominateur: o.mode_portion === 'FRACTION' ? Number(o.portion_denominateur) : null,
     parDefaut: false,
   }));
 }
