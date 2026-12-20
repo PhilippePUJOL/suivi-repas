@@ -174,7 +174,7 @@ test('portion en grammes d\'une recette sans poids total refusée, part accepté
     await rejette(db.query(`insert into public.elements_prise_alimentaire (prise_alimentaire_id, mandant_id, type_element, recette_id, mode_portion, portion_grammes)
       values ($1, $2, 'RECETTE', $3, 'GRAMMES', 80)`, [prise, TEST, gateau]), /poids total/);
     await db.query(`insert into public.elements_prise_alimentaire (prise_alimentaire_id, mandant_id, type_element, recette_id, mode_portion, portion_numerateur, portion_denominateur)
-      values ($1, $2, 'RECETTE', $3, 'PART', 1, 4)`, [prise, TEST, gateau]);
+      values ($1, $2, 'RECETTE', $3, 'FRACTION', 1, 4)`, [prise, TEST, gateau]);
     await db.query(`insert into public.elements_prise_alimentaire (prise_alimentaire_id, mandant_id, type_element, recette_id, mode_portion, portion_pourcentage)
       values ($1, $2, 'RECETTE', $3, 'POURCENTAGE', 150)`, [prise, TEST, gateau]);
   });
