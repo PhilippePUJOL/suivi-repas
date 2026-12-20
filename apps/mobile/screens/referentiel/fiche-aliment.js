@@ -42,7 +42,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const rendement = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(aliment?.rendement_cuisson) });
   const base = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_base_courante) });
   const grammage = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ex. 10', 'aria-label': 'Grammage par défaut, en grammes', value: formaterNombre(aliment?.grammage_base_defaut) });
-  const zoneGrammage = el('label', { class: 'champ' }, el('span', {}, 'Grammage par défaut (g) — facultatif'), grammage);
+  const zoneGrammage = el('label', { class: 'champ' }, el('span', {}, 'Grammage par défaut (g)'), grammage);
   const majBase = () => { zoneGrammage.hidden = !base.checked; };
   base.addEventListener('change', majBase);
   majBase();
@@ -77,7 +77,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   }
 
   let majResumes = null;
-  const zoneStatut = el('div', { class: 'ligne fiche-statut', 'aria-live': 'polite' });
+  const zoneStatut = el('div', { class: 'fiche-statut', 'aria-live': 'polite' });
   function majApercu() {
     const lu = lireFormulaire();
     const valeurs = lu.erreur ? {} : lu.valeurs;
@@ -85,11 +85,9 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     const evalue = statutAliment(courant) === 'EVALUE';
     const manquants = grandeursManquantes(courant).map((g) => LIBELLES_MANQUANTS[g].toLowerCase());
     remplacer(zoneStatut,
-      el('span', { class: evalue ? 'badge' : 'badge badge--ambre' }, evalue ? 'Évalué' : 'Non évalué'),
-      etat.est_archive && el('span', { class: 'badge' }, 'Archivé'),
-      manquants.length > 0
-        ? el('span', { class: 'texte-secondaire', title: manquants.join(', ') }, `Manquent : ${manquants.length} valeur${manquants.length > 1 ? 's' : ''}`)
-        : manuel.checked && el('span', { class: 'texte-secondaire' }, 'Non évalué manuellement'));
+      el('span', { class: evalue ? 'badge' : 'badge badge--ambre', title: `Manquent : ${manquants.join(', ') || 'rien'}` }, evalue ? 'Évalué' : 'Non évalué'),
+      manuel.checked && el('span', { class: 'fiche-manuel', role: 'img', 'aria-label': 'Marqué non évalué manuellement', title: 'Marqué non évalué manuellement' }, '✋'),
+      etat.est_archive && el('span', { class: 'badge' }, 'Archivé'));
     majResumes?.();
     // Valeurs aux 100 g cuit calculées (valeur crue ÷ rendement), lecture seule.
     for (const g of GRANDEURS_ALIMENT) {
@@ -224,10 +222,10 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, ORDRE_SAISIE.map((g) => champs[g].noeud))], !creation);
   const blocAutres = bloc('autres', 'Autres',
     () => base.checked ? 'base courante' : (source.value.trim() ? 'source renseignée' : 'source, base courante'),
-    [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
+    [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer non évalué')),
     el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
-    el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference),
-    el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante (accès rapide « Bases » de la saisie)')),
+    el('label', { class: 'champ' }, el('span', {}, 'Référence externe'), reference),
+    el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante')),
     zoneGrammage], false);
   majResumes = () => {
     const manque = ORDRE_SAISIE.length - nbRenseignes();
@@ -290,14 +288,14 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee fiche-entete' },
       el('h2', {}, creation ? 'Créer un aliment' : aliment.nom),
-      el('div', { class: 'ligne' },
+      el('div', { class: 'ligne' }, zoneStatut,
         !creation && el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Plus d\'actions', onclick: menuFiche }, '⋮'),
         el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))),
     zoneErreur,
     barreOnglets,
     zonePanneaux,
     points,
-    el('div', { class: 'fiche-pied' }, zoneStatut,
+    el('div', { class: 'fiche-pied' },
       barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer)));
 
   dessinerCuisson();

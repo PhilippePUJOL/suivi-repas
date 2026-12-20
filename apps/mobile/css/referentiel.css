@@ -41,7 +41,6 @@
   position: sticky; bottom: calc(-1 * (var(--espace-4) + env(safe-area-inset-bottom))); z-index: 5;
   margin: 0 calc(-1 * var(--espace-4)); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
 }
-.fiche-aliment .fiche-statut { padding: var(--espace-1) var(--espace-4); font-size: var(--taille-s); flex-wrap: nowrap; }
 .fiche-aliment .fiche-pied .barre-actions { position: static; margin: 0; padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
 
 /* Navigation par onglets (docs/03 §5.5.2) : une ligne de 38 px, points de carrousel, balayage horizontal. */
@@ -55,3 +54,5 @@
 .fiche-points { display: flex; justify-content: center; gap: 4px; padding: 2px 0; }
 .fiche-points b { width: 7px; height: 7px; border-radius: 4px; background: var(--couleur-bordure); transition: width .15s; }
 .fiche-points b.on { width: 18px; background: var(--couleur-principale); }
+.fiche-aliment .fiche-statut { display: flex; align-items: center; gap: var(--espace-1); flex-shrink: 0; font-size: var(--taille-s); }
+.fiche-manuel { font-size: 1rem; line-height: 1; }
