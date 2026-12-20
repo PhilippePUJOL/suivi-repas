@@ -1,6 +1,6 @@
 // Actions d'un élément du référentiel depuis la liste (glisser pour agir, docs/03 §5.5) : archiver, restaurer,
 // supprimer (RG-SUP-01 à 04). Une seule implémentation pour les trois natures : aliment, recette, plat préparé.
-import { confirmer, notifier, notifierAvecAction } from '../../ui.js';
+import { confirmer, notifier, notifierAvecAction, supprimerAnnulable } from '../../ui.js';
 import {
   archiverAliment, supprimerAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
@@ -77,7 +77,7 @@ async function decision(nature, mandantId, element) {
 }
 
 /** Parcours de suppression : renvoie true si l'élément a été supprimé ou archivé (la liste est à recharger). */
-export async function supprimerOuArchiver(nature, mandantId, element) {
+export async function supprimerOuArchiver(nature, mandantId, element, { masquer, restituer, apres } = {}) {
   const n = NATURES[nature];
   let choix;
   try {
@@ -88,12 +88,22 @@ export async function supprimerOuArchiver(nature, mandantId, element) {
   }
   if (choix === 'ARCHIVER') return archiverOuRestaurer(nature, mandantId, element, true);
   if (choix !== 'SUPPRIMER') return false;
-  try {
-    await n.supprimer(mandantId, element.id);
-    notifier(n.supprime(element.nom));
-    return true;
-  } catch (erreur) {
-    notifier(erreur.message);
-    return false;
-  }
+  // Suppression différée de 4 s, annulable (RG-LST-03) : l'élément n'est supprimé qu'à la fin du délai. Renvoie false :
+  // l'appelant ne recharge pas, `apres` s'en charge une fois la suppression faite.
+  supprimerAnnulable({
+    message: n.supprime(element.nom),
+    masquer: () => masquer?.(),
+    restituer: () => restituer?.(),
+    executer: async () => {
+      try {
+        await n.supprimer(mandantId, element.id);
+      } catch (erreur) {
+        notifier(erreur.message);
+        restituer?.();
+        return;
+      }
+      apres?.();
+    },
+  });
+  return false;
 }

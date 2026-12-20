@@ -37,6 +37,11 @@ const NATURES = {
   },
 };
 
+/** Options de suppression annulable d'une ligne : elle est masquée 4 s, puis la liste est rechargée (RG-LST-03). */
+function optionsSuppression(noeud, charger) {
+  return { masquer: () => { noeud.style.display = 'none'; }, restituer: () => { noeud.style.display = ''; }, apres: charger };
+}
+
 export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger }) {
   const evalue = statutAliment(a) === 'EVALUE';
   const cuisson = a.est_cuisinable
@@ -60,13 +65,13 @@ export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger
   !evalue && pointStatut('Non évalué'),
   a.est_archive && el('span', { class: 'badge' }, 'Archivé'),
   el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`));
-  return ligneGlissante({
+  const noeud = ligneGlissante({
     contenu: [ligne, panneau],
     declencher: true,
     // Même geste que le journal : gauche court = Modifier, gauche long = Supprimer, droite = Archiver / Restaurer (RG-LST-03).
     actions: [
       { libelle: 'Modifier', ariaLabel: `Modifier ${a.nom}`, onclick: () => ouvrirFiche(a) },
-      { libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a)) charger(); } },
+      { libelle: 'Supprimer', ariaLabel: `Supprimer ${a.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver('aliment', id, a, optionsSuppression(noeud, charger))) charger(); } },
     ],
     gauche: [
       a.est_archive
@@ -74,6 +79,7 @@ export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger
         : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true, charger)) charger(); } },
     ],
   });
+  return noeud;
 }
 
 export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restaurer, recharger: charger }) {
@@ -95,12 +101,12 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
   partiel && pointStatut('Partiellement évalué'),
   e.est_archive && el('span', { class: 'badge' }, 'Archivé'),
   el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', valeurs.energie_kcal)} kcal ${poids ? `/ ${formaterNombre(poids)} g` : (nature === 'recette' ? '(entière)' : '(entier)')}`));
-  return ligneGlissante({
+  const noeud = ligneGlissante({
     contenu: [detail, panneau],
     declencher: true,
     actions: [
       { libelle: 'Modifier', ariaLabel: `Modifier ${e.nom}`, onclick: () => ouvrirFiche(e) },
-      { libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e)) charger(); } },
+      { libelle: 'Supprimer', ariaLabel: `Supprimer ${e.nom}`, danger: true, onclick: async () => { if (await supprimerOuArchiver(nature, id, e, optionsSuppression(noeud, charger))) charger(); } },
     ],
     gauche: [
       e.est_archive
@@ -108,4 +114,5 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
         : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true, charger)) charger(); } },
     ],
   });
+  return noeud;
 }

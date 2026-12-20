@@ -29,6 +29,24 @@ export function notifierAvecAction(message, libelleAction, action) {
   minuterieAction = setTimeout(retirer, 4000);
 }
 
+// Suppression annulable pendant 4 s (RG-LST-03) : rien n'est supprimé avant la fin du délai, donc l'annulation est toujours
+// fidèle (même id, mêmes liens), y compris pour une suppression irréversible. `masquer` retire l'élément de l'affichage,
+// `restituer` le réaffiche si l'utilisateur annule, `executer` supprime réellement (au bout de 4 s ou en quittant la page).
+const suppressionsEnAttente = new Set();
+export function supprimerAnnulable({ message, masquer, restituer, executer }) {
+  let termine = false;
+  const finir = () => { if (termine) return; termine = true; suppressionsEnAttente.delete(finir); clearTimeout(minuterie); return executer(); };
+  const minuterie = setTimeout(finir, 4000);
+  suppressionsEnAttente.add(finir);
+  masquer();
+  notifierAvecAction(message, 'Annuler', () => {
+    if (termine) return;
+    termine = true; suppressionsEnAttente.delete(finir); clearTimeout(minuterie);
+    restituer();
+  });
+}
+window.addEventListener('pagehide', () => { [...suppressionsEnAttente].forEach((f) => f()); });
+
 // ---------- Bandeau d'erreur persistant avec « Réessayer »
 export function bandeauErreur(message, reessayer) {
   return el('div', { class: 'bandeau-erreur', role: 'alert' },

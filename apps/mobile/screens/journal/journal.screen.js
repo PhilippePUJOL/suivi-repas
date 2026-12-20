@@ -4,7 +4,7 @@
 // en place (RG-LST-03). Une suppression faite depuis l'écran d'édition est annulable ici au retour (contexte.priseSupprimee).
 import { el, remplacer } from '../../dom.js';
 import {
-  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, notifierAvecAction,
+  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, notifierAvecAction, supprimerAnnulable,
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
 import { ligneGlissante } from '../../glisser.js';
@@ -18,6 +18,8 @@ import { heureLocale } from '../../../../shared/utils/fenetre-temporelle.js';
 import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
 import { nomElement, resumeElements } from '../../../../shared/utils/suggestions.js';
 
+// Prises dont la suppression est en attente (annulable 4 s) : masquées de la liste, au niveau du module pour survivre à un réaffichage.
+const enAttente = new Set();
 export { nomElement };
 
 function libelleEtat(e) {
@@ -55,20 +57,21 @@ export function afficher(conteneur, contexte) {
   async function supprimer(prise) {
     const heure = heureLocale(new Date(prise.horodatage_prise));
     if (!(await confirmer({ message: `Supprimer la prise alimentaire de ${heure} (${prise.type_prise_alimentaire?.libelle}) ?`, libelleOui: 'Supprimer', danger: true }))) return;
-    try {
-      await supprimerPrise(contexte.mandant.id, prise.id);
-    } catch (erreur) {
-      notifier(erreur.message);
-      return;
-    }
-    if (actif) charger();
-    // Annulation possible seulement si la prise peut être recréée à l'identique ; sinon (ligne
-    // « Élément supprimé »), pas d'annulation plutôt qu'une restauration infidèle.
-    if (prise.elements.some((e) => e.est_element_supprime)) {
-      notifier('Prise alimentaire supprimée');
-      return;
-    }
-    notifierAvecAction('Prise alimentaire supprimée', 'Annuler', () => restaurer(prise));
+    // Suppression différée de 4 s : l'annulation rétablit la prise telle quelle, ligne « Élément supprimé » comprise.
+    supprimerAnnulable({
+      message: 'Prise alimentaire supprimée',
+      masquer: () => { enAttente.add(prise.id); if (actif) charger(); },
+      restituer: () => { enAttente.delete(prise.id); if (actif) charger(); },
+      executer: async () => {
+        try {
+          await supprimerPrise(contexte.mandant.id, prise.id);
+        } catch (erreur) {
+          notifier(erreur.message);
+        }
+        enAttente.delete(prise.id);
+        if (actif) charger();
+      },
+    });
   }
 
   async function restaurer(prise) {
@@ -170,7 +173,7 @@ export function afficher(conteneur, contexte) {
     remplacer(zoneListe, chargement());
     remplacer(zoneTotal);
     try {
-      const prises = await listerPrisesDuJour(contexte.mandant.id, contexte.dateSelectionnee);
+      const prises = (await listerPrisesDuJour(contexte.mandant.id, contexte.dateSelectionnee)).filter((p) => !enAttente.has(p.id));
       if (!actif) return;
       const total = agregerAgregats(prises.map((p) => agregerElements(p.elements)));
       remplacer(zoneTotal, el('div', { class: 'ligne-total' },

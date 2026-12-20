@@ -2,7 +2,7 @@
 // composition d'aliments avec poids et état à la pesée, poids total net facultatif, valeurs
 // calculées, en feuille plein écran.
 import { el, remplacer, correspondRecherche } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs, confirmer } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, notifierAvecAction, blocValeurs, confirmer } from '../../ui.js';
 import { ligneGlissante } from '../../glisser.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import {
@@ -91,12 +91,19 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
       lignes.length > 0 && el('div', { class: 'carte', style: 'padding: 0; overflow: hidden' }, lignes.map(enEdition ? ligneEdition : ligneConsultation)));
   }
 
-  function retirer(ligne) {
-    lignes.splice(lignes.indexOf(ligne), 1);
+  function retirer(ligne, annulable = false) {
+    const index = lignes.indexOf(ligne);
+    lignes.splice(index, 1);
     dessinerLignes();
     dessinerResume();
   }
 
+    // Retrait par glissement : annulable 4 s, la ligne reprend sa place (RG-LST-03).
+    if (annulable) notifierAvecAction('Aliment retiré de la recette', 'Annuler', () => {
+      lignes.splice(Math.min(index, lignes.length), 0, ligne);
+      dessinerLignes();
+      dessinerResume();
+    });
   // Même structure que la ligne du Référentiel (lignes-referentiel.js, ligneRecettePlat) :
   // icône + nom à gauche, poids puis énergie à droite, badges (état, Non évalué) en seconde ligne.
   function contenuLigne(l, { detail = null, onclick, ariaLabel }) {
@@ -136,7 +143,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     return ligneGlissante({
       declencher: true, // gauche = Retirer, déclenché en fin de geste (RG-LST-03) ; la recette n'est enregistrée qu'à Enregistrer
       contenu: contenuLigne(l, { ariaLabel: `Modifier le poids et l'état de ${nomLigne(l)}`, onclick: () => ouvrirEditionLigne(l) }),
-      actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomLigne(l)} de la recette`, danger: true, onclick: () => retirer(l) }],
+      actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomLigne(l)} de la recette`, danger: true, onclick: () => retirer(l, true) }],
     });
   }
 

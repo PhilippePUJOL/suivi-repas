@@ -2,7 +2,7 @@
 import { definirActionsCentrales } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
 import { ligneGlissante } from '../../glisser.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, supprimerAnnulable, chargement } from '../../ui.js';
 import {
   listerCibles, enregistrerCible, retablirCiblesDeDepart,
   listerPoidsReference, ajouterPoidsReference, modifierPoidsReference, supprimerPoidsReference,
@@ -251,27 +251,35 @@ export function afficherCibles(conteneur, contexte) {
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const rouvrir = () => { fermer(); ouvrirHistorique(); };
     // Tap sur la ligne : modification ; glissement à gauche court = Modifier, long = Supprimer (RG-LST-03).
-    const supprimerPoids = async (p) => {
+    const supprimerPoids = async (p, noeud) => {
       if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
-      try {
-        await supprimerPoidsReference(mandantId, p.id);
-        await charger();
-        rouvrir();
-      } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
+      // Suppression différée de 4 s, annulable (RG-LST-03).
+      supprimerAnnulable({
+        message: 'Poids supprimé.',
+        masquer: () => { noeud.style.display = 'none'; },
+        restituer: () => { noeud.style.display = ''; },
+        executer: async () => {
+          try {
+            await supprimerPoidsReference(mandantId, p.id);
+            await charger();
+            if (noeud.isConnected) rouvrir();
+          } catch (erreur) { notifier(erreur.message); noeud.style.display = ''; }
+        },
+      });
     };
     const ouvrirPoids = (p) => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); };
-    const lignes = poids.map((p) => el('li', { class: 'config-item carte' }, ligneGlissante({
+    const lignes = poids.map((p) => { const li = el('li', { class: 'config-item carte' }, ligneGlissante({
       declencher: true,
       actions: [
         { libelle: 'Modifier', ariaLabel: `Modifier le poids du ${dateFr(p.date_effet)}`, onclick: () => ouvrirPoids(p) },
-        { libelle: 'Supprimer', ariaLabel: `Supprimer le poids du ${dateFr(p.date_effet)}`, danger: true, onclick: () => supprimerPoids(p) },
+        { libelle: 'Supprimer', ariaLabel: `Supprimer le poids du ${dateFr(p.date_effet)}`, danger: true, onclick: () => supprimerPoids(p, li) },
       ],
       contenu: el('div', { class: 'config-ligne' },
         el('button', {
           class: 'config-ligne__corps grandit', type: 'button', 'aria-label': `Modifier le poids du ${dateFr(p.date_effet)}`,
           onclick: () => ouvrirPoids(p),
         }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`))),
-    })));
+    })); return li; });
     remplacer(feuille,
       el('h2', {}, 'Historique du poids'),
       erreurFiche,

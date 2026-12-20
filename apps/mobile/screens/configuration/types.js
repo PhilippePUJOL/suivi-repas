@@ -1,7 +1,7 @@
 // E-06 — Types de prise alimentaire (docs/03 §5.6.1, F-CFG-01, RG-TMP-02 à 07, CA-12).
 import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, notifierAvecAction, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, notifierAvecAction, supprimerAnnulable, chargement } from '../../ui.js';
 import {
   listerTypesPriseAlimentaire, creerTypePriseAlimentaire, modifierTypePriseAlimentaire, reordonnerTypes,
   designerTypeParDefaut, archiverType, restaurerType, compterPrisesDuType, supprimerType,
@@ -193,9 +193,13 @@ export function afficherTypes(conteneur, contexte) {
       const possible = actionsPossibles(t, nb);
       if (!possible.supprimer) { notifier(possible.raison); return false; }
       if (!(await confirmer({ message: `Supprimer définitivement « ${t.libelle} » ? Aucune prise ne l'utilise.`, libelleOui: 'Supprimer', danger: true }))) return false;
-      await supprimerType(mandantId, t.id);
-      notifier(`« ${t.libelle} » est supprimé.`);
-      await charger();
+      // Suppression différée de 4 s, annulable (RG-LST-03) : le type reste en base jusqu'à la fin du délai.
+      supprimerAnnulable({
+        message: `« ${t.libelle} » est supprimé.`,
+        masquer: () => { types = types.filter((x) => x.id !== t.id); dessiner(); },
+        restituer: () => charger(),
+        executer: async () => { try { await supprimerType(mandantId, t.id); } catch (erreur) { erreurAffichee(erreur); } await charger(); },
+      });
       return true;
     } catch (erreur) { erreurAffichee(erreur); return false; }
   }
