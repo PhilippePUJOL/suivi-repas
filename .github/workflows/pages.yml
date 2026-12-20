@@ -14,14 +14,16 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Sans annulation : un déploiement interrompu en cours d'envoi laisse des artefacts orphelins.
+  # GitHub ne garde de toute façon que le dernier run en attente.
+  cancel-in-progress: false
 
 jobs:
   publier:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
+      url: ${{ steps.deploiement-retry.outputs.page_url || steps.deploiement.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Préparer le site
@@ -32,8 +34,22 @@ jobs:
           cp -r apps/mobile _site/apps/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
+      # Nom unique par tentative : un re-run (même run_id) ne crée plus de doublon « github-pages ».
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
       - id: deploiement
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      # Nouvelle tentative si le service GitHub (API Pages / artefacts) a échoué.
+      - name: Attendre avant nouvelle tentative
+        if: steps.deploiement.outcome == 'failure'
+        run: sleep 45
+      - id: deploiement-retry
+        if: steps.deploiement.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
