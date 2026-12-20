@@ -279,7 +279,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
       ],
     });
     let fait = false;
-    if (choix === 'archiver') fait = await archiverOuRestaurer('aliment', mandantId, aliment, !etat.est_archive);
+    if (choix === 'archiver') fait = await archiverOuRestaurer('aliment', mandantId, aliment, !etat.est_archive, () => surChange?.(null));
     if (choix === 'supprimer') fait = await supprimerOuArchiver('aliment', mandantId, aliment);
     if (fait) { fermer(); surChange?.(null); }
   }

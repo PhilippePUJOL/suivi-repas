@@ -4,7 +4,7 @@
 // en place (RG-LST-03). Une suppression faite depuis l'écran d'édition est annulable ici au retour (contexte.priseSupprimee).
 import { el, remplacer } from '../../dom.js';
 import {
-  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier,
+  bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier, notifierAvecAction,
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
 import { ligneGlissante } from '../../glisser.js';
@@ -24,19 +24,6 @@ function libelleEtat(e) {
   if (e.etat_aliment === 'CRU') return 'Cru';
   if (e.etat_aliment === 'CUIT') return 'Cuit';
   return null;
-}
-
-// Notification de 4 s avec une action (« Annuler » après suppression, docs/03 §5.3).
-let minuterieAction = null;
-function notifierAvecAction(message, libelleAction, action) {
-  document.querySelector('.notification')?.remove();
-  clearTimeout(minuterieAction);
-  const retirer = () => { clearTimeout(minuterieAction); notification.remove(); };
-  const notification = el('div', { class: 'notification notification--action', role: 'status' },
-    el('span', {}, message),
-    el('button', { class: 'bouton', type: 'button', onclick: () => { retirer(); action(); } }, libelleAction));
-  document.body.append(notification);
-  minuterieAction = setTimeout(retirer, 4000);
 }
 
 export function afficher(conteneur, contexte) {

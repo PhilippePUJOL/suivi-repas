@@ -1,6 +1,6 @@
 // Actions d'un élément du référentiel depuis la liste (glisser pour agir, docs/03 §5.5) : archiver, restaurer,
 // supprimer (RG-SUP-01 à 04). Une seule implémentation pour les trois natures : aliment, recette, plat préparé.
-import { confirmer, notifier } from '../../ui.js';
+import { confirmer, notifier, notifierAvecAction } from '../../ui.js';
 import {
   archiverAliment, supprimerAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
@@ -28,12 +28,27 @@ const NATURES = {
   },
 };
 
-/** Archive (archive = true) ou restaure (false) un élément. Renvoie true si l'opération a eu lieu. */
-export async function archiverOuRestaurer(nature, mandantId, element, archive) {
+/**
+ * Archive (archive = true) ou restaure (false) un élément. Renvoie true si l'opération a eu lieu.
+ * L'archivage propose « Annuler » pendant 4 s ; `apresAnnulation` recharge l'affichage (liste, fiche).
+ */
+export async function archiverOuRestaurer(nature, mandantId, element, archive, apresAnnulation) {
   const n = NATURES[nature];
   try {
     await n.archiver(mandantId, element.id, archive);
-    notifier(archive ? n.archive(element.nom) : n.restaure(element.nom));
+    if (archive) {
+      notifierAvecAction(n.archive(element.nom), 'Annuler', async () => {
+        try {
+          await n.archiver(mandantId, element.id, false);
+        } catch (erreur) {
+          notifier(erreur.message);
+          return;
+        }
+        apresAnnulation?.();
+      });
+    } else {
+      notifier(n.restaure(element.nom));
+    }
     return true;
   } catch (erreur) {
     notifier(erreur.message);

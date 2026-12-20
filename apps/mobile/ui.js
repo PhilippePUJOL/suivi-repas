@@ -15,6 +15,20 @@ export function notifier(message) {
   minuterieNotification = setTimeout(() => n.remove(), 4000);
 }
 
+// Notification de 4 s avec une action (« Annuler » après suppression ou archivage, docs/03 §5.3).
+let minuterieAction = null;
+export function notifierAvecAction(message, libelleAction, action) {
+  document.querySelector('.notification')?.remove();
+  clearTimeout(minuterieNotification);
+  clearTimeout(minuterieAction);
+  const retirer = () => { clearTimeout(minuterieAction); notification.remove(); };
+  const notification = el('div', { class: 'notification notification--action', role: 'status' },
+    el('span', {}, message),
+    el('button', { class: 'bouton', type: 'button', onclick: () => { retirer(); action(); } }, libelleAction));
+  document.body.append(notification);
+  minuterieAction = setTimeout(retirer, 4000);
+}
+
 // ---------- Bandeau d'erreur persistant avec « Réessayer »
 export function bandeauErreur(message, reessayer) {
   return el('div', { class: 'bandeau-erreur', role: 'alert' },

@@ -71,7 +71,7 @@ export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger
     gauche: [
       a.est_archive
         ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, false)) charger(); } }
-        : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true)) charger(); } },
+        : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${a.nom}`, onclick: async () => { if (await archiverOuRestaurer('aliment', id, a, true, charger)) charger(); } },
     ],
   });
 }
@@ -105,7 +105,7 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
     gauche: [
       e.est_archive
         ? { libelle: 'Restaurer', ariaLabel: `Restaurer ${e.nom}`, onclick: () => restaurer(e) }
-        : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true)) charger(); } },
+        : { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${e.nom}`, onclick: async () => { if (await archiverOuRestaurer(nature, id, e, true, charger)) charger(); } },
     ],
   });
 }
