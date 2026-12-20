@@ -86,7 +86,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     const manquants = grandeursManquantes(courant).map((g) => LIBELLES_MANQUANTS[g].toLowerCase());
     remplacer(zoneStatut,
       el('span', { class: evalue ? 'badge' : 'badge badge--ambre', title: `Manquent : ${manquants.join(', ') || 'rien'}` }, evalue ? 'Évalué' : 'Non évalué'),
-      manuel.checked && el('span', { class: 'fiche-manuel', role: 'img', 'aria-label': 'Marqué non évalué manuellement', title: 'Marqué non évalué manuellement' }, '✋'),
+      manuel.checked && el('span', { class: 'fiche-manuel', role: 'img', 'aria-label': 'Marqué non évalué manuellement', title: 'Marqué non évalué manuellement' }, 'M'),
       etat.est_archive && el('span', { class: 'badge' }, 'Archivé'));
     majResumes?.();
     // Valeurs aux 100 g cuit calculées (valeur crue ÷ rendement), lecture seule.

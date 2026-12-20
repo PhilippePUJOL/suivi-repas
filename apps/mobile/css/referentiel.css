@@ -55,4 +55,4 @@
 .fiche-points b { width: 7px; height: 7px; border-radius: 4px; background: var(--couleur-bordure); transition: width .15s; }
 .fiche-points b.on { width: 18px; background: var(--couleur-principale); }
 .fiche-aliment .fiche-statut { display: flex; align-items: center; gap: var(--espace-1); flex-shrink: 0; font-size: var(--taille-s); }
-.fiche-manuel { font-size: 1rem; line-height: 1; }
+.fiche-manuel { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--couleur-principale); color: var(--couleur-principale); font-size: 0.7rem; font-weight: 700; line-height: 1; }
