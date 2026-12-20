@@ -43,3 +43,15 @@
 }
 .fiche-aliment .fiche-statut { padding: var(--espace-1) var(--espace-4); font-size: var(--taille-s); flex-wrap: nowrap; }
 .fiche-aliment .fiche-pied .barre-actions { position: static; margin: 0; padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
+
+/* Navigation par onglets (docs/03 §5.5.2) : une ligne de 38 px, points de carrousel, balayage horizontal. */
+.fiche-onglets { display: flex; border-bottom: 1px solid var(--couleur-bordure); margin: 0 calc(-1 * var(--espace-4)); }
+.fiche-onglet { flex: 1; min-height: 38px; background: none; border: 0; border-bottom: 3px solid transparent; font: inherit; font-weight: 600; color: var(--couleur-texte-secondaire); cursor: pointer; }
+.fiche-onglet[aria-selected="true"] { color: var(--couleur-principale); border-bottom-color: var(--couleur-principale); }
+.fiche-onglet__pastille { font: 600 0.6rem system-ui; font-style: normal; background: #fff3d6; color: #7a5200; border-radius: 6px; padding: 0 4px; margin-left: 4px; }
+.fiche-onglet__pastille[hidden] { display: none; }
+.fiche-panneaux { touch-action: pan-y; }
+.fiche-panneau[hidden] { display: none; }
+.fiche-points { display: flex; justify-content: center; gap: 4px; padding: 2px 0; }
+.fiche-points b { width: 7px; height: 7px; border-radius: 4px; background: var(--couleur-bordure); transition: width .15s; }
+.fiche-points b.on { width: 18px; background: var(--couleur-principale); }

@@ -197,40 +197,59 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     }
   });
 
-  // ---------------------------------------------------------------- assemblage : accordéon à un seul bloc ouvert (docs/03 §5.5.2)
+  // ---------------------------------------------------------------- assemblage : trois panneaux, onglets + points + balayage (docs/03 §5.5.2)
   const blocs = [];
   function bloc(id, titre, resume, contenu, ouvert) {
-    const corps = el('div', { class: 'fiche-bloc__corps pile' }, contenu);
-    const resumeNoeud = el('small', { class: 'texte-secondaire fiche-bloc__resume' });
-    const entete = el('button', { type: 'button', class: 'fiche-bloc__titre', 'aria-expanded': String(ouvert) }, el('span', {}, titre), resumeNoeud);
-    const racine = el('section', { class: 'fiche-bloc carte' }, entete, corps);
-    const b = { id, racine, entete, corps, resume: () => { resumeNoeud.textContent = resume(); } };
-    const regler = (o) => { b.ouvert = o; corps.hidden = !o; entete.setAttribute('aria-expanded', String(o)); };
-    b.ouvrir = () => { for (const x of blocs) x.regler(x === b); setTimeout(() => racine.scrollIntoView({ block: 'nearest' }), 0); };
-    b.regler = regler;
-    entete.addEventListener('click', () => { if (b.ouvert) regler(false); else b.ouvrir(); });
-    regler(ouvert);
+    const corps = el('div', { class: 'fiche-panneau pile', role: 'tabpanel', id: `fiche-${id}` }, contenu);
+    const pastille = el('i', { class: 'fiche-onglet__pastille', hidden: true });
+    const onglet = el('button', { type: 'button', role: 'tab', class: 'fiche-onglet', 'aria-controls': `fiche-${id}` }, titre, pastille);
+    const point = el('b', { 'aria-hidden': 'true' });
+    const b = { id, racine: corps, onglet, point, pastille, corps, resume: () => {} };
+    b.regler = (o) => { b.ouvert = o; corps.hidden = !o; onglet.setAttribute('aria-selected', String(o)); onglet.tabIndex = o ? 0 : -1; point.classList.toggle('on', o); };
+    b.ouvrir = () => { for (const x of blocs) x.regler(x === b); };
+    onglet.addEventListener('click', b.ouvrir);
+    b.regler(ouvert);
     blocs.push(b);
     return b;
   }
   const nbRenseignes = () => ORDRE_SAISIE.filter((g) => champs[g].value.trim() !== '').length;
-  const blocIdentite = bloc('identite', 'Identité et cuisson',
+  const blocIdentite = bloc('identite', 'Identité',
     () => `${nom.value.trim() || '—'} · ${etat.est_cuisinable === null ? 'cuisson ?' : etat.est_cuisinable ? 'se cuisine' : 'état unique'}`,
     [el('div', { class: 'fiche-identite' },
       el('label', { class: 'champ grandit' }, el('span', {}, 'Nom'), nom),
       el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud)),
     zoneCuisson, zoneRendement], creation);
-  const blocValeurs = bloc('valeurs', 'Valeurs aux 100 g',
+  const blocValeurs = bloc('valeurs', 'Valeurs',
     () => `${nbRenseignes()} / ${ORDRE_SAISIE.length}`,
     [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, ORDRE_SAISIE.map((g) => champs[g].noeud))], !creation);
-  const blocAutres = bloc('autres', 'Autres informations',
+  const blocAutres = bloc('autres', 'Autres',
     () => base.checked ? 'base courante' : (source.value.trim() ? 'source renseignée' : 'source, base courante'),
     [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
     el('label', { class: 'champ' }, el('span', {}, 'Source'), source),
     el('label', { class: 'champ' }, el('span', {}, 'Référence externe (code-barres, code Ciqual…)'), reference),
     el('label', { class: 'ligne' }, base, el('span', {}, 'Base courante (accès rapide « Bases » de la saisie)')),
     zoneGrammage], false);
-  majResumes = () => blocs.forEach((b) => b.resume());
+  majResumes = () => {
+    const manque = ORDRE_SAISIE.length - nbRenseignes();
+    blocValeurs.pastille.hidden = manque === 0;
+    blocValeurs.pastille.textContent = String(manque);
+  };
+
+  // Balayage horizontal entre panneaux (ignoré si le geste part d'un champ de saisie ou est surtout vertical).
+  const zonePanneaux = el('div', { class: 'fiche-panneaux' }, blocs.map((b) => b.racine));
+  let depart = null;
+  zonePanneaux.addEventListener('touchstart', (e) => { depart = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  zonePanneaux.addEventListener('touchend', (e) => {
+    if (!depart) return;
+    const dx = e.changedTouches[0].clientX - depart.x;
+    const dy = e.changedTouches[0].clientY - depart.y;
+    depart = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    const i = blocs.findIndex((x) => x.ouvert) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < blocs.length) blocs[i].ouvrir();
+  }, { passive: true });
+  const barreOnglets = el('div', { class: 'fiche-onglets', role: 'tablist' }, blocs.map((b) => b.onglet));
+  const points = el('div', { class: 'fiche-points', 'aria-hidden': 'true' }, blocs.map((b) => b.point));
 
   // Touche « Suivant » du clavier : enchaîne les champs dans l'ordre de RG-REF-01, en ouvrant le bloc concerné.
   const ordre = [[nom, blocIdentite], [rendement, blocIdentite], ...ORDRE_SAISIE.map((g) => [champs[g], blocValeurs]),
@@ -275,7 +294,9 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
         !creation && el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Plus d\'actions', onclick: menuFiche }, '⋮'),
         el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))),
     zoneErreur,
-    blocs.map((b) => b.racine),
+    barreOnglets,
+    zonePanneaux,
+    points,
     el('div', { class: 'fiche-pied' }, zoneStatut,
       barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), boutonEnregistrer)));
 
