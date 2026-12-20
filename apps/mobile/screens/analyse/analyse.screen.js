@@ -5,7 +5,7 @@
 import { el, remplacer } from '../../dom.js';
 import { bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate } from '../../ui.js';
 import { rail } from '../../ui-rail.js';
-import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
+import { ouvrirFicheAliment } from '../referentiel/fiche-aliment.js';
 import { listerPrisesDuJour } from '../../../../shared/services/prise-alimentaire.service.js';
 import {
   analyserJournee, segmentsGrandeur, classerElements, partJournaliere,
@@ -168,7 +168,7 @@ export function afficher(conteneur, contexte, params = []) {
       indicateurIncompletude(e.causes),
       nonEvalue && el('button', {
         class: 'bouton', type: 'button',
-        onclick: () => ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment: a, surModifie: () => { if (actif) charger(); } }),
+        onclick: () => ouvrirFicheAliment({ mandantId: contexte.mandant.id, aliment: a, surChange: () => { if (actif) charger(); } }),
       }, "Compléter l'aliment"));
     const ligne = el('button', {
       class: 'analyse-ligne', type: 'button', 'aria-expanded': 'false', 'aria-label': `Détail de ${nomElement(e.element)}`,

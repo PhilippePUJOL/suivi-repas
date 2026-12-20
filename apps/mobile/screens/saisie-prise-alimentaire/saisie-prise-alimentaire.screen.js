@@ -17,7 +17,7 @@ import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocVa
 import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { nomElement, cleElement, clesDerniereprise, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
-import { ouvrirCreationAliment, ouvrirComplementAliment } from './formulaire-aliment.js';
+import { ouvrirCreationAliment } from './formulaire-aliment.js';
 import { ouvrirEcranItem, calculable } from './ecran-item.js';
 import { ligneGlissante } from '../../glisser.js';
 import { ouvrirFicheAliment } from '../referentiel/fiche-aliment.js';
@@ -734,7 +734,19 @@ export function afficher(conteneur, contexte, params = []) {
     dessinerPied();
   }
   function completerAliment(aliment) {
-    ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment, surModifie: appliquerAlimentModifie });
+    const mandantId = contexte.mandant.id;
+    ouvrirFicheAliment({
+      mandantId, aliment,
+      // surChange reçoit null après archivage ou suppression : on relit alors le référentiel.
+      surChange: async (modifie) => {
+        let frais = modifie;
+        if (!frais) {
+          try { alimentsTous = await listerTousAliments(mandantId); } catch { return; }
+          frais = alimentsTous.find((x) => x.id === aliment.id) ?? null;
+        }
+        if (frais) appliquerAlimentModifie(frais);
+      },
+    });
   }
 
   // ---------------------------------------------------------------- enregistrement, abandon

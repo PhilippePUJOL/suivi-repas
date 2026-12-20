@@ -8,7 +8,7 @@ import {
 } from '../../ui.js';
 import { naviguer } from '../../navigation.js';
 import { ligneGlissante } from '../../glisser.js';
-import { ouvrirComplementAliment } from '../saisie-prise-alimentaire/formulaire-aliment.js';
+import { ouvrirFicheAliment } from '../referentiel/fiche-aliment.js';
 import { ouvrirFicheRecette } from '../referentiel/fiche-recette.js';
 import { listerPrisesDuJour, supprimerPrise, enregistrerPrise } from '../../../../shared/services/prise-alimentaire.service.js';
 import {
@@ -47,7 +47,7 @@ export function afficher(conteneur, contexte) {
       }, 'Voir la recette'),
       nonEvalue && el('button', {
         class: 'bouton', type: 'button',
-        onclick: () => ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment: a, surModifie: () => { if (actif) charger(); } }),
+        onclick: () => ouvrirFicheAliment({ mandantId: contexte.mandant.id, aliment: a, surChange: () => { if (actif) charger(); } }),
       }, "Compléter l'aliment"));
   }
 
