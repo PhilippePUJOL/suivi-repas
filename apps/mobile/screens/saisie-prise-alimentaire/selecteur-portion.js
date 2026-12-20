@@ -3,6 +3,7 @@
 // raccourcis 1/2, 1/3, 1/4 et puces de portions suggérées (RG-SUG-03). La ligne reçue est modifiée
 // en place ; `surChangement` est appelé à chaque modification.
 import { el, remplacer } from '../../dom.js';
+import { rail } from '../../ui-rail.js';
 import { formaterNombre, lireNombre, libellePortion } from '../../../../shared/utils/calcul-nutritionnel.js';
 import {
   modesDisponibles, poidsTotalElement, portionDuMode, appliquerPortion, RACCOURCIS_PARTS, LIBELLES_MODES,
@@ -20,14 +21,36 @@ const valeurNombre = (texte) => {
  * @param {Function} p.surChangement appelé après chaque modification de la portion
  * @param {string} [p.nom] nom de l'élément, pour les libellés accessibles
  * @param {boolean} [p.avecRaccourcis] raccourcis 1/2, 1/3, 1/4 (feuille d'élément) ; absents de la ligne pour la garder compacte
- * @param {boolean} [p.compact] écran d'item avec clavier ouvert : champs sur une ligne, raccourcis et suggestions réunis dans un rail défilable à droite
+ * @param {boolean} [p.compact] écran d'item avec clavier ouvert : champs sur une ligne, puis un Rail pleine largeur avec les raccourcis et les suggestions du mode courant
  */
 export function selecteurPortion({ ligne, suggestions = null, surChangement, nom = 'élément', avecRaccourcis = true, compact = false }) {
   const modes = modesDisponibles(ligne.type_element, poidsTotalElement(ligne));
   const racine = el('div', { class: `selecteur-portion${compact ? ' selecteur-portion--compact' : ''}` });
   const zoneSaisie = el('div', { class: 'selecteur-portion__saisie' });
   const zonePuces = el('div', { class: 'portions-suggerees' });
-  const zoneRaccourcis = el('div', { class: 'puces', role: 'group', 'aria-label': 'Raccourcis de parts' });
+  // Mode compact : raccourcis de parts et portions suggérées du MODE COURANT dans un Rail pleine largeur (docs/03 §4.14).
+  const railPortions = compact ? rail({ libelle: 'Portions suggérées' }) : null;
+  railPortions?.classList.add('rail--portions');
+  let suggerees = [];
+  const raccourcisParts = () => RACCOURCIS_PARTS.map(([n, d]) => el('button', {
+    class: 'puce', type: 'button', 'aria-label': `Part ${n} sur ${d}`,
+    onclick: () => { appliquer({ mode_portion: 'PART', portion_numerateur: n, portion_denominateur: d }); dessinerModes(); },
+  }, `${n}/${d}`));
+  function majRail() {
+    if (!railPortions) return;
+    const dejaRaccourci = (p) => p.mode_portion === 'PART' && RACCOURCIS_PARTS.some(([n, d]) => n === p.portion_numerateur && d === p.portion_denominateur);
+    const doMode = suggerees.filter((p) => p.mode_portion === ligne.mode_portion && !(avecRaccourcis && dejaRaccourci(p)));
+    const puces = [
+      ligne.mode_portion === 'PART' && avecRaccourcis ? raccourcisParts() : [],
+      doMode.map((p) => el('button', {
+        class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
+        onclick: () => { appliquer(p); dessinerModes(); },
+      }, libellePortion(p))),
+    ].flat();
+    railPortions.hidden = puces.length === 0;
+    remplacer(railPortions.puces, puces);
+    railPortions.actualiser();
+  }
 
   function appliquer(portion) {
     appliquerPortion(ligne, portion);
@@ -78,10 +101,7 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
           class: 'puce', type: 'button', 'aria-label': `Part ${n} sur ${d}`,
           onclick: () => appliquer({ mode_portion: 'PART', portion_numerateur: n, portion_denominateur: d }),
         }, `${n}/${d}`));
-        if (compact) {
-          remplacer(zoneRaccourcis, avecRaccourcis ? raccourcis() : null);
-          return el('div', { class: 'ligne' }, numerateur, el('span', { 'aria-hidden': 'true' }, '/'), denominateur);
-        }
+        if (compact) return el('div', { class: 'ligne' }, numerateur, el('span', { 'aria-hidden': 'true' }, '/'), denominateur);
         return el('div', { class: 'pile' },
           el('div', { class: 'ligne' }, numerateur, el('span', { 'aria-hidden': 'true' }, '/'), denominateur),
           avecRaccourcis && el('div', { class: 'puces', role: 'group', 'aria-label': 'Raccourcis de parts' }, raccourcis()));
@@ -90,8 +110,8 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
   }
 
   function dessiner() {
-    if (compact) remplacer(zoneRaccourcis, null); // reconstruit par la saisie « Part » seulement
     remplacer(zoneSaisie, dessinerSaisie());
+    majRail();
   }
 
   const segmente = el('div', { class: 'segmente', role: 'group', 'aria-label': `Mode de la portion de ${nom}` });
@@ -106,6 +126,7 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
 
   if (suggestions) {
     suggestions.then((portions) => {
+      if (compact) { suggerees = portions.filter((p) => modes.includes(p.mode_portion)); majRail(); return; }
       // une part déjà proposée par un raccourci n'est pas répétée en puce suggérée
       const dejaRaccourci = (p) => avecRaccourcis && p.mode_portion === 'PART' && RACCOURCIS_PARTS.some(([n, d]) => n === p.portion_numerateur && d === p.portion_denominateur);
       const utiles = portions.filter((p) => modes.includes(p.mode_portion) && !dejaRaccourci(p));
@@ -119,8 +140,8 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
   }
 
   if (compact) {
-    remplacer(racine, modes.length > 1 && segmente,
-      el('div', { class: 'selecteur-portion__ligne' }, zoneSaisie, el('div', { class: 'rail-portion' }, zoneRaccourcis, zonePuces)));
+    remplacer(racine, modes.length > 1 && segmente, zoneSaisie, railPortions);
+    majRail();
   } else {
     remplacer(racine, modes.length > 1 && segmente, zoneSaisie, zonePuces);
   }
