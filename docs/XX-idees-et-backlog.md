@@ -24,6 +24,10 @@ N considère pas ce fichier sauf mention explicite.
     * *UX* : toujours afficher l'heure réelle de la dernière synchro (« Synchro Garmin : il y a 12 min ») ; ne jamais présenter une donnée périmée comme du direct ; en cas d'échec, afficher les dernières données valides avec un message non bloquant.
 
 13. **Export complet des données** : exporter depuis l'application les prises alimentaires, recettes, plats préparés, cibles et poids (aujourd'hui, seuls les aliments sont exportables ; la sauvegarde complète est manuelle, voir `recette-mvp.md` §3). Non implémenté.
+14. **Multiplicateur de format** : choisir « 1,5 M » ou « 2 L » (format × quantité) à la saisie d'un aliment. Écarté au MVP (20/12/2026) : un tap sur un format remplit le grammage, que l'utilisateur ajuste lui-même (`RG-SUG-04`).
+15. **Parts décimales** : saisir une demi-part (« 0,5 part ») en mode Parts. Écarté au MVP (20/12/2026) : l'entier seul est accepté ; pour une demi-part, utiliser la fraction ou le pourcentage (`RG-REC-05`).
+16. **Formats distincts selon l'état Cru / Cuit** : un jeu de formats par état pour un aliment cuisinable. Non retenu ; le poids d'un format s'entend dans l'état à la pesée choisi (`RG-REF-08`). À réévaluer à l'usage.
+17. **Pré-remplissage des formats** (pomme S/M/L, œuf…) depuis une table de référence, via le Préparateur et l'import (`RG-REF-07`). Hors MVP.
 
 # Idées pour la gestion de la création de l'application
 1. constituer un language commun pour le  (signification de valeur nutritionnel, ingrédient ....)

@@ -67,6 +67,7 @@ mon-projet/
 │   │   └── configuration.service.js
 │   └── utils/
 │       ├── calcul-nutritionnel.js
+│       ├── formats-aliment.js
 │       ├── fenetre-temporelle.js
 │       ├── suggestions.js
 │       ├── statut-aliment.js
@@ -185,6 +186,14 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `reference_externe text` (optionnel) — identifiant de l'aliment dans la source externe : code-barres, code Ciqual ou autre ; informatif, texte libre (les zéros de tête sont conservés) (`RG-REF-07`)
   - `est_base_courante boolean not null default false` (`RG-REF-06`)
   - `grammage_base_defaut numeric check (grammage_base_defaut is null or grammage_base_defaut > 0)`
+  - **Formats (`RG-REF-08`)**, cinq colonnes facultatives, poids de référence en grammes, `NULL` = non défini :
+    - `poids_format_xs_g numeric check (poids_format_xs_g is null or poids_format_xs_g > 0)`
+    - `poids_format_s_g numeric check (poids_format_s_g is null or poids_format_s_g > 0)`
+    - `poids_format_m_g numeric check (poids_format_m_g is null or poids_format_m_g > 0)`
+    - `poids_format_l_g numeric check (poids_format_l_g is null or poids_format_l_g > 0)`
+    - `poids_format_xl_g numeric check (poids_format_xl_g is null or poids_format_xl_g > 0)`
+    - **Aucune contrainte d'ordre** (XS < S < M < L < XL) en base : la cohérence est un **avertissement non bloquant** (fiche, prévisualisation d'import), jamais un `check`. Ces colonnes n'interviennent ni dans `statut_evaluation` ni dans aucun déclencheur ; elles héritent des politiques RLS de la table. Migration : nouvelle migration `…_formats_et_nombre_de_parts.sql` (ajout de colonnes nullables, sans valeur par défaut ; aucune ligne existante modifiée).
+  - **Module pur** `shared/utils/formats-aliment.js` : liste ordonnée des formats définis (`XS` à `XL`, poids, libellé « M · 120 g »), validation d'un poids (> 0), détection de l'ordre non croissant (avertissement). Aucune dépendance au DOM ni à Supabase.
   - `est_archive boolean not null default false`
   - `archive_le timestamptz`
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
@@ -201,6 +210,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `mandant_id uuid not null references mandants(id) on delete restrict`
   - `nom text not null`
   - `poids_total_net_g numeric check (poids_total_net_g is null or poids_total_net_g > 0)` — requis pour autoriser une `Portion` en grammes (`g`) sur la `Recette` selon `RG-REC-03`
+  - `nombre_parts integer check (nombre_parts is null or nombre_parts > 0)` — `Nombre de parts` facultatif (`RG-REC-05`), entier strictement positif ; sans effet sur les valeurs ni sur le poids total
   - `est_archive boolean not null default false`
   - `archive_le timestamptz`
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
@@ -222,6 +232,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `mandant_id uuid not null references mandants(id) on delete restrict`
   - `nom text not null`
   - `poids_total_g numeric check (poids_total_g is null or poids_total_g > 0)` (`Poids total`)
+  - `nombre_parts integer check (nombre_parts is null or nombre_parts > 0)` — `Nombre de parts` facultatif (`RG-REC-05`)
   - `base_valeurs text not null check (base_valeurs in ('PAR_100G', 'PLAT_ENTIER'))` (`RG-REC-02`) ; les colonnes nutritionnelles ci-dessous sont exprimées selon cette base
   - Contrainte : `check (base_valeurs <> 'PAR_100G' or poids_total_g is not null)`.
   - `energie_kcal numeric check (energie_kcal is null or energie_kcal >= 0)`
@@ -236,7 +247,8 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `archive_le timestamptz`
   - `created_at timestamptz not null default now()`, `updated_at timestamptz not null default now()`
 
-- **RPC `enregistrer_recette(p_recette jsonb, p_compositions jsonb)`** (`security invoker`, migration `20261129040000`) : enregistre en une seule transaction la recette (`{ id` absent en création`, mandant_id, nom, poids_total_net_g }`) et sa composition (`[{ aliment_id, etat_aliment, poids_g, est_element_supprime }]`) ; en modification, la composition existante est entièrement remplacée (les lignes « Élément supprimé » conservées par l'écran sont renvoyées avec `est_element_supprime = true`). Refus : mandant non habilité, nom vide, composition vide, aliment d'un autre utilisateur ou mandant, état `Cru` / `Cuit` manquant pour un aliment cuisinable (`RG-ETAT-02`) ; l'état est effacé pour un aliment à état unique. Renvoie l'id de la recette. Le plat préparé s'enregistre par `INSERT` / `UPDATE` direct (une seule table).
+- **RPC `enregistrer_recette(p_recette jsonb, p_compositions jsonb)`** (`security invoker`, migration `20261129040000`) : enregistre en une seule transaction la recette (`{ id` absent en création`, mandant_id, nom, poids_total_net_g, nombre_parts }` ; `nombre_parts` est ajouté par une **nouvelle** migration qui remplace la fonction — la migration appliquée n'est jamais réécrite — et reste facultatif, un appel sans cette clé continuant de fonctionner) et sa composition (`[{ aliment_id, etat_aliment, poids_g, est_element_supprime }]`) ; en modification, la composition existante est entièrement remplacée (les lignes « Élément supprimé » conservées par l'écran sont renvoyées avec `est_element_supprime = true`). Refus : mandant non habilité, nom vide, composition vide, aliment d'un autre utilisateur ou mandant, état `Cru` / `Cuit` manquant pour un aliment cuisinable (`RG-ETAT-02`) ; l'état est effacé pour un aliment à état unique. Renvoie l'id de la recette. Le plat préparé s'enregistre par `INSERT` / `UPDATE` direct (une seule table).
+- **Valeurs par part (`RG-REC-06`)** : calcul d'affichage uniquement, sans colonne : fonction pure de `shared/utils/calcul-nutritionnel.js` qui divise les valeurs de l'élément entier (recette : somme des aliments ; plat préparé : valeur du plat entier de `RG-CAL-02`, y compris saisi aux 100 g × poids total ÷ 100) par `nombre_parts`, sans arrondi intermédiaire (`RG-CAL-01`) ; résultat absent si `nombre_parts` est `NULL`.
 
 ### 3.5. Prises alimentaires et Éléments de prise alimentaire
 
@@ -259,7 +271,7 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - `recette_id uuid references recettes(id) on delete set null`
   - `plat_prepare_id uuid references plats_prepares(id) on delete set null`
   - `etat_aliment text check (etat_aliment is null or etat_aliment in ('CRU', 'CUIT'))` — état à la pesée, renseigné uniquement pour un aliment cuisinable (§3.3)
-  - `mode_portion text not null check (mode_portion in ('GRAMMES', 'POURCENTAGE', 'PART'))`
+  - `mode_portion text not null check (mode_portion in ('GRAMMES', 'POURCENTAGE', 'FRACTION'))` — la valeur technique `'PART'` est renommée `'FRACTION'` (voir « Évolution Format / Nombre de parts » ci-dessous)
   - `portion_grammes numeric check (portion_grammes is null or portion_grammes > 0)`
   - `portion_pourcentage numeric check (portion_pourcentage is null or portion_pourcentage > 0)` (peut dépasser 100, `RG-REC-03`)
   - `portion_numerateur integer check (portion_numerateur is null or portion_numerateur > 0)`
@@ -276,13 +288,16 @@ Un aliment porte **un seul jeu de valeurs nutritionnelles** (`RG-REF-01`, `RG-ET
   - **Contrainte de cohérence de `Portion`** :
     - `mode_portion = 'GRAMMES'` → `portion_grammes is not null`
     - `mode_portion = 'POURCENTAGE'` → `portion_pourcentage is not null`
-    - `mode_portion = 'PART'` → `portion_numerateur is not null and portion_denominateur is not null`
-    - les parts supérieures à 1 (`portion_numerateur > portion_denominateur`) sont autorisées
+    - `mode_portion = 'FRACTION'` → `portion_numerateur is not null and portion_denominateur is not null`
+    - les fractions supérieures à 1 (`portion_numerateur > portion_denominateur`) sont autorisées
     - `type_element = 'ALIMENT'` → `mode_portion = 'GRAMMES'`
     - `mode_portion = 'GRAMMES'` sur une `RECETTE` ou un `PLAT_PREPARE` exige un `Poids total` renseigné sur l'élément référencé (`poids_total_net_g` ou `poids_total_g`) : règle inter-tables contrôlée par déclencheur SQL et par le service
 
+- **Évolution Format / Nombre de parts (20/12/2026, `RG-REF-08`, `RG-REC-05`, `RG-SUG-04`)** : **aucune colonne n'est ajoutée** à `elements_prise_alimentaire`. La conversion se fait **avant l'enregistrement**, dans `shared/utils/portion.js` : un format choisi remplit le grammage (`GRAMMES`, `portion_grammes`) ; `k` parts d'un élément à `N` parts deviennent la fraction `k/N` (`FRACTION`, `portion_numerateur = k`, `portion_denominateur = N`). Ni le format ni le nombre de parts ne sont mémorisés sur la ligne ; modifier un format ou `nombre_parts` n'altère donc aucune prise existante. Côté lecture, les portions de l'historique de dénominateur égal au `nombre_parts` courant sont **présentées** en « k parts » dans le mode Parts (`RG-SUG-04`), sans écriture. Les modes `GRAMMES` d'un aliment et `FRACTION` restent soumis aux contraintes ci-dessus.
+  - **Renommage `'PART'` → `'FRACTION'`** (le mot *part* désigne désormais 1/`N`, `docs/00`) : une nouvelle migration supprime et recrée les deux contraintes `check` de `elements_prise_alimentaire` (valeurs de `mode_portion` et cohérence de la `Portion`, issues de `20261126000500_prises_alimentaires.sql`, qui n'est pas réécrite) et exécute `update elements_prise_alimentaire set mode_portion = 'FRACTION' where mode_portion = 'PART'`. C'est un simple renommage de valeur, sans changement de sens ni de calcul, et le seul effet sur des données existantes ; aucune autre migration d'historique. Le code qui cite la valeur (`shared/utils/calcul-nutritionnel.js`, `portion.js`, `suggestions.js`, `selecteur-portion.js`) et les tests concernés sont adaptés dans le même lot.
+
 - **Enregistrement atomique (`F-EDIT-05`, `NFR-SUP-REL-01`)** : la prise et ses éléments sont enregistrés par la fonction RPC `public.enregistrer_prise_alimentaire(p_prise jsonb, p_elements jsonb)` (`SECURITY INVOKER`, soumise à la RLS), en une seule transaction : en modification, les lignes existantes (hors `Élément supprimé`) sont remplacées. Aucune prise n'est jamais enregistrée partiellement. **Aucune nouvelle RPC ni migration pour les listes (`RG-LST-*`)** : la suppression d'une prise depuis l'écran d'édition réutilise `supprimerPrise` et son annulation (`enregistrer_prise_alimentaire`) ; l'écran d'item est `apps/mobile/screens/saisie-prise-alimentaire/ecran-item.js`.
-- **Lectures d'historique pour les suggestions (`RG-SUG-01` à `03`)** : `listerDernieresPrisesDuType` (2 dernières prises d'un type, complètes, prise en cours exclue), `listerHistoriqueType` (historique léger d'un type, au plus les 500 prises les plus récentes) et `listerHistoriquePortions` (portions déjà utilisées pour un élément, 200 prises au plus) dans `prise-alimentaire.service.js`, toutes filtrées par `mandant_id`. Les moteurs sont des fonctions pures de `shared/utils/suggestions.js` ; la constante `TYPES_ELEMENT_SUPPORTES` y liste les types d'élément suggérés (`ALIMENT`, `RECETTE`, `PLAT_PREPARE`). Aucune migration : lectures seules. **Saisie des recettes et plats préparés** : `shared/utils/portion.js` (modes de portion disponibles selon la nature et le poids total, `RG-REC-03` / `CA-11` ; validation d'une portion : g ou % strictement positifs, part à numérateur et dénominateur entiers) et `shared/utils/recherche-elements.js` (recherche unifiée des éléments actifs, insensible à la casse et aux accents, badges *Non évalué* / *Partiellement évalué*) sont des fonctions pures testées ; l'écran charge les recettes (`listerRecettes`) et plats préparés (`listerPlatsPrepares`) actifs, les cibles et le poids de référence (`cible.service.js`) pour le pied de saisie, sans qu'une panne de ces lectures bloque la saisie d'aliments.
+- **Lectures d'historique pour les suggestions (`RG-SUG-01` à `03`)** : `listerDernieresPrisesDuType` (2 dernières prises d'un type, complètes, prise en cours exclue), `listerHistoriqueType` (historique léger d'un type, au plus les 500 prises les plus récentes) et `listerHistoriquePortions` (portions déjà utilisées pour un élément, 200 prises au plus) dans `prise-alimentaire.service.js`, toutes filtrées par `mandant_id`. Les moteurs sont des fonctions pures de `shared/utils/suggestions.js` ; la constante `TYPES_ELEMENT_SUPPORTES` y liste les types d'élément suggérés (`ALIMENT`, `RECETTE`, `PLAT_PREPARE`). Aucune migration : lectures seules. **Saisie des recettes et plats préparés** : `shared/utils/portion.js` (modes de portion disponibles selon la nature et le poids total, `RG-REC-03` / `CA-11` ; validation d'une portion : g ou % strictement positifs, fraction à numérateur et dénominateur entiers) et `shared/utils/recherche-elements.js` (recherche unifiée des éléments actifs, insensible à la casse et aux accents, badges *Non évalué* / *Partiellement évalué*) sont des fonctions pures testées ; l'écran charge les recettes (`listerRecettes`) et plats préparés (`listerPlatsPrepares`) actifs, les cibles et le poids de référence (`cible.service.js`) pour le pied de saisie, sans qu'une panne de ces lectures bloque la saisie d'aliments.
 - **Suppression annulable d'une prise (`docs/03` §5.3)** : « Annuler » recrée la prise par `enregistrer_prise_alimentaire` (nouvel identifiant), seulement si aucune ligne n'est un `Élément supprimé` ; en cas d'échec, un message d'erreur est affiché (jamais de fausse réussite).
 
 ### 3.6. Suppression logique vs physique et restauration (`RG-SUP-01` à `04`)
@@ -349,8 +364,9 @@ L'ordre des colonnes du fichier (ci-dessous) est un ordre de données, distinct 
 | `archive` | booléen | non | Export uniquement ; ignoré à l'import. |
 | `reference_externe` | texte | non | Identifiant de l'aliment dans la source externe : code-barres, code Ciqual ou autre (ex. `3017620422003`). Texte libre conservé tel quel, zéros de tête compris ; un nombre JSON est converti en texte. |
 | `source` | texte | non | Provenance libre des valeurs (ex. `Ciqual 2025 — 9100`, `Open Food Facts — 3017620422003`). |
+| `poids_format_xs_g`, `poids_format_s_g`, `poids_format_m_g`, `poids_format_l_g`, `poids_format_xl_g` | décimal > 0 | non | Formats XS à XL de l'aliment, en grammes (`RG-REF-08`). Vide ou `null` = non défini ; `0`, négatif ou non numérique rejette la ligne. Colonnes ajoutées en fin de fichier CSV. |
 
-`reference_externe` et `source` sont **informatifs** : stockés dans `aliments`, affichés dans le référentiel, exportés et réimportés, sans effet sur le calcul ni sur le statut (`RG-REF-04`). En mise à jour, ils suivent la règle générale (champ vide ou absent : valeur existante inchangée). Les champs inconnus du fichier sont ignorés.
+`reference_externe` et `source` sont **informatifs** : stockés dans `aliments`, affichés dans le référentiel, exportés et réimportés, sans effet sur le calcul ni sur le statut (`RG-REF-04`). En mise à jour, ils suivent la règle générale (champ vide ou absent : valeur existante inchangée). Les champs inconnus du fichier sont ignorés. **Rétrocompatibilité (`NFR-SUP-COMPAT-01`)** : les champs de format sont facultatifs et la `version` du format reste `1` ; un fichier produit avant leur introduction (dont celui du Préparateur) s'importe sans erreur, et un fichier qui en contient, lu par une version antérieure, voit ces champs ignorés. Le `Nombre de parts` des recettes et plats préparés n'est pas concerné (l'import / export ne couvre que la table d'aliments).
 
 Le statut `Évalué` / `Aliment non évalué` n'est jamais lu dans le fichier : il est recalculé à l'import selon `RG-REF-04`. Les identifiants techniques, les bases courantes et les rattachements à des prises ou recettes ne sont ni exportés ni importés.
 
@@ -378,6 +394,14 @@ Le statut `Évalué` / `Aliment non évalué` n'est jamais lu dans le fichier : 
       "energie_kcal": 151, "glucides_g": 3.5, "sucres_g": 2.4, "lipides_g": 11.3,
       "acides_gras_satures_g": 0.6, "proteines_g": 7.1, "fibres_g": null, "sel_g": 6.0,
       "index_glycemique": null
+    },
+    {
+      "nom": "Pomme",
+      "cuisinable": false,
+      "energie_kcal": 52, "glucides_g": 13.8, "sucres_g": 10.4, "lipides_g": 0.2,
+      "acides_gras_satures_g": 0, "proteines_g": 0.3, "fibres_g": 2.4, "sel_g": 0,
+      "index_glycemique": 36,
+      "poids_format_s_g": 120, "poids_format_m_g": 180, "poids_format_l_g": 220
     }
   ]
 }
@@ -386,21 +410,23 @@ Le statut `Évalué` / `Aliment non évalué` n'est jamais lu dans le fichier : 
 **CSV** : encodage UTF-8 avec BOM, séparateur `;`, séparateur décimal `,` ou `.` accepté à l'import (`,` à l'export), booléens `oui` / `non` (`true` / `false` acceptés à l'import), une ligne d'en-tête reprenant les noms de champs ci-dessus, **une ligne par aliment**. Une cellule vide signifie « non renseigné ».
 
 ```
-nom;cuisinable;rendement_cuisson;energie_kcal;glucides_g;sucres_g;lipides_g;acides_gras_satures_g;proteines_g;fibres_g;sel_g;index_glycemique;icone;non_evalue_manuel;archive;reference_externe;source
-Riz basmati;oui;2,5;351;77,8;0,3;0,9;0,2;8,1;1,6;0,01;58;;non;non;9100;Ciqual 2025
-Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;3017620422003;
+nom;cuisinable;rendement_cuisson;energie_kcal;glucides_g;sucres_g;lipides_g;acides_gras_satures_g;proteines_g;fibres_g;sel_g;index_glycemique;icone;non_evalue_manuel;archive;reference_externe;source;poids_format_xs_g;poids_format_s_g;poids_format_m_g;poids_format_l_g;poids_format_xl_g
+Riz basmati;oui;2,5;351;77,8;0,3;0,9;0,2;8,1;1,6;0,01;58;;non;non;9100;Ciqual 2025;;;;;
+Moutarde;non;;151;3,5;2,4;11,3;0,6;7,1;;6;;;non;non;3017620422003;;;;;;
+Pomme;non;;52;13,8;10,4;0,2;0;0,3;2,4;0;36;🍎;non;non;;;;120;180;220;
 ```
 
 **Nom du fichier exporté** : `aliments-<MANDANT>-<AAAA-MM-JJ>.json` ou `.csv`.
 
 **Règles d'import** (prévisualisation avant écriture, `docs/03-ux-et-parcours.md` §5.5.5) :
 
-- **Erreurs bloquantes par ligne** (la ligne est rejetée, les autres restent importables) : `nom` vide, `cuisinable` absent ou invalide, valeur non numérique ou négative, `index_glycemique` hors 0 à 150, `rendement_cuisson` nul, négatif ou renseigné avec `cuisinable = false`, deux lignes du fichier portant le même nom.
+- **Erreurs bloquantes par ligne** (la ligne est rejetée, les autres restent importables) : `nom` vide, `cuisinable` absent ou invalide, valeur non numérique ou négative, `index_glycemique` hors 0 à 150, `rendement_cuisson` nul, négatif ou renseigné avec `cuisinable = false`, format (`poids_format_*_g`) nul, négatif ou non numérique, deux lignes du fichier portant le même nom.
+- **Avertissement non bloquant** (affiché dans la prévisualisation, la ligne reste importable) : formats renseignés qui ne croissent pas strictement de XS à XL (`RG-REF-08`).
 - **Doublons de nom avec un aliment existant** : choix explicite **Ignorer**, **Mettre à jour** ou **Créer** (avec possibilité d'appliquer le choix à tous les doublons).
-- **Mise à jour** : seuls les champs renseignés dans le fichier remplacent les valeurs de l'aliment existant ; un champ vide ou absent laisse la valeur existante inchangée (un import ne peut donc pas effacer une valeur). Le changement de `cuisinable` sur un aliment déjà utilisé est rejeté (`RG-ETAT-05`).
+- **Mise à jour** : seuls les champs renseignés dans le fichier remplacent les valeurs de l'aliment existant (formats compris) ; un champ vide ou absent laisse la valeur existante inchangée (un import ne peut donc pas effacer une valeur). Le changement de `cuisinable` sur un aliment déjà utilisé est rejeté (`RG-ETAT-05`).
 - **Création** : les champs absents sont non renseignés.
 - **Compte-rendu** : nombre d'aliments créés, mis à jour, ignorés, rejetés et `Non évalué`.
-- **Exécution** : la lecture, les contrôles et la prévisualisation sont faits dans le navigateur (`shared/utils/format-aliments.js`) ; l'écriture passe par la fonction RPC `public.importer_aliments(p_mandant_id uuid, p_creations jsonb, p_mises_a_jour jsonb)` (`SECURITY INVOKER`, soumise à la RLS), en une seule transaction : si une seule ligne est refusée par la base, aucun aliment n'est créé ni modifié.
+- **Exécution** : la lecture, les contrôles et la prévisualisation sont faits dans le navigateur (`shared/utils/format-aliments.js`) ; l'écriture passe par la fonction RPC `public.importer_aliments(p_mandant_id uuid, p_creations jsonb, p_mises_a_jour jsonb)` (`SECURITY INVOKER`, soumise à la RLS ; étendue aux champs de format par une **nouvelle** migration qui remplace la fonction, les clés absentes laissant les formats existants inchangés), en une seule transaction : si une seule ligne est refusée par la base, aucun aliment n'est créé ni modifié.
 
 ---
 
@@ -502,6 +528,9 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - la lecture, la validation et la génération des fichiers d'import / export JSON et CSV (§3.8, `RG-REF-07`) ;
   - les fenêtres temporelles avec chevauchement et passage de minuit (`RG-TMP-03`, `RG-TMP-04`) ;
   - les 3 moteurs de suggestions (`RG-SUG-01` à `03`) ;
+  - les formats d'un aliment (`shared/utils/formats-aliment.js`, `RG-REF-08`) : liste ordonnée des formats définis, rejet de `0` et des valeurs négatives, avertissement d'ordre non croissant (avec formats manquants, égalités, un seul format) ; l'aide `RG-SUG-04` (puces de format sans consommer d'emplacement de `RG-SUG-03`, absence de puce sans format) ;
+  - la portion en parts (`shared/utils/portion.js`, `RG-REC-05`) : modes disponibles selon `nombre_parts` et le poids total (Parts, Fraction, %, g), refus d'un nombre de parts nul, négatif ou décimal, conversion de `k` parts en fraction `k/N`, mode initial, présentation en « k parts » des portions de l'historique de dénominateur N, réouverture d'une ligne enregistrée ;
+  - les valeurs par part (`RG-REC-06`, `RG-CAL-01`) : recette ÷ N, plat préparé saisi pour le plat entier ou aux 100 g (× poids total ÷ 100 puis ÷ N), absence de résultat sans `nombre_parts`, aucun arrondi intermédiaire ;
   - la banque d'icônes (recherche sans accents, catégories, validation de la saisie libre) et les calories actives (lecture d'une saisie, valeurs limites, `0` par défaut) ;
   - l'indicateur de position des barres (`✓` / `↑` / `↓` sans écart chiffré, `RG-CIB-03`) et le libellé « consommé / cible » de l'énergie ;
   - le positionnement par rapport aux cibles nutritionnelles, bornes incluses, plages ouvertes, cibles par kg selon la date d'effet du poids et cibles en pourcentage de la référence énergétique, avec et sans calories actives (`RG-CIB-02`, `RG-CIB-03`, `RG-CIB-06`, `RG-ACT-03`).
@@ -515,6 +544,7 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
   - le type de prise obligatoire, l'unicité des priorités et du type par défaut ;
   - le refus de changer le caractère cuisinable d'un aliment utilisé, et l'acceptation d'un changement de rendement ;
   - la cohérence entre `etat_aliment` et le caractère cuisinable de l'aliment, et l'absence de rendement sur un aliment à état unique ;
+  - les formats et le nombre de parts : refus de `0` et des valeurs négatives dans `poids_format_*_g`, acceptation de `NULL` et d'un ordre non croissant (aucune contrainte d'ordre) ; refus d'un `nombre_parts` nul ou négatif ; `enregistrer_recette` avec et sans `nombre_parts` ; `importer_aliments` avec formats, sans formats, et en mise à jour avec clés absentes (formats existants conservés) ; la valeur `'FRACTION'` acceptée, `'PART'` refusée, et les lignes existantes migrées en `'FRACTION'` avec leurs numérateur et dénominateur inchangés ;
   - la suppression physique avec conservation de l'historique (`Élément supprimé`, valeur `0`, avertissement) ;
   - les calories actives (absence de ligne = `0`, `0` supprime la ligne, bornes, isolation entre utilisateurs) ;
   - les contraintes des cibles nutritionnelles (forme, base, bornes, énergie en valeur absolue) et l'unicité de `poids_reference` par date d'effet ;
@@ -539,5 +569,6 @@ Pour sécuriser l'ensemble du dispositif — l'accès aux données par utilisate
 | `NFR-SUP-MAINT-01` | Toute évolution de schéma, de contrainte ou de RLS passe par une nouvelle migration versionnée dans `supabase/migrations/`, sans réécrire l'historique appliqué. | Inspection des migrations + réinitialisation / application locale via Supabase CLI. |
 | `NFR-SUP-UI-01` | Chaque écran reste lisible et sans chevauchement de 320 à 430 px de large, texte agrandi jusqu'à 130 % : les lignes d'en-tête (titre + valeur) ne passent pas à la ligne, et une étiquette ne se positionne jamais à l'intérieur d'un élément dimensionné en pourcentage mais dans la zone qui le contient. | Avant chaque push : contrôle aux largeurs 360 et 393 px, police 130 % (outils de développement du navigateur), puis sur l'appareil réel (Samsung S23). Captures automatisées comparées (Playwright) : à outiller. |
 | `NFR-SUP-UI-02` | Les `Lignes compactes` (référentiel) mesurent 46 px de haut au plus pour une cible tactile de 44 px au moins ; l'`Écran d'item` laisse toujours visibles le champ actif et la barre d'action, clavier ouvert. | Contrôle à 360 et 393 px, police à 130 %, puis validation sur Samsung S23 (`CA-27`, `CA-30`). |
-| `NFR-SUP-UI-03` | Avec le clavier virtuel ouvert (environ 50 % de la hauteur de l'écran), l'`Écran d'item` garde visibles et atteignables, sans défiler : l'en-tête, la portion (contrôle de mode, champ, rail de puces), la note libre et le pied (valeurs résumées, Annuler, Mettre à jour). Le détail des valeurs est replié par défaut. | Contrôle à 360 et 393 px avec clavier ouvert, police à 130 %, puis validation sur Samsung S23 (`CA-27`). |
-| `NFR-SUP-UI-04` | Avec le clavier virtuel ouvert, la fiche aliment garde visibles l'en-tête, le panneau affiché (grille de valeurs complète : 4 lignes de 2 champs) et le pied (statut, Annuler, Enregistrer) ; un seul panneau est affiché à la fois (onglets, points, balayage) ; le champ actif n'est jamais masqué par le clavier ; touche « Suivant » dans l'ordre de `RG-REF-01`. | Contrôle à 360 et 393 px avec clavier ouvert, police à 130 %, puis validation sur Samsung S23. |
+| `NFR-SUP-UI-03` | Avec le clavier virtuel ouvert (environ 50 % de la hauteur de l'écran), l'`Écran d'item` garde visibles et atteignables, sans défiler : l'en-tête, la portion (contrôle de mode jusqu'à quatre modes, champ, rail de puces dont les puces de format ou de parts), la note libre et le pied (valeurs résumées, Annuler, Mettre à jour). Le détail des valeurs est replié par défaut. | Contrôle à 360 et 393 px avec clavier ouvert, police à 130 %, puis validation sur Samsung S23 (`CA-27`, `CA-35`). |
+| `NFR-SUP-UI-04` | Avec le clavier virtuel ouvert, la fiche aliment garde visibles l'en-tête, la ligne de quatre onglets sans troncature, le panneau affiché (grille de valeurs complète : 4 lignes de 2 champs ; grille des formats : 2 lignes de 3 champs) et le pied (statut, Annuler, Enregistrer) ; un seul panneau est affiché à la fois (onglets, points, balayage) ; le champ actif n'est jamais masqué par le clavier ; touche « Suivant » dans l'ordre de `RG-REF-01`. | Contrôle à 360 et 393 px avec clavier ouvert, police à 130 %, puis validation sur Samsung S23 (`CA-35`). |
+| `NFR-SUP-COMPAT-01` | Les évolutions de format et de schéma restent rétrocompatibles : un fichier d'import sans champs de format reste importable ; un fichier avec formats reste lisible par une version antérieure (champs ignorés) ; les prises, recettes et plats préparés existants gardent leurs portions et leurs valeurs ; seul le renommage de valeur `'PART'` → `'FRACTION'` touche des données existantes. | Tests d'import / export sur fichiers avec et sans formats (dont le fichier du Préparateur) ; tests SQL de migration sur des lignes existantes (`CA-34`). |

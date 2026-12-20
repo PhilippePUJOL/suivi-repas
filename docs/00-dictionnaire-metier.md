@@ -17,7 +17,7 @@
 
 ### Aliment
 - **Définition** : Élément alimentaire de référence figurant dans la table d'aliments, porteur de valeurs nutritionnelles (notamment aux 100 g) et pouvant être rattaché à une prise alimentaire ou entrer dans la composition d'une recette.
-- **Périmètre / Exclusions** : Désigne l'unité de base de la table d'aliments (y compris les matières grasses ou bases courantes lorsqu'elles sont saisies comme aliments). Ne désigne pas une *recette* ni un *plat préparé* pris dans son ensemble.
+- **Périmètre / Exclusions** : Désigne l'unité de base de la table d'aliments (y compris les matières grasses ou bases courantes lorsqu'elles sont saisies comme aliments). Peut porter jusqu'à cinq *formats* (XS à XL), poids de référence facultatifs qui aident à saisir sa portion en grammes. Ne désigne pas une *recette* ni un *plat préparé* pris dans son ensemble.
 - **Synonymes proscrits** : *Ingrédient*.
 
 ### Aliment non évalué
@@ -36,19 +36,34 @@
 - **Synonymes proscrits** : *Composant*, *Ingrédient*.
 
 ### Recette
-- **Définition** : Composition issue d'un travail en cuisine regroupant des aliments identifiés (chacun avec son poids et, pour un *aliment cuisinable*, son *état d'un aliment* à la pesée : Cru ou Cuit), associée facultativement à un *poids total net* et à des valeurs nutritionnelles portant sur l'ensemble de la recette, calculées à partir de ses aliments.
+- **Définition** : Composition issue d'un travail en cuisine regroupant des aliments identifiés (chacun avec son poids et, pour un *aliment cuisinable*, son *état d'un aliment* à la pesée : Cru ou Cuit), associée facultativement à un *poids total net*, à un *nombre de parts* et à des valeurs nutritionnelles portant sur l'ensemble de la recette, calculées à partir de ses aliments.
 - **Périmètre / Exclusions** : Repose sur une composition connue d'aliments, contrairement au *plat préparé*. Peut contenir des aliments non évalués (elle est alors un *élément partiellement évalué*). Ne porte pas d'*état d'un aliment* propre et n'inclut pas de notion de *recette hybride*.
 - **Synonymes proscrits** : *Recette hybride*, *Plat préparé*.
 
 ### Plat préparé
 - **Définition** : Élément tout prêt dont les valeurs nutritionnelles sont fournies directement, soit aux 100 g (son *poids total* devant alors être renseigné), soit pour le plat entier, sans que la composition détaillée en aliments soit connue ou utilisée pour le calcul.
-- **Périmètre / Exclusions** : Ne repose pas sur une liste d'aliments calculée et ne porte ni *état d'un aliment* ni index glycémique. Ne désigne pas une *recette* construite à partir d'aliments.
+- **Périmètre / Exclusions** : Ne repose pas sur une liste d'aliments calculée et ne porte ni *état d'un aliment* ni index glycémique. Peut porter, comme une *recette*, un *nombre de parts* facultatif. Ne désigne pas une *recette* construite à partir d'aliments.
 - **Synonymes proscrits** : *Recette*, *Recette hybride*.
 
 ### Portion
-- **Définition** : Quantité consommée d'un élément de prise alimentaire, exprimée en grammage pour un aliment ; en pourcentage ou en part divisible (ex. `1/4`, `1/15`) pour une recette ou un plat préparé, sans qu'aucun poids soit nécessaire ; ou en grammage pour une recette ou un plat préparé uniquement lorsque son poids total est connu. Une portion peut dépasser 100 % ou une part entière (ex. `150 %`, `3/2`).
-- **Périmètre / Exclusions** : Représente la quantité rattachée à une prise alimentaire donnée. Ne désigne pas l'élément de référence lui-même ni la valeur nutritionnelle globale d'une recette complète.
+- **Définition** : Quantité consommée d'un élément de prise alimentaire, exprimée en grammage pour un aliment (saisi directement ou rempli à partir d'un *format*, puis conservé en grammes) ; en pourcentage, en *fraction* (ex. `1/4`, `1/15`) ou en parts (lorsque le *nombre de parts* est défini) pour une recette ou un plat préparé, sans qu'aucun poids soit nécessaire ; ou en grammage pour une recette ou un plat préparé uniquement lorsque son poids total est connu. Une portion peut dépasser 100 % ou l'élément entier (ex. `150 %`, `3/2`).
+- **Périmètre / Exclusions** : Représente la quantité rattachée à une prise alimentaire donnée. Une portion en parts est conservée sous forme de fraction (`k/N`) ; une portion remplie par un format est conservée en grammes. Ne désigne pas l'élément de référence lui-même ni la valeur nutritionnelle globale d'une recette complète.
 - **Synonymes proscrits** : *Prorata*.
+
+### Fraction
+- **Définition** : Mode de saisie d'une portion de recette ou de plat préparé exprimé par un numérateur et un dénominateur entiers (ex. `1/4`, `1/15`, `3/2`), sans qu'aucun poids soit nécessaire.
+- **Périmètre / Exclusions** : Remplace l'ancien libellé « Part » de ce mode : le mot *part* désigne désormais une part d'un *nombre de parts*. C'est aussi la forme sous laquelle une portion en parts est conservée (`2` parts d'un gâteau de `8` parts = `2/8`). Ne désigne ni le pourcentage ni le grammage.
+- **Synonymes proscrits** : *Part divisible*, *Part* (pour ce mode).
+
+### Format
+- **Définition** : Poids de référence, en grammes, d'un aliment pour une taille donnée parmi cinq : **XS**, **S**, **M**, **L** et **XL** (ex. *pomme* : S `120` g, M `180` g, L `220` g). Chaque taille est facultative.
+- **Périmètre / Exclusions** : Aide à la saisie de la portion en grammes d'un aliment : choisir un format remplit le grammage, qui seul est conservé dans la prise alimentaire (jamais « 2 M »). Propre à l'aliment ; sans effet sur ses valeurs nutritionnelles ni sur son statut (*évalué* / *aliment non évalué*). Ne désigne ni une *portion*, ni le grammage par défaut d'une *base courante*, ni le *nombre de parts* d'une recette ou d'un plat préparé.
+- **Synonymes proscrits** : *Taille de portion*, *Part* (pour un aliment).
+
+### Nombre de parts
+- **Définition** : Nombre entier strictement positif, facultatif, de parts égales en lesquelles une recette ou un plat préparé est divisé ; une **part** vaut `1/N` de l'élément entier (ex. un gâteau de `8` parts).
+- **Périmètre / Exclusions** : Permet de saisir une portion en parts (ex. `2` parts, conservées comme la fraction `2/8`) et d'afficher les valeurs nutritionnelles **par part**. N'a aucun effet sur les valeurs nutritionnelles de l'élément entier ni sur les prises alimentaires déjà enregistrées. Ne s'applique pas à un aliment. Ne désigne ni une *fraction* ni un *format*.
+- **Synonymes proscrits** : *Nombre de portions*.
 
 ### Valeurs nutritionnelles
 - **Définition** : Ensemble des grandeurs nutritives associées à un élément ou une prise alimentaire : énergie/calories, lipides (dont acides gras saturés), glucides (dont sucres), protéines, fibres et sel (ordre d'affichage unique de l'application). L'index glycémique est inclus pour les aliments uniquement.

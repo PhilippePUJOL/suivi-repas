@@ -135,17 +135,19 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 * **Format complet** (détail) : les grandeurs dans l'ordre de `RG-REF-01` — Énergie, Lipides (dont acides gras saturés), Glucides (dont sucres), Protéines, Fibres, Sel — avec les sous-grandeurs en retrait. L'index glycémique n'apparaît que sur une ligne d'`Aliment` (jamais sur une recette, un plat préparé, une prise ou un agrégat, `RG-CAL-03`).
 * **Arrondis** (`RG-CAL-01`) : entier pour `kcal` et IG, une décimale pour les grammes. Séparateur décimal : virgule.
 * **Valeur non renseignée** : affichée `—` (tiret cadratin) dans une fiche d'aliment ou de plat préparé, distincte de `0` (`RG-REF-03`).
+* **Choix d'affichage d'une recette ou d'un plat préparé** (`RG-REC-06`) : contrôle segmenté de 40 px de haut, sur **une seule ligne**, placé au-dessus d'un **bloc de valeurs unique**. Choix : **Entière** (**Entier** pour un plat préparé), **Par part** et **aux 100 g** ; seuls les choix possibles apparaissent (*Par part* si le `Nombre de parts` est défini, *aux 100 g* si le `Poids total` est connu) ; avec moins de deux choix, aucun contrôle (valeurs entières seules). Choix par défaut : *Par part* si défini, sinon *Entière* ; il n'est pas mémorisé (réinitialisé à chaque ouverture de la fiche). Le titre du bloc rappelle le choix (« Valeurs par part (÷ 8) »). Le bloc complet (ci-dessus) s'affiche à l'identique pour chaque choix, indicateur d'incomplétude compris.
 
 ### 4.4. Sélecteur de `Portion`
 
 * Brique unique utilisée dans E-04 (ligne de prise) et dans les fiches de recette (poids des aliments).
-* **Modes** (`RG-REC-03`) présentés en contrôle segmenté :
+* **Modes** (`RG-REC-03`, `RG-REC-05`) présentés en contrôle segmenté :
   * `Aliment` : `g` uniquement (le contrôle segmenté n'est pas affiché).
-  * `Recette` / `Plat préparé` : `%` et `Part` toujours ; `g` présent **uniquement si le `Poids total` est renseigné**, sinon absent (pas grisé) pour éviter toute confusion (`CA-11`).
-* **Saisie** : `g` et `%` via pavé numérique décimal ; `Part` via deux champs numérateur / dénominateur (ex. `1` / `4`) avec raccourcis `1/2`, `1/3`, `1/4`. Les valeurs supérieures à 100 % ou à une part entière sont acceptées (ex. `150 %`, `3/2`).
-* **Suggestions** (`RG-SUG-03`) : jusqu'à 5 puces de portions au-dessus du champ (ex. `120 g`, `1/4`, `50 %`) ; un tap remplit le mode et la valeur. Pour une `Base courante` sans historique, la première puce est son grammage par défaut.
-* **Mode initial** : **[Proposition]** celui de la première portion suggérée ; à défaut, `g` pour un aliment et `Part` pour une recette ou un plat préparé.
-* **Réalisation (MVP)** : dans l'`Écran d'item`, le sélecteur est compact (contrôle segmenté et champs) ; les raccourcis `1/2`, `1/3`, `1/4` et les puces de portions suggérées sont proposés dans cet écran (5.4.2). Une portion incomplète fait compter la ligne pour `0` à l'écran et bloque l'enregistrement avec un motif.
+  * `Recette` / `Plat préparé` : `Fraction` et `%` toujours ; `g` présent **uniquement si le `Poids total` est renseigné**, sinon absent (pas grisé) pour éviter toute confusion (`CA-11`) ; **`Parts`** présent **uniquement si le `Nombre de parts` est défini**, sinon absent (pas grisé), et alors placé en premier. Ordre d'affichage : Parts, Fraction, %, g.
+* **Saisie** : `g` et `%` via pavé numérique décimal ; `Fraction` via deux champs numérateur / dénominateur (ex. `1` / `4`) avec raccourcis `1/2`, `1/3`, `1/4` ; `Parts` via **un seul champ entier** (pavé numérique entier, sans virgule) suivi du dénominateur fixe en lecture seule (« parts sur 8 », « part sur 8 » pour `1`) et des raccourcis « 1 part » et « 2 parts » (`RG-REC-05`). Les valeurs supérieures à 100 % ou à l'élément entier sont acceptées (ex. `150 %`, `3/2`, `10` parts sur `8`). Une portion en parts est convertie à l'enregistrement en fraction `k/N`, une portion remplie par un format en grammes : la prise ne garde jamais « M » ni « 2 parts ».
+* **Formats** (`RG-SUG-04`) : pour un aliment qui en possède, une puce par format défini, de XS à XL, libellée « M · 120 g » (taille en gras) ; un tap remplit le champ des grammes, qui reste modifiable. Aucun multiplicateur (« 1,5 M »). Ces puces forment un groupe à part, distinct des suggestions : elles n'en consomment aucun des 5 emplacements.
+* **Suggestions** (`RG-SUG-03`) : jusqu'à 5 puces de portions du mode courant (ex. `120 g`, `1/4`, `50 %`, `3 parts`) ; un tap remplit le mode et la valeur. Pour une `Base courante` sans historique, la première puce est son grammage par défaut.
+* **Mode initial** : **[Proposition]** celui de la première portion suggérée ; à défaut, `g` pour un aliment, `Parts` pour une recette ou un plat préparé dont le nombre de parts est défini, `Fraction` pour les autres. À la réouverture d'une ligne enregistrée, `Parts` est rétabli si sa fraction a pour dénominateur le nombre de parts actuel, sinon la portion s'affiche en `Fraction`.
+* **Réalisation (MVP)** : dans l'`Écran d'item`, le sélecteur est compact (contrôle segmenté et champs sur une ligne) ; les raccourcis, les puces de format et les puces de portions suggérées sont réunis dans un seul `Rail` sous cette ligne (4.14, 4.15 et 5.4.2). Une portion incomplète fait compter la ligne pour `0` à l'écran et bloque l'enregistrement avec un motif.
 
 ### 4.5. Recherche unifiée
 
@@ -240,6 +242,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 * **Rôle** : composant unique pour toute rangée de puces qui défile horizontalement (Suggestions de la saisie, catégories du sélecteur d'icône). Il rend le défilement visible.
 * **Structure** : carte (surface, bordure, rayon moyen) contenant, de haut en bas, un titre facultatif avec un compte facultatif, la rangée de puces, puis une piste de position.
+* **Groupes** : un Rail peut réunir deux groupes de puces séparés par un filet vertical de 1 px (ex. puces de format, puis portions suggérées, 4.15) ; fondu, piste et amorce portent sur l'ensemble de la rangée. Les puces d'un groupe de formats ont un fond teinté, un libellé complet (« M · 120 g ») et la taille en gras.
 * **Fondu de bord** : un fondu de 32 px apparaît du côté où il reste des puces : à droite au départ, des deux côtés au milieu, à gauche seulement en bout de rangée. Sans débordement, aucun fondu.
 * **Piste de position** : barre de 48 px sous la rangée, curseur de largeur proportionnelle (au moins 20 %), masquée sans débordement.
 * **Amorce** : à l'affichage, les puces glissent une seule fois de 28 px vers la gauche puis reviennent. Avec `prefers-reduced-motion`, aucune animation.
@@ -252,7 +255,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Ligne compacte** : 46 px de haut, une seule ligne : icône ou heure, nom, valeur principale à droite ; au plus un indicateur de statut (point ambre pour un `Aliment non évalué`). Cible tactile = la ligne entière. Badges, note libre, rendement et ⓘ ne figurent plus sur la ligne.
 * **Écran d'item** : écran plein ouvert au tap d'une ligne d'élément de prise (ou après la recherche, pour un ajout). **Conçu pour la moitié haute de l'écran** : le clavier virtuel en occupe environ la moitié, et tout l'essentiel doit rester visible et atteignable sans défiler (`NFR-SUP-UI-03`).
   * **En-tête d'une ligne (48 px)** : icône de nature (recette, plat préparé) et nom, badge d'incomplétude éventuel, ⋮ (**Modifier dans le référentiel** ; **Retirer de la prise** pour un élément déjà présent ; règle générique `RG-LST-07`) et ✕. **Modifier dans le référentiel** ouvre la fiche de l'aliment, de la recette ou du plat préparé en édition par-dessus l'écran ; à son enregistrement, la fiche se ferme et l'écran d'item se rouvre avec les saisies en cours et l'élément à jour.
-  * **Portion sur une ligne, puis un Rail** : sur une seule ligne, le contrôle segmenté à gauche (**Part / % / g** pour une recette ou un plat préparé ; **Cru / Cuit** pour un aliment cuisinable, aucun présélectionné) et le champ de saisie à droite (« 1 / 6 », pourcentage ou grammes) ; un aliment à état unique n'a que le champ des grammes. Dessous, un **`Rail`** pleine largeur (4.14 : carte bordée, fondu de bord, piste de position) réunit les raccourcis de parts (1/2, 1/3, 1/4, en mode Part seulement) et les **portions suggérées du mode courant** (`RG-SUG-03`) : passer de Part à % ou à g change les suggestions. Rail masqué sans suggestion. Cibles tactiles de 40 px au moins pour les puces et champs, 44 px pour les boutons d'action. Si la ligne ne tient pas (police agrandie), le champ passe dessous.
+  * **Portion sur une ligne, puis un Rail** : sur une seule ligne, le contrôle segmenté à gauche (**Parts** si le nombre de parts est défini, **Fraction**, **%**, **g** pour une recette ou un plat préparé, `g` seulement avec un poids total ; **Cru / Cuit** pour un aliment cuisinable, aucun présélectionné) et le champ de saisie à droite (« 1 / 6 », nombre de parts, pourcentage ou grammes) ; un aliment à état unique n'a que le champ des grammes. Dessous, un **`Rail`** pleine largeur (4.14 : carte bordée, fondu de bord, piste de position) réunit, **dans cet ordre**, (1) les puces d'aide du mode courant : **puces de format** « M · 120 g » pour un aliment qui en a (`RG-SUG-04`), raccourcis 1/2, 1/3, 1/4 en mode Fraction, « 1 part » et « 2 parts » en mode Parts ; (2) un filet vertical ; (3) les **portions suggérées du mode courant** (`RG-SUG-03`, jusqu'à 5, indépendantes des formats) : changer de mode change le contenu du Rail. Formats et parts ne créent **aucune ligne supplémentaire** : ils prennent place dans le Rail déjà prévu (`NFR-SUP-UI-03`). Rail masqué sans puce. Cibles tactiles de 40 px au moins pour les puces et champs, 44 px pour les boutons d'action. Si la ligne ne tient pas (police agrandie, quatre modes), le champ passe dessous ; ce cas est à contrôler à 360 px et 130 % (O-3).
   * **Note libre sur une ligne** : le libellé est dans le placeholder (« Note libre : ex. poêlé, fait maison »).
   * Lien **Compléter l'aliment** le cas échéant ; avertissements (rendement de cuisson, doublon) sous les champs.
   * **Détail des valeurs de la portion replié** (« ▸ Détail des valeurs de la portion ») : il ne s'ouvre qu'à la demande.
@@ -326,7 +329,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
    * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 »), sans bouton d'action visible : les actions sont déclenchées par glissement de la carte (vers la gauche **Modifier**, vers la droite **Copier**, 4.12, `F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
-   * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
+   * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` telle que conservée (« 150 g », « 1/4 », « 50 % » ; jamais un format ni un nombre de parts, `RG-REC-06`), `Note libre` en sous-titre, énergie, badges ;
    * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2)  ; pour une **recette** (non supprimée), l'action **Voir la recette** ouvre la feuille de la recette en **consultation** (5.5.3), sans quitter le journal : la croix ✕ ou le bouton retour y ramène, et le journal est rechargé si la recette a été modifiée. Aucune action pour un aliment, un plat préparé ou un élément supprimé ;
    * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) ; les glissements restent possibles ;
    * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
@@ -371,7 +374,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le nom d'une ligne existante (`F-EDIT-04`) ; la portion et l'état ne sont plus modifiables sur la ligne (`RG-LST-01`) : écran plein à barre d'action fixe, valeurs de la portion rattachées en bas (4.15) :
 * nom de l'élément et badges ; pour un aliment non évalué, lien **Compléter l'aliment** (5.4.4) ;
 * **état à la pesée** (aliment cuisinable seulement, `RG-ETAT-02`, `CA-04`) : puces **Cru** / **Cuit**, aucune présélectionnée, choix obligatoire ; aucune puce pour un aliment à état unique. Si l'aliment n'a pas de rendement de cuisson et que **Cuit** est choisi, une aide s'affiche sous les puces : « Rendement de cuisson non renseigné : cette ligne compte pour 0. » avec le lien **Renseigner le rendement** (5.4.4) ;
-* **`Portion`** : sélecteur de portion avec suggestions (4.4, `RG-SUG-03`) ;
+* **`Portion`** : sélecteur de portion avec suggestions (4.4, `RG-SUG-03`), puces de format pour un aliment et parts pour une recette ou un plat préparé dont le nombre de parts est défini (`RG-SUG-04`) ;
 * **`Note libre`** : champ texte court facultatif, placeholder « ex. poêlé, fait maison » (`RG-ETAT-04`) ;
 * aperçu des valeurs de la portion (bloc complet, IG pour un aliment) ;
 * boutons **Ajouter** (ou **Mettre à jour**) et, en édition, **Retirer de la prise**.
@@ -429,7 +432,7 @@ Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre 
 * **Restauration** (`RG-SUP-04`) : avec le filtre « Éléments archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (glissement à droite ; également présente dans le ⋮ de sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
 
 #### 5.5.2. Fiche aliment (`F-CAT-01`, `RG-REF-*`, `RG-ETAT-*`)
-**Disposition avec clavier ouvert (`NFR-SUP-UI-04`)** : la fiche est organisée en **trois panneaux, un seul visible à la fois**, atteints par une **ligne d'onglets de 38 px** sous l'en-tête (**Identité**, **Valeurs** avec une pastille ambre du nombre de valeurs manquantes, **Autres**), par des **points de carrousel** sous le panneau et par un **balayage horizontal** (ignoré pour un geste surtout vertical). **Identité** : nom, icône, contrôle Cuisson et champ Rendement sur la même ligne, lien « Calculer le rendement à partir d'une pesée… ». **Valeurs** : grille à 2 colonnes, libellés courts sur une seule ligne, sans bouton d'effacement (Énergie / Sel, Lipides / Saturés, Glucides / Sucres, Protéines / Fibres ; la valeur cuite calculée est une ligne de texte sous le champ ; l'`IG` n'est plus saisi dans la fiche, il reste en base et est conservé à l'enregistrement). **Autres** : interrupteur « non évalué », source, référence externe, base courante et grammage. À la création, le panneau Identité est affiché ; à la modification, le panneau Valeurs. La touche **Suivant** du clavier enchaîne les champs dans l'ordre d'affichage (écart assumé avec l'ordre de `RG-REF-01`, sans effet sur les données) en changeant de panneau si besoin ; le champ actif est amené au centre de la zone visible. En-tête de 48 px : titre, **badge de statut** `Évalué` / `Non évalué` (et `Archivé`), pastille ronde **M** (Manuel) si « Marquer non évalué » est cochée (sans texte ajouté ; la liste des valeurs manquantes est portée par la pastille de l'onglet Valeurs), ⋮ (**Archiver** ou **Restaurer**, **Supprimer…**, `RG-LST-07`) et ✕ ; pied fixe : Annuler / Enregistrer. Libellés courts du panneau Autres sur une ligne : « Marquer non évalué », « Base courante », « Référence externe ». Les puces ci-dessous décrivent le contenu des blocs.
+**Disposition avec clavier ouvert (`NFR-SUP-UI-04`)** : la fiche est organisée en **quatre panneaux, un seul visible à la fois**, atteints par une **ligne d'onglets de 38 px** sous l'en-tête (**Identité**, **Valeurs** avec une pastille ambre du nombre de valeurs manquantes, **Formats**, **Autres**), par des **points de carrousel** sous le panneau et par un **balayage horizontal** (ignoré pour un geste surtout vertical). **Identité** : nom, icône, contrôle Cuisson et champ Rendement sur la même ligne, lien « Calculer le rendement à partir d'une pesée… ». **Valeurs** : grille à 2 colonnes, libellés courts sur une seule ligne, sans bouton d'effacement (Énergie / Sel, Lipides / Saturés, Glucides / Sucres, Protéines / Fibres ; la valeur cuite calculée est une ligne de texte sous le champ ; l'`IG` n'est plus saisi dans la fiche, il reste en base et est conservé à l'enregistrement). **Formats** (`RG-REF-08`) : cinq champs facultatifs XS, S, M, L, XL (poids en g, décimal) en grille de **3 colonnes sur deux lignes** (XS, S, M puis L, XL), étiquette de taille au-dessus de chaque champ, sans bouton d'effacement ; une ligne d'aide et, sous la grille, l'avertissement d'ordre non bloquant ; pas de pastille (champs facultatifs). **Autres** : interrupteur « non évalué », source, référence externe, base courante et grammage. À la création, le panneau Identité est affiché ; à la modification, le panneau Valeurs. La touche **Suivant** du clavier enchaîne les champs dans l'ordre d'affichage (écart assumé avec l'ordre de `RG-REF-01`, sans effet sur les données) en changeant de panneau si besoin ; le champ actif est amené au centre de la zone visible. En-tête de 48 px : titre, **badge de statut** `Évalué` / `Non évalué` (et `Archivé`), pastille ronde **M** (Manuel) si « Marquer non évalué » est cochée (sans texte ajouté ; la liste des valeurs manquantes est portée par la pastille de l'onglet Valeurs), ⋮ (**Archiver** ou **Restaurer**, **Supprimer…**, `RG-LST-07`) et ✕ ; pied fixe : Annuler / Enregistrer. Libellés courts du panneau Autres sur une ligne : « Marquer non évalué », « Base courante », « Référence externe ». Les puces ci-dessous décrivent le contenu des blocs.
 * Nom, icône facultative (sélecteur d'icône, 4.11).
 * **Statut** : badge `Évalué` ou `Non évalué` calculé automatiquement (`RG-REF-04`), avec la liste des valeurs manquantes (« Manquent : fibres, rendement de cuisson » ; l'IG n'en fait pas partie, `RG-REF-04`) ; interrupteur **« Marquer comme non évalué (estimation à vérifier) »** pour la dérogation manuelle (`CA-05`).
 * **Cuisson** : contrôle segmenté **« Se cuisine »** / **« État unique »** (`RG-ETAT-01`). Si l'aliment est utilisé dans une prise alimentaire ou une recette, le contrôle porte un cadenas et ne peut pas être changé ; l'explication s'affiche au tap : « Cet aliment est utilisé dans 3 prises alimentaires. Pour ne plus l'utiliser, archivez-le. » (`RG-ETAT-05`, `CA-14`).
@@ -437,6 +440,7 @@ Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre 
 * **Valeurs aux 100 g** : un seul bloc avec les 9 grandeurs de `RG-REF-01`, intitulé « Valeurs aux 100 g (cru) » pour un aliment qui se cuisine et « Valeurs aux 100 g » sinon. Pour un aliment qui se cuisine dont le rendement est renseigné, une colonne en lecture seule affiche à côté les valeurs aux 100 g cuit calculées (valeur crue ÷ rendement). Champ vide = non renseigné (`—`), distinct de `0` (`RG-REF-03`) ; un bouton d'effacement remet un champ à vide. L'IG est facultatif et sans effet sur le statut.
 * **Source et référence externe** : deux champs texte informatifs (repliés par défaut), modifiables dans la fiche ; sans effet sur le statut ni sur les calculs.
 * **Base courante** : case « Base courante » et, lorsqu'elle est cochée, champ « Grammage par défaut (g) » facultatif, enregistrés avec l'aliment (`RG-REF-06`) ; E-06 reste disponible pour gérer la liste.
+* **Formats** (`RG-REF-08`) : cinq champs facultatifs « XS », « S », « M », « L », « XL » (poids de référence en g, strictement positifs), aide « Poids de référence : un tap les reporte dans la portion à la saisie. » ; si les formats renseignés ne croissent pas de XS à XL : « Les formats ne sont pas dans l'ordre croissant. » (avertissement, l'enregistrement reste possible). Sans effet sur le statut ni sur les valeurs.
 * Actions : **Enregistrer**, **Archiver** / **Supprimer** (dialogue 4.6).
 
 #### 5.5.3. Fiche recette (`F-CAT-02`, `RG-REC-01`)
@@ -446,11 +450,11 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 **Mode consultation** (par défaut pour une recette existante) :
 * Titre = nom de la recette, badge `Archivée` le cas échéant, croix ✕ (et bouton retour) pour revenir à l'écran d'origine.
 * Aliments, une ligne chacun, **de même structure que les lignes de la liste du Référentiel** (5.5.1) : à gauche icône + nom ; à droite, en texte secondaire, le poids (« 150 g ») puis l'énergie (« 230 kcal ») ; en seconde ligne les badges `Cru` / `Cuit` (seulement pour un aliment qui se cuisine) et `Non évalué` le cas échéant. Une ligne d'élément supprimé affiche « Élément supprimé » en italique. Un tap déplie les valeurs de la ligne sous elle (comme dans le Référentiel). Pas de glissement.
-* Poids total net s'il est renseigné ; valeurs calculées : recette entière et, si le poids total net est renseigné, aux 100 g ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause (`RG-CAL-05`).
+* Poids total net et nombre de parts s'ils sont renseignés (sur une ligne) ; valeurs calculées : **choix d'affichage** Entière / Par part / aux 100 g (4.3, `RG-REC-06`) au-dessus d'un seul bloc de valeurs, *Par part* par défaut si le nombre de parts est défini, sinon *Entière* ; pas d'IG ; badge `Partiellement évalué` et liste des aliments en cause (`RG-CAL-05`).
 * Bouton **Modifier** en pied : bascule la même feuille en édition, **sans avertissement**.
 
 **Mode édition** (création : directement) :
-* Nom ; **Poids total net** (facultatif, aide « Renseignez-le pour pouvoir saisir une portion en grammes. »).
+* Nom ; sur une même ligne, deux champs côte à côte, étiquette au-dessus de chacun : **Poids total net (g)** et **Nombre de parts**, tous deux facultatifs (le second passe sous le premier si la ligne ne tient pas, police agrandie) ; le nombre de parts n'accepte que des entiers strictement positifs (`RG-REC-05`) ; aide commune sous la ligne : « Poids total : portion en grammes. Nombre de parts : portion en parts et valeurs par part. » Les valeurs calculées en pied suivent le même choix d'affichage (4.3), recalculées à chaque modification.
 * Aliments : même ligne qu'en consultation (icône + nom, poids, énergie, badges) ; « poids à saisir » en texte secondaire à la place du poids s'il est vide. Le **tap** ouvre une petite feuille reprenant le champ **Poids (g)** et, pour un aliment qui se cuisine, le choix **Cru / Cuit** (pas d'état présélectionné, `RG-ETAT-02`). Le **glissement à gauche** révèle **Retirer** (4.12). Un aliment ajouté ouvre aussitôt cette petite feuille ; si elle est quittée sans poids, la ligne est retirée. Une ligne d'aliment supprimé affiche « Élément supprimé ».
 * Ajout via la recherche unifiée restreinte aux aliments, avec création d'un aliment à la volée (5.4.4, `RG-REF-02`).
 * Pied : **Annuler** et **Enregistrer** (« Créer la recette » en création). **Annuler** sur une recette existante demande « Abandonner les modifications en cours ? » seulement si elle a changé, puis revient en consultation ; en création, il ferme la feuille. La croix ✕ et le retour ferment la feuille (même confirmation).
@@ -462,14 +466,16 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 * Nom.
 * **Base des valeurs** : contrôle segmenté **« Aux 100 g »** / **« Pour le plat entier »**.
 * **Poids total** : obligatoire avec « Aux 100 g » (enregistrement bloqué avec message sinon), facultatif avec « Pour le plat entier ».
+* **Nombre de parts** : facultatif, sur la même ligne que le poids total (champs côte à côte, étiquette au-dessus), entier strictement positif (`RG-REC-05`).
 * 8 grandeurs (sans IG), champs vides distincts de `0` ; badge `Partiellement évalué` si une valeur manque.
+* **Valeurs calculées** : sous la grille de saisie, sous le titre « Valeurs calculées », le **choix d'affichage** Entier / Par part / aux 100 g (4.3, `RG-REC-06`) ; pour un plat saisi aux 100 g, *Entier* = valeurs × poids total ÷ 100 et *Par part* = *Entier* ÷ nombre de parts. Il ne se confond pas avec le contrôle « Base des valeurs » de la saisie, en haut de la fiche.
 * Actions : **Enregistrer**, **Archiver** / **Supprimer**.
 
 #### 5.5.5. Import / Export (`F-CAT-04`, `RG-REF-07`)
 * **Exporter** : choix du format **JSON** ou **CSV**, puis téléchargement d'un fichier nommé avec le `Mandant` et la date (ex. `aliments-REAL-2026-11-24.json`).
 * **Importer** :
   1. sélection d'un fichier JSON ou CSV ;
-  2. écran de **prévisualisation** : nombre d'aliments lus, erreurs bloquantes par ligne (format, nom manquant, valeur négative ou non numérique, rendement nul ou négatif, rendement renseigné sur un aliment à état unique, changement du caractère cuisinable d'un aliment déjà utilisé), aliments qui seront `Non évalué` ;
+  2. écran de **prévisualisation** : nombre d'aliments lus, erreurs bloquantes par ligne (format, nom manquant, valeur négative ou non numérique (un format nul ou négatif compris), rendement nul ou négatif, rendement renseigné sur un aliment à état unique, changement du caractère cuisinable d'un aliment déjà utilisé), aliments qui seront `Non évalué`, avertissement non bloquant pour des formats qui ne croissent pas de XS à XL ;
   3. **doublons de nom** : pour chacun, choix **Ignorer**, **Mettre à jour** ou **Créer** ; une action « Appliquer à tous les doublons » évite la saisie répétée ;
   4. **Importer** puis compte-rendu (« 42 créés, 3 mis à jour, 2 ignorés, 5 non évalués »).
 * L'import se fait toujours dans le `Mandant` actif, rappelé en tête de l'écran de prévisualisation.
@@ -570,7 +576,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 1. E-05 → `+` → **Créer une recette**.
 2. Nom « Gâteau au yaourt » ; ajout des aliments avec poids et états ; poids total net laissé vide.
 3. **Enregistrer** : valeurs de la recette entière affichées, pas de valeurs aux 100 g.
-4. E-04 : recherche « gâteau » → `Écran d'item` : modes `%` et `Part` seuls (pas de `g`) → `Part` `1/8` → **Ajouter** → **Enregistrer**.
+4. E-04 : recherche « gâteau » → `Écran d'item` : modes `Fraction` et `%` seuls (pas de `g`, pas de `Parts` sans nombre de parts) → `Fraction` `1/8` → **Ajouter** → **Enregistrer**.
 5. Variante plat préparé : *Lasagnes surgelées* « Pour le plat entier » sans poids total → consommées en `1/2` ; avec « Aux 100 g » et poids total `400 g`, le mode `g` est proposé.
 6. Variante : portion `150 %` acceptée.
 
@@ -609,6 +615,14 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 5. Une journée contenant un aliment non évalué affiche la barre accompagnée de l'indicateur d'incomplétude.
 
 *Critères* : `CA-16`.
+
+### P-12 — Saisir un aliment par format et une recette en parts
+1. E-05 → fiche *Pomme* → onglet **Formats** : S `120`, M `180`, L `220` → **Enregistrer** (si M était inférieur à S, avertissement d'ordre sans blocage).
+2. E-04 : recherche « pomme » → `Écran d'item` : le Rail affiche « S · 120 g », « M · 180 g », « L · 220 g », puis les portions suggérées → tap sur M (`180`), ajusté à `270` au clavier → **Ajouter** : la ligne affiche « 270 g ».
+3. E-05 → recette *Gâteau au yaourt* → **Modifier** → **Nombre de parts** `8` → **Enregistrer** : la consultation affiche les valeurs « Par part » par défaut ; le choix Entière / aux 100 g reste disponible (aux 100 g si le poids total net est renseigné).
+4. E-04 : *Gâteau au yaourt* → `Écran d'item` en mode Parts → puce « 2 parts » → **Ajouter** : la ligne affiche « 2/8 ».
+
+*Critères* : `CA-31` à `CA-33`, `CA-35`.
 
 ---
 
@@ -654,6 +668,7 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 | `F-JRN-01` à `03`, `RG-LST-01` à `07` | E-03 (5.3), 4.12, 4.15, 5.4.1, 5.4.2, 5.5.1 |
 | `F-EDIT-01` à `06` | E-04 (5.4), 4.4, 4.5, 4.13 |
 | `F-CAT-01` à `04` | E-05 (5.5), 4.6 |
+| `RG-REF-08`, `RG-REC-05`, `RG-REC-06`, `RG-SUG-04` | 4.3, 4.4, 4.14, 4.15, 5.4.2, 5.5.2 à 5.5.5 |
 | `F-CFG-01` à `04` | E-06 (5.6) |
 
 ### 9.2. Critères d'acceptation → parcours
@@ -679,6 +694,11 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 | `CA-17` | 4.4, 5.4.3, 5.5.5 |
 | `CA-18` | 4.3 |
 | `CA-24` | 4.13, 5.4.6 |
+| `CA-31` | P-12, 4.4, 4.15, 5.5.2 |
+| `CA-32` | P-06, P-12, 4.4, 4.15 |
+| `CA-33` | P-12, 4.3, 5.5.3, 5.5.4 |
+| `CA-34` | 5.5.5 |
+| `CA-35` | 4.15, 5.5.2, 5.5.3, 5.5.4 |
 
 ---
 
@@ -709,9 +729,11 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec l'action « Rétablir les cibles de départ » du menu du bouton flottant (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |
 | **Q18** | Reconnexion à chaque ouverture. | Session conservée sur l'appareil (Google sollicité seulement à la première connexion ou après déconnexion) ; dernier `Mandant` mémorisé et rouvert automatiquement ; changement de `Mandant` depuis E-06 sans nouvelle authentification (validé le 27/11/2026). | `00` *Mandant* ; `01` §3.1 ; `RG-MND-02`, `RG-MND-04`, `F-AUTH-01`, `F-AUTH-03`, `F-CFG-03`, `CA-01` ; `04` §4.1, §5 |
 | **Q19** | Harmoniser actions de liste et édition (20/12/2026). | Plus d'édition dans une liste : `Écran d'item` obligatoire ; journal inchangé dans son affichage (premier essai avec modes Édition / Analyse et boutons ＋ ✎ abandonné : trop à l'étroit) ; glissements déclenchés en fin de geste (journal : droite = Copier, gauche court = Modifier, gauche long = Supprimer ; saisie : gauche = Retirer), menus ⋮ en équivalent (Supprimer la prise, Retirer de la prise), ajout d'éléments dans l'écran d'édition ; saisie : lignes identiques aux éléments du journal, pied inchangé ; référentiel : `Ligne compacte`, tap et glissement inchangés (4.12, 4.15, 5.3, 5.4, 5.5.1). | `RG-LST-01` à `07`, `CA-27` à `CA-30` ; `04` `NFR-SUP-UI-02` |
+| **Q20** | Format d'aliment et nombre de parts (20/12/2026). | Aide à la saisie de la quantité : un aliment peut porter cinq formats XS à XL (poids de référence en g) proposés en puces dans l'`Écran d'item` ; une recette ou un plat préparé peut porter un nombre de parts, saisi en parts (conservées en fraction `k/N`) et affiché par part (choix Entière / Par part / aux 100 g). Le mode « Part » (`a/b`) est renommé « Fraction ». Pas de multiplicateur de format (« 1,5 M »), pas de demi-part, pas de migration de l'historique. Adaptation aux écrans actuels : formats et parts dans le Rail unique de l'`Écran d'item` (aucune ligne ajoutée), quatrième panneau **Formats** de la fiche aliment, nombre de parts à côté du poids total dans les fiches recette et plat préparé, choix d'affichage en contrôle segmenté (4.3). | `RG-REF-08`, `RG-REC-05`, `RG-REC-06`, `RG-SUG-04`, `CA-31` à `CA-35` ; `00` *Format*, *Nombre de parts*, *Fraction* ; `04` §3.3, §3.4, §3.5, §3.8 |
 | **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne (**remplacé par Q19** : écran d'item), total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
 
 ### 10.2. Points ouverts
 
 * **O-1 — Grammage d'une base courante** (5.6.2) : encore « modifiable en ligne » dans le texte et dans le code ; à aligner sur `RG-LST-01` (écran d'item) dans un second temps.
 * **O-2 — Enregistrer en modification** : la saisie se ferme après Enregistrer (5.4.5, inchangé, décision de Philippe du 20/12/2026) ; à réévaluer après usage du nouveau parcours.
+* **O-3 — Place sur mobile des formats et des parts** (4.4, 4.15, 5.5.2) : à valider sur le Samsung S23 (360 et 393 px, police à 130 %, clavier ouvert, `CA-35`). Repli prévu si cela ne tient pas : (1) les quatre modes Parts / Fraction / % / g de l'`Écran d'item` → pas de mode Parts propre, les puces « 1 part » et « 2 parts » étant proposées dans le mode Fraction ; (2) les puces de format dans le Rail unique → rangée de formats distincte au-dessus du Rail ; (3) les quatre onglets de la fiche aliment → formats ramenés dans le panneau Autres.
