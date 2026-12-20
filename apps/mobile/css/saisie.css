@@ -72,3 +72,29 @@
 .carte-lignes-saisie .ligne-element-saisie:first-child { border-top: 0; }
 .carte-lignes-saisie .ligne-detail.cliquable { border-top: 0; }
 .carte-lignes-saisie .avertissement { padding: 0 var(--espace-3) var(--espace-2); margin: 0; }
+
+/* Écran d'item compact : tout l'essentiel tient dans la moitié haute de l'écran quand le clavier est ouvert
+   (docs/03 §4.15). En-tête d'une ligne, portion sur 2 lignes, note sur 1 ligne, détail replié, pied de 2 lignes. */
+.ecran-item { gap: var(--espace-2); padding-top: var(--espace-2); }
+.ecran-item .ligne--espacee { flex-wrap: nowrap; min-height: 48px; }
+.ecran-item .titre-item { margin: 0; min-width: 0; flex: 1; font-size: var(--taille-m, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecran-item .ligne--espacee .ligne { flex-shrink: 0; gap: var(--espace-1); }
+.ecran-item .pile--serre { display: flex; flex-direction: column; gap: var(--espace-1); }
+.ecran-item .segmente { display: flex; width: 100%; }
+.ecran-item .segmente button { flex: 1; min-height: 40px; }
+.ecran-item .saisie { min-height: 40px; }
+.ecran-item .selecteur-portion--compact { gap: var(--espace-2); }
+.ecran-item .selecteur-portion__ligne { display: flex; align-items: center; gap: var(--espace-2); min-width: 0; }
+.ecran-item .selecteur-portion__ligne .portion { width: 84px; }
+.ecran-item .selecteur-portion__ligne .portion--part { width: 56px; }
+.ecran-item .selecteur-portion__ligne > .ligne { flex-shrink: 0; gap: var(--espace-1); }
+.ecran-item .rail-portion {
+  display: flex; align-items: center; gap: var(--espace-2); flex: 1; min-width: 0; overflow-x: auto;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.ecran-item .rail-portion::-webkit-scrollbar { display: none; }
+.ecran-item .rail-portion .puces, .ecran-item .rail-portion .portions-suggerees { display: flex; flex-wrap: nowrap; padding: 0; gap: var(--espace-2); }
+.ecran-item .rail-portion .puce { flex: 0 0 auto; white-space: nowrap; min-height: 40px; padding: 0 var(--espace-3); }
+.ecran-item .detail-valeurs summary { min-height: 32px; display: flex; align-items: center; color: var(--couleur-principale); font-size: var(--taille-s); cursor: pointer; }
+.ecran-item .pied-item .barre-actions { padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
+.ecran-item .valeurs-portion { padding-top: var(--espace-1); padding-bottom: var(--espace-1); }

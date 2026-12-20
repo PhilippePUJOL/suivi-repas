@@ -20,12 +20,14 @@ const valeurNombre = (texte) => {
  * @param {Function} p.surChangement appelé après chaque modification de la portion
  * @param {string} [p.nom] nom de l'élément, pour les libellés accessibles
  * @param {boolean} [p.avecRaccourcis] raccourcis 1/2, 1/3, 1/4 (feuille d'élément) ; absents de la ligne pour la garder compacte
+ * @param {boolean} [p.compact] écran d'item avec clavier ouvert : champs sur une ligne, raccourcis et suggestions réunis dans un rail défilable à droite
  */
-export function selecteurPortion({ ligne, suggestions = null, surChangement, nom = 'élément', avecRaccourcis = true }) {
+export function selecteurPortion({ ligne, suggestions = null, surChangement, nom = 'élément', avecRaccourcis = true, compact = false }) {
   const modes = modesDisponibles(ligne.type_element, poidsTotalElement(ligne));
-  const racine = el('div', { class: 'selecteur-portion' });
+  const racine = el('div', { class: `selecteur-portion${compact ? ' selecteur-portion--compact' : ''}` });
   const zoneSaisie = el('div', { class: 'selecteur-portion__saisie' });
   const zonePuces = el('div', { class: 'portions-suggerees' });
+  const zoneRaccourcis = el('div', { class: 'puces', role: 'group', 'aria-label': 'Raccourcis de parts' });
 
   function appliquer(portion) {
     appliquerPortion(ligne, portion);
@@ -72,18 +74,23 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
         // Part divisible : numérateur / dénominateur, raccourcis 1/2, 1/3, 1/4 (docs/03 §4.4).
         const numerateur = champEntier(ligne.portion_numerateur, `Numérateur de la part de ${nom}`, (v) => { ligne.portion_numerateur = v; });
         const denominateur = champEntier(ligne.portion_denominateur, `Dénominateur de la part de ${nom}`, (v) => { ligne.portion_denominateur = v; });
+        const raccourcis = () => RACCOURCIS_PARTS.map(([n, d]) => el('button', {
+          class: 'puce', type: 'button', 'aria-label': `Part ${n} sur ${d}`,
+          onclick: () => appliquer({ mode_portion: 'PART', portion_numerateur: n, portion_denominateur: d }),
+        }, `${n}/${d}`));
+        if (compact) {
+          remplacer(zoneRaccourcis, avecRaccourcis ? raccourcis() : null);
+          return el('div', { class: 'ligne' }, numerateur, el('span', { 'aria-hidden': 'true' }, '/'), denominateur);
+        }
         return el('div', { class: 'pile' },
           el('div', { class: 'ligne' }, numerateur, el('span', { 'aria-hidden': 'true' }, '/'), denominateur),
-          avecRaccourcis && el('div', { class: 'puces', role: 'group', 'aria-label': 'Raccourcis de parts' },
-            RACCOURCIS_PARTS.map(([n, d]) => el('button', {
-              class: 'puce', type: 'button', 'aria-label': `Part ${n} sur ${d}`,
-              onclick: () => appliquer({ mode_portion: 'PART', portion_numerateur: n, portion_denominateur: d }),
-            }, `${n}/${d}`))));
+          avecRaccourcis && el('div', { class: 'puces', role: 'group', 'aria-label': 'Raccourcis de parts' }, raccourcis()));
       }
     }
   }
 
   function dessiner() {
+    if (compact) remplacer(zoneRaccourcis, null); // reconstruit par la saisie « Part » seulement
     remplacer(zoneSaisie, dessinerSaisie());
   }
 
@@ -111,6 +118,11 @@ export function selecteurPortion({ ligne, suggestions = null, surChangement, nom
     });
   }
 
-  remplacer(racine, modes.length > 1 && segmente, zoneSaisie, zonePuces);
+  if (compact) {
+    remplacer(racine, modes.length > 1 && segmente,
+      el('div', { class: 'selecteur-portion__ligne' }, zoneSaisie, el('div', { class: 'rail-portion' }, zoneRaccourcis, zonePuces)));
+  } else {
+    remplacer(racine, modes.length > 1 && segmente, zoneSaisie, zonePuces);
+  }
   return racine;
 }

@@ -87,7 +87,7 @@ export function ouvrirEcranItem(options) {
       indicateurIncompletude(c.causes));
   };
   const elements = [el('div', { class: 'ligne ligne--espacee' },
-    el('h2', {}, nomElement(ligne), ' ', badgeLigne(ligne)),
+    el('h2', { class: 'titre-item' }, ligne.type_element !== 'ALIMENT' && el('span', { 'aria-label': NATURES[ligne.type_element].libelle }, `${NATURES[ligne.type_element].icone} `), nomElement(ligne), ' ', badgeLigne(ligne)),
     el('span', { class: 'ligne' },
       (surModifierReferentiel || (!estNouvelle && surRetirer)) && el('button', {
         class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Actions sur l\'élément', 'aria-haspopup': 'dialog',
@@ -105,20 +105,17 @@ export function ouvrirEcranItem(options) {
         },
       }, '⋮'),
       el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')))];
-  if (ligne.type_element !== 'ALIMENT') {
-    elements.push(el('p', { class: 'texte-secondaire' }, `${NATURES[ligne.type_element].icone} ${NATURES[ligne.type_element].libelle}`));
-  }
   if (a && surCompleter && statutAliment(a) === 'NON_EVALUE') {
     elements.push(el('button', { class: 'bouton', type: 'button', onclick: () => { fermer(); surCompleter(a); } }, 'Compléter l\'aliment'));
   }
   let portion = null;
   if (ligne.type_element === 'ALIMENT' && a) {
     if (a.est_cuisinable) {
-      const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'État à la pesée' });
+      const puces = el('div', { class: 'segmente segmente--plein', role: 'group', 'aria-label': 'État à la pesée' });
       const aide = el('div');
       const dessinerPuces = () => {
         remplacer(puces, ['CRU', 'CUIT'].map((v) => el('button', {
-          class: 'puce', type: 'button', 'aria-pressed': String(ligne.etat_aliment === v),
+          type: 'button', 'aria-pressed': String(ligne.etat_aliment === v),
           onclick: () => { ligne.etat_aliment = v; dessinerPuces(); majApercu(); },
         }, v === 'CRU' ? 'Cru' : 'Cuit')));
         remplacer(aide, ligne.etat_aliment === 'CUIT' && a.rendement_cuisson == null
@@ -126,14 +123,15 @@ export function ouvrirEcranItem(options) {
           : '');
       };
       dessinerPuces();
-      elements.push(el('div', { class: 'champ' }, el('span', {}, 'État à la pesée'), puces, aide));
+      elements.push(el('div', { class: 'pile pile--serre' }, puces, aide));
     }
     portion = el('input', {
       class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(ligne.portion_grammes),
       oninput: () => { const v = lireNombre(portion.value); ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null; majApercu(); },
     });
-    const zonePuces = el('div');
-    elements.push(el('label', { class: 'champ' }, el('span', {}, 'Portion (g)'), portion), zonePuces);
+    portion.setAttribute('aria-label', 'Portion en grammes');
+    const zonePuces = el('div', { class: 'rail-portion' });
+    elements.push(el('div', { class: 'selecteur-portion__ligne' }, el('label', { class: 'ligne' }, portion, el('span', {}, 'g')), zonePuces));
     portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then((portions) => {
       remplacer(zonePuces, pucesPortions(portions, (p) => {
         portion.value = formaterNombre(p.portion_grammes);
@@ -143,10 +141,10 @@ export function ouvrirEcranItem(options) {
   } else if (objet && !ligne.est_element_supprime) {
     // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
     // première portion suggérée tant que l'utilisateur n'a rien saisi.
-    const zonePortion = el('div', { class: 'champ' }, el('span', {}, 'Portion'));
+    const zonePortion = el('div', { class: 'champ' });
     const suggestions = portionsElement(mandantId, ligne.type_element, objet, idPriseExclue);
-    const montrerSelecteur = () => remplacer(zonePortion, el('span', {}, 'Portion'),
-      selecteurPortion({ ligne, suggestions, nom: objet.nom, surChangement: majApercu }));
+    const montrerSelecteur = () => remplacer(zonePortion,
+      selecteurPortion({ ligne, suggestions, nom: objet.nom, surChangement: majApercu, compact: true }));
     montrerSelecteur();
     if (estNouvelle) {
       suggestions.then((portions) => {
@@ -160,8 +158,9 @@ export function ouvrirEcranItem(options) {
     }
     elements.push(zonePortion);
   }
-  const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'ex. poêlé, fait maison', maxlength: '200' });
-  elements.push(el('label', { class: 'champ' }, el('span', {}, 'Note libre'), note), apercu, zoneErreur);
+  const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'Note libre : ex. poêlé, fait maison', 'aria-label': 'Note libre', maxlength: '200' });
+  // Détail des valeurs replié : inutile pendant la saisie, le résumé du pied suffit (docs/03 §4.15).
+  elements.push(note, zoneErreur, el('details', { class: 'detail-valeurs' }, el('summary', {}, 'Détail des valeurs de la portion'), apercu));
 
   const valider = el('button', {
     class: 'bouton bouton--principal bouton--large', type: 'button',
