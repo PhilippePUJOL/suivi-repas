@@ -43,3 +43,32 @@
 /* RG-SUG-02 : suggestion utilisée lors de la dernière prise du même type (contour épais, sans icône). */
 .saisie-ecran .puce--veille,
 .feuille .puces .puce--veille { border-width: 2px; border-color: var(--couleur-principale, #2f5d8a); font-weight: 600; }
+
+/* Lignes d'éléments de la saisie (RG-LST-01) : mêmes règles que les éléments du journal (.carte-prise .ligne-detail). */
+.carte-lignes-saisie .ligne-detail.cliquable {
+  width: 100%; min-height: 44px; align-items: center; background: none; border: 0;
+  border-top: 1px solid var(--couleur-bordure); font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.carte-lignes-saisie .ligne-element-saisie:first-child .ligne-detail.cliquable { border-top: 0; }
+
+/* Écran d'item (docs/03 §4.15) : valeurs de la portion rattachées en bas, au-dessus de la barre d'action fixe. */
+.ecran-item .pied-item {
+  position: sticky; bottom: calc(-1 * (var(--espace-4) + env(safe-area-inset-bottom))); z-index: 5;
+  margin: 0 calc(-1 * var(--espace-4)); background: var(--couleur-surface);
+}
+.ecran-item .pied-item .barre-actions { position: static; margin: 0; }
+.ecran-item .valeurs-portion {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--espace-2); flex-wrap: nowrap;
+  padding: var(--espace-2) var(--espace-4); border-top: 1px solid var(--couleur-bordure); font-size: var(--taille-s);
+}
+.ecran-item .valeurs-portion strong, .ecran-item .valeurs-portion span { white-space: nowrap; min-width: 0; }
+
+/* Lignes de la saisie avec glissement : la carte ne porte plus de marge, chaque ligne occupe toute la largeur
+   (poignée au bord de la carte) et garde ses propres marges intérieures. */
+.carte.carte-lignes-saisie { padding: 0; overflow: hidden; }
+.carte-lignes-saisie .ligne-detail.cliquable { padding: var(--espace-2) var(--espace-3); gap: var(--espace-3); }
+.carte-lignes-saisie .ligne-detail.cliquable > span { white-space: nowrap; flex-shrink: 0; }
+.carte-lignes-saisie .ligne-element-saisie { border-top: 1px solid var(--couleur-bordure); }
+.carte-lignes-saisie .ligne-element-saisie:first-child { border-top: 0; }
+.carte-lignes-saisie .ligne-detail.cliquable { border-top: 0; }
+.carte-lignes-saisie .avertissement { padding: 0 var(--espace-3) var(--espace-2); margin: 0; }

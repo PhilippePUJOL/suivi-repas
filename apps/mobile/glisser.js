@@ -9,6 +9,8 @@ import { el } from './dom.js';
 let ouverte = null; // une seule ligne ouverte à la fois
 const SEUIL_INTENTION = 8; // px avant de décider horizontal / vertical
 const RATIO_HORIZONTAL = 1.5;
+const SEUIL_DECLENCHEMENT = 64; // px de glissement pour déclencher la première action en mode `declencher`
+const SEUIL_LONG = 150; // px au-delà desquels c'est la seconde action du côté (ex. Supprimer) qui est déclenchée
 
 document.addEventListener('pointerdown', (e) => {
   if (ouverte && !ouverte.noeud.contains(e.target)) ouverte.fermer();
@@ -21,8 +23,11 @@ document.addEventListener('pointerdown', (e) => {
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.annexes] actions annexes (second glissement vers la gauche)
  * @param {{libelle:string, onclick:Function, danger?:boolean, archiver?:boolean, ariaLabel?:string}[]} [p.gauche] actions révélées à gauche par un glissement vers la droite
  * @param {string} [p.classe] classes ajoutées à la ligne
+ * @param {boolean} [p.declencher] mode « déclenchement en fin de geste » : la première action du côté glissé s'exécute quand le
+ *   glissement dépasse le seuil, puis la ligne revient seule en place (aucun cran ouvert, RG-LST-03). Une seconde action
+ *   du même côté (ex. Supprimer, danger) se déclenche par un glissement plus long ; le fond coloré annonce l'action visée.
  */
-export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '' }) {
+export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [], classe = '', declencher = false }) {
   const bouton = (a) => el('button', {
     class: `glisser__action${a.danger ? ' glisser__action--danger' : ''}${a.archiver ? ' glisser__action--archiver' : ''}`, type: 'button', 'aria-label': a.ariaLabel ?? a.libelle,
     onclick: (e) => { e.stopPropagation(); fermer(); a.onclick(e); },
@@ -40,10 +45,27 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
   const corps = el('div', {
     class: `glisser__contenu${poigneeD ? ' glisser__contenu--poignee-d' : ''}${poigneeG ? ' glisser__contenu--poignee-g' : ''}`,
   }, contenu, poigneeG, poigneeD);
-  const noeud = el('div', { class: `glisser ${classe}`.trim(), role: 'group' }, pisteGauche, piste, corps);
+  // Mode `declencher` : un fond coloré (libellé de l'action visée) remplace les boutons révélés.
+  const fond = declencher ? el('div', { class: 'glisser__fond', 'aria-hidden': 'true' }, el('span')) : null;
+  const noeud = el('div', { class: `glisser ${classe}`.trim(), role: 'group' }, declencher ? fond : pisteGauche, declencher ? null : piste, corps);
+  const niveauDe = (x) => {
+    const cote = x < 0 ? actions : gauche;
+    const abs = Math.abs(x);
+    if (!cote.length || abs < SEUIL_DECLENCHEMENT) return { cote, niveau: -1 };
+    return { cote, niveau: cote.length > 1 && abs >= SEUIL_LONG ? 1 : 0 };
+  };
+  const majFond = (x) => {
+    if (!fond) return;
+    const { cote, niveau } = niveauDe(x);
+    const a = cote[Math.max(0, niveau)];
+    fond.className = `glisser__fond ${x < 0 ? 'glisser__fond--droite' : 'glisser__fond--gauche'}${a?.danger ? ' glisser__fond--danger' : ''}${niveau < 0 ? ' glisser__fond--attente' : ''}`;
+    fond.firstChild.textContent = a?.libelle ?? '';
+    fond.hidden = x === 0 || !a;
+  };
+  if (fond) fond.hidden = true;
   const libelles = (l) => l.map((a) => a.libelle).join(', ');
   const aide = [];
-  if (groupeActions) aide.push(`${libelles([...annexes, ...actions])} par glissement vers la gauche`);
+  if (groupeActions) aide.push(`${libelles([...annexes, ...actions])} par glissement vers la gauche${declencher && actions.length > 1 ? ` (${actions[0].libelle}), puis ${actions[1].libelle} par un glissement plus long` : ''}`);
   if (groupeGauche) aide.push(`${libelles(gauche)} par glissement vers la droite`);
   if (aide.length > 0) noeud.setAttribute('aria-description', `Actions disponibles : ${aide.join(' ; ')}.`);
 
@@ -103,8 +125,12 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
       gliss = true;
       try { corps.setPointerCapture(e.pointerId); } catch { /* le suivi fonctionne sans capture */ }
     }
-    const [min, max] = bornes(positions());
-    appliquer(Math.min(max, Math.max(min, depart.base + dx)), false);
+    const [min, max] = declencher
+      ? [actions.length ? -noeud.offsetWidth * 0.6 : 0, gauche.length ? noeud.offsetWidth * 0.6 : 0]
+      : bornes(positions());
+    const x = Math.min(max, Math.max(min, depart.base + dx));
+    appliquer(x, false);
+    majFond(x);
   });
   const fin = (e) => {
     if (!depart || e.pointerId !== depart.id) return;
@@ -114,6 +140,14 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
     click = true; // le clic qui suit le relâchement n'est pas un tap
     setTimeout(() => { click = false; }, 0);
     if (e.type === 'pointercancel') { aller(etat); return; }
+    if (declencher) {
+      const delta = e.clientX - d.x;
+      const { cote, niveau } = niveauDe(delta);
+      aller(0); // la ligne revient seule en place
+      if (fond) fond.hidden = true;
+      if (niveau >= 0) cote[niveau].onclick(e);
+      return;
+    }
     const pos = positions();
     const cs = Object.keys(pos).map(Number);
     const [min, max] = bornes(pos);
@@ -139,6 +173,13 @@ export function ligneGlissante({ contenu, actions = [], annexes = [], gauche = [
   pisteGauche?.addEventListener('focusin', () => { noeud.scrollLeft = 0; aller(-1); });
   noeud.addEventListener('focusout', (e) => { if (!noeud.contains(e.relatedTarget)) fermer(); });
   corps.addEventListener('keydown', (e) => {
+    if (declencher) {
+      // Accès au clavier : flèche gauche / droite déclenche la première action du côté, Suppr la seconde.
+      const cote = e.key === 'ArrowLeft' || e.key === 'Delete' ? actions : e.key === 'ArrowRight' ? gauche : [];
+      const a = cote[e.key === 'Delete' ? 1 : 0];
+      if (a) { e.preventDefault(); a.onclick(e); }
+      return;
+    }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const n = voisin(etat, e.key === 'ArrowLeft');
     if (positions()[n] !== undefined) aller(n);

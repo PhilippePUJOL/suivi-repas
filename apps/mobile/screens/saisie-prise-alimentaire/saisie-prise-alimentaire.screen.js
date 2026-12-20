@@ -1,3 +1,4 @@
+// Les lignes sont en lecture seule : l'édition passe par l'écran d'item (./ecran-item.js, RG-LST-01).
 // E-04 — Saisie d'une prise alimentaire (docs/03 §5.4, F-EDIT-01 à 06).
 // Première version : contexte temporel avec présélection du type, recherche et création
 // d'aliments à la volée, portion en grammes, état Cru / Cuit, note libre, totaux en temps
@@ -16,8 +17,12 @@ import { barreActions, bandeauErreur, chargement, indicateurIncompletude, blocVa
 import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { nomElement, cleElement, clesDerniereprise, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
-import { ouvrirCreationAliment, ouvrirComplementAliment, ouvrirRendement } from './formulaire-aliment.js';
-import { selecteurPortion } from './selecteur-portion.js';
+import { ouvrirCreationAliment, ouvrirComplementAliment } from './formulaire-aliment.js';
+import { ouvrirEcranItem, calculable } from './ecran-item.js';
+import { ligneGlissante } from '../../glisser.js';
+import { ouvrirFicheAliment } from '../referentiel/fiche-aliment.js';
+import { ouvrirFicheRecette } from '../referentiel/fiche-recette.js';
+import { ouvrirFichePlat } from '../referentiel/fiche-plat.js';
 import { barreGrandeur } from '../../ui-barres.js';
 import { construireBarres } from '../../ui-barres-groupes.js';
 import { listerTypesPriseAlimentaire } from '../../../../shared/services/configuration.service.js';
@@ -26,7 +31,7 @@ import { listerRecettes } from '../../../../shared/services/recette.service.js';
 import { listerPlatsPrepares } from '../../../../shared/services/plat-prepare.service.js';
 import { listerCibles, listerPoidsReference } from '../../../../shared/services/cible.service.js';
 import {
-  listerPrisesDuJour, lirePrise, enregistrerPrise, listerHistoriqueType, listerHistoriquePortions,
+  listerPrisesDuJour, lirePrise, enregistrerPrise, supprimerPrise, listerHistoriqueType, listerHistoriquePortions,
 } from '../../../../shared/services/prise-alimentaire.service.js';
 import { connexionGoogle, renouvelerSession } from '../../../../shared/services/auth.service.js';
 import { choisirMandant } from '../../../../shared/services/mandant.service.js';
@@ -83,6 +88,7 @@ export function existeSaisieConservee() {
 
 export function afficher(conteneur, contexte, params = []) {
   const modeDuplication = params[0] === 'dupliquer';
+  let priseCourante = null; // prise telle que chargée (modification) : sert à la suppression annulable depuis le journal
   const idPrise = modeDuplication ? null : (params[0] ?? null);
   const idSource = modeDuplication ? (params[1] ?? null) : null;
   // Création préparée par le sélecteur de prise passée (docs/03 §5.3.1) : lue une seule fois.
@@ -155,6 +161,7 @@ export function afficher(conteneur, contexte, params = []) {
         if (copie.message) notifier(copie.message);
       } else if (idPrise) {
         const prise = await lirePrise(contexte.mandant.id, idPrise);
+        priseCourante = prise;
         const instant = new Date(prise.horodatage_prise);
         etat.date = prise.date_locale;
         etat.heure = heureLocale(instant);
@@ -235,6 +242,9 @@ export function afficher(conteneur, contexte, params = []) {
       el('button', { class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': 'Annuler', onclick: annuler }, '✕'),
       el('h1', {}, idPrise ? 'Modifier la prise alimentaire' : 'Nouvelle prise alimentaire'),
       reperePassage(),
+      idPrise && priseCourante && el('button', {
+        class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': 'Actions sur la prise', 'aria-haspopup': 'dialog', onclick: menuPrise,
+      }, '⋮'),
       el('span', { class: `badge-mandant${code === 'TEST' ? ' badge-mandant--test' : ''}`, style: 'display:inline-flex;align-items:center' }, code));
   }
 
@@ -335,85 +345,25 @@ export function afficher(conteneur, contexte, params = []) {
 
   // ---------------------------------------------------------------- lignes
   /** Ligne dont la portion est incomplète : elle compte pour 0 le temps de la saisie (jamais de NaN). */
-  function calculable(ligne) {
-    if (ligne.est_element_supprime || !motifPortionInvalide(ligne)) return ligne;
-    return ligne.type_element === 'ALIMENT'
-      ? { ...ligne, portion_grammes: 0 }
-      : { ...ligne, mode_portion: 'POURCENTAGE', portion_pourcentage: 0, portion_grammes: null, portion_numerateur: null, portion_denominateur: null };
-  }
-
   function estDoublon(ligne) {
     if (ligne.type_element !== 'ALIMENT' || !ligne.aliment_id) return false;
     return etat.lignes.some((l) => l !== ligne && l.type_element === 'ALIMENT'
       && l.aliment_id === ligne.aliment_id && (l.etat_aliment ?? null) === (ligne.etat_aliment ?? null));
   }
 
+  // Ligne en lecture seule (RG-LST-01, docs/03 §5.4.1) : exactement l'affichage d'un élément du journal
+  // (screens/journal/journal.screen.js) ; le tap sur toute la ligne ouvre l'écran d'item.
   function dessinerLigne(ligne) {
-    const puces = el('div', { class: 'portions-suggerees' });
     const c = contributionElement(calculable(ligne));
     const a = ligne.aliment;
     const objet = a ?? ligne.recette ?? ligne.plat_prepare;
-    const energie = el('span', { class: 'energie' }, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal`);
-    const commandes = [];
-
-    if (ligne.type_element === 'ALIMENT' && !ligne.est_element_supprime) {
-      const portion = el('input', {
-        class: 'saisie portion', type: 'text', inputmode: 'decimal', autocomplete: 'off',
-        value: formaterNombre(ligne.portion_grammes), 'aria-label': `Portion de ${a.nom} en grammes`,
-        oninput: () => {
-          const v = lireNombre(portion.value);
-          ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null;
-          etat.modifie = true;
-          const contribution = contributionElement(calculable(ligne));
-          energie.textContent = `${formaterValeur('energie_kcal', contribution.valeurs.energie_kcal)} kcal`;
-          dessinerPied();
-        },
-      });
-      commandes.push(el('label', { class: 'ligne' }, portion, el('span', {}, 'g')));
-      // Puces de portions suggérées (RG-SUG-03), affichées pendant la saisie de la portion.
-      portion.addEventListener('focus', async () => {
-        const portions = await portionsSuggerees(a);
-        if (document.activeElement !== portion) return;
-        remplacer(puces, pucesPortions(portions, (p) => {
-          portion.value = formaterNombre(p.portion_grammes);
-          portion.dispatchEvent(new Event('input'));
-        }));
-      });
-      portion.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== portion) remplacer(puces); }, 250));
-      if (a.est_cuisinable) {
-        const bascule = (valeur, libelle) => el('button', {
-          type: 'button', 'aria-pressed': String(ligne.etat_aliment === valeur),
-          onclick: () => { ligne.etat_aliment = valeur; etat.modifie = true; dessinerLignes(); dessinerPied(); },
-        }, libelle);
-        commandes.push(el('div', { class: 'segmente', role: 'group', 'aria-label': `État à la pesée de ${a.nom}` },
-          bascule('CRU', 'Cru'), bascule('CUIT', 'Cuit')));
-      }
-    } else if (ligne.type_element !== 'ALIMENT' && !ligne.est_element_supprime && objet) {
-      // Recette ou plat préparé : Part, % ou g (poids total renseigné), RG-REC-03.
-      commandes.push(selecteurPortion({
-        ligne, nom: objet.nom, avecRaccourcis: false,
-        surChangement: () => {
-          etat.modifie = true;
-          energie.textContent = `${formaterValeur('energie_kcal', contributionElement(calculable(ligne)).valeurs.energie_kcal)} kcal`;
-          dessinerPied();
-        },
-      }));
-    } else {
-      commandes.push(el('span', { class: 'texte-secondaire' }, libellePortion(ligne)));
-    }
-    commandes.push(el('button', {
-      class: 'bouton bouton--icone bouton--retirer-ligne', type: 'button', 'aria-label': `Retirer ${nomElement(ligne)} de la prise`,
-      onclick: () => { etat.lignes = etat.lignes.filter((l) => l !== ligne); etat.modifie = true; dessinerLignes(); dessinerPied(); },
-    }, '🗑'));
-
+    const etatLibelle = ligne.etat_aliment === 'CRU' ? 'Cru' : ligne.etat_aliment === 'CUIT' ? 'Cuit' : null;
     const avertissements = [];
     if (a?.est_cuisinable && !ligne.etat_aliment) {
       avertissements.push(el('p', { class: 'avertissement' }, 'Choisissez l\'état à la pesée : Cru ou Cuit.'));
     }
     if (a?.est_cuisinable && ligne.etat_aliment === 'CUIT' && a.rendement_cuisson == null) {
-      avertissements.push(el('p', { class: 'avertissement' },
-        'Rendement de cuisson non renseigné : cette ligne compte pour 0. ',
-        el('button', { class: 'bouton bouton--discret', type: 'button', style: 'min-height:32px;padding:0;color:var(--couleur-principale)', onclick: () => renseignerRendement(a) }, 'Renseigner le rendement')));
+      avertissements.push(el('p', { class: 'avertissement' }, 'Rendement de cuisson non renseigné : cette ligne compte pour 0.'));
     }
     if (ligne.type_element !== 'ALIMENT' && !ligne.est_element_supprime && objet && ligne.mode_portion === 'GRAMMES' && !poidsTotalElement(ligne)) {
       avertissements.push(el('p', { class: 'avertissement' }, 'La portion en grammes exige le poids total : choisissez Part ou %.'));
@@ -421,18 +371,48 @@ export function afficher(conteneur, contexte, params = []) {
     if (estDoublon(ligne)) {
       avertissements.push(el('p', { class: 'avertissement' }, 'Cet aliment figure déjà dans la prise avec le même état.'));
     }
+    return ligneGlissante({
+      classe: 'ligne-element-saisie', declencher: true,
+      actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomElement(ligne)} de la prise`, danger: true, onclick: () => retirerLigne(ligne) }],
+      contenu: [
+      el('button', {
+        class: 'ligne-detail cliquable', type: 'button', 'aria-label': `Modifier ${nomElement(ligne)}`,
+        onclick: () => ouvrirFeuilleElement(ligne),
+      },
+      el('div', { class: 'grandit' },
+        el('span', { class: ligne.est_element_supprime ? 'element-supprime' : '' }, nomElement(ligne)),
+        ' ', etatLibelle && el('span', { class: 'badge' }, etatLibelle),
+        ' ', el('span', { class: 'texte-secondaire' }, libellePortion(ligne)),
+        ligne.note_libre && el('div', { class: 'texte-secondaire' }, ligne.note_libre),
+        badge(ligne)),
+      el('span', {}, `${formaterValeur('energie_kcal', c.valeurs.energie_kcal)} kcal `, indicateurIncompletude(c.causes))),
+      avertissements],
+    });
+  }
 
-    return el('div', { class: 'ligne-element' },
-      el('div', { class: 'ligne' },
-        el('button', { class: `nom grandit${ligne.est_element_supprime ? ' element-supprime' : ''}`, type: 'button', onclick: () => ouvrirFeuilleElement(ligne) },
-          ligne.type_element !== 'ALIMENT' && el('span', { class: 'nature', 'aria-hidden': 'true' }, `${NATURES[ligne.type_element].icone} `),
-          nomElement(ligne), ' ',
-          badge(ligne)),
-        energie, indicateurIncompletude(c.causes)),
-      el('div', { class: 'commandes' }, commandes),
-      puces,
-      ligne.note_libre && el('p', { class: 'note' }, ligne.note_libre),
-      avertissements);
+  /** Retrait d'une ligne par glissement : annulable pendant 4 s (la ligne reprend sa place). */
+  function retirerLigne(ligne) {
+    const index = etat.lignes.indexOf(ligne);
+    if (index < 0) return;
+    etat.lignes = etat.lignes.filter((l) => l !== ligne);
+    etat.modifie = true;
+    dessinerLignes();
+    dessinerPied();
+    document.querySelector('.notification')?.remove();
+    const notification = el('div', { class: 'notification notification--action', role: 'status' },
+      el('span', {}, `${nomElement(ligne)} retiré de la prise`),
+      el('button', {
+        class: 'bouton', type: 'button',
+        onclick: () => {
+          clearTimeout(minuterie);
+          notification.remove();
+          etat.lignes.splice(Math.min(index, etat.lignes.length), 0, ligne);
+          dessinerLignes();
+          dessinerPied();
+        },
+      }, 'Annuler'));
+    document.body.append(notification);
+    const minuterie = setTimeout(() => notification.remove(), 4000);
   }
 
   /** Badge de la ligne : « Non évalué » (aliment), « Partiellement évalué » (recette, plat préparé). */
@@ -446,7 +426,7 @@ export function afficher(conteneur, contexte, params = []) {
   function dessinerLignes() {
     remplacer(zones.lignes, etat.lignes.length === 0
       ? el('p', { class: 'texte-secondaire' }, 'Aucun élément pour l\'instant.')
-      : el('div', { class: 'carte' }, etat.lignes.map(dessinerLigne)));
+      : el('div', { class: 'carte carte-lignes-saisie' }, etat.lignes.map(dessinerLigne)));
   }
 
   // ---------------------------------------------------------------- accélérateurs (RG-SUG-01 à 03, RG-REF-06)
@@ -477,17 +457,6 @@ export function afficher(conteneur, contexte, params = []) {
     return cachePortions.get(cle);
   }
   const portionsSuggerees = (aliment) => portionsElement('ALIMENT', aliment);
-
-  function pucesPortions(portions, surChoix) {
-    if (portions.length === 0) return null;
-    return el('div', { class: 'puces', role: 'group', 'aria-label': 'Portions suggérées' },
-      portions.map((p) => el('button', {
-        class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
-        // garde le focus sur le champ de portion pendant le tap
-        onmousedown: (e) => e.preventDefault(),
-        onclick: () => surChoix(p),
-      }, libellePortion(p))));
-  }
 
   function nouvelleLigneAliment(aliment) {
     return { cle: nouvelleCle(), type_element: 'ALIMENT', aliment_id: aliment.id, aliment, mode_portion: 'GRAMMES', portion_grammes: null, etat_aliment: null, note_libre: null };
@@ -711,110 +680,49 @@ export function afficher(conteneur, contexte, params = []) {
 
   // ---------------------------------------------------------------- feuille d'élément (docs/03 §5.4.2)
   function ouvrirFeuilleElement(ligneSource, estNouvelle = false) {
-    const ligne = { ...ligneSource };
-    const a = ligne.aliment;
-    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: nomElement(ligne) });
-    const zoneErreur = el('div', { 'aria-live': 'polite' });
-    const apercu = el('div');
-    const objet = a ?? ligne.recette ?? ligne.plat_prepare;
-    const majApercu = () => {
-      const c = contributionElement(calculable(ligne));
-      remplacer(apercu, blocValeurs(c.valeurs, a ? { indexGlycemique: a.index_glycemique } : {}), indicateurIncompletude(c.causes));
-    };
-    const elements = [el('div', { class: 'ligne ligne--espacee' },
-      el('h2', {}, nomElement(ligne), ' ', badge(ligne)),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))];
-    if (ligne.type_element !== 'ALIMENT') {
-      elements.push(el('p', { class: 'texte-secondaire' }, `${NATURES[ligne.type_element].icone} ${NATURES[ligne.type_element].libelle}`));
-    }
-
-    if (a && statutAliment(a) === 'NON_EVALUE') {
-      elements.push(el('button', {
-        class: 'bouton', type: 'button',
-        onclick: () => { fermer(); completerAliment(a); },
-      }, 'Compléter l\'aliment'));
-    }
-    let portion = null;
-    if (ligne.type_element === 'ALIMENT' && a) {
-      if (a.est_cuisinable) {
-        const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'État à la pesée' });
-        const aide = el('div');
-        const dessinerPuces = () => {
-          remplacer(puces, ['CRU', 'CUIT'].map((v) => el('button', {
-            class: 'puce', type: 'button', 'aria-pressed': String(ligne.etat_aliment === v),
-            onclick: () => { ligne.etat_aliment = v; dessinerPuces(); majApercu(); },
-          }, v === 'CRU' ? 'Cru' : 'Cuit')));
-          remplacer(aide, ligne.etat_aliment === 'CUIT' && a.rendement_cuisson == null
-            ? el('p', { class: 'avertissement' }, 'Rendement de cuisson non renseigné : cette ligne compte pour 0.')
-            : '');
-        };
-        dessinerPuces();
-        elements.push(el('div', { class: 'champ' }, el('span', {}, 'État à la pesée'), puces, aide));
-      }
-      portion = el('input', {
-        class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(ligne.portion_grammes),
-        oninput: () => { const v = lireNombre(portion.value); ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null; majApercu(); },
-      });
-      const zonePuces = el('div');
-      elements.push(el('label', { class: 'champ' }, el('span', {}, 'Portion (g)'), portion), zonePuces);
-      portionsSuggerees(a).then((portions) => {
-        remplacer(zonePuces, pucesPortions(portions, (p) => {
-          portion.value = formaterNombre(p.portion_grammes);
-          portion.dispatchEvent(new Event('input'));
-        }));
-      });
-    } else if (objet && !ligne.est_element_supprime) {
-      // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
-      // première portion suggérée tant que l'utilisateur n'a rien saisi.
-      const zonePortion = el('div', { class: 'champ' }, el('span', {}, 'Portion'));
-      const suggestions = portionsElement(ligne.type_element, objet);
-      const montrerSelecteur = () => remplacer(zonePortion, el('span', {}, 'Portion'),
-        selecteurPortion({ ligne, suggestions, nom: objet.nom, surChangement: majApercu }));
-      montrerSelecteur();
-      if (estNouvelle) {
-        suggestions.then((portions) => {
-          if (!portionVide(ligne)) return;
-          const mode = modeInitial(ligne.type_element, modesDisponibles(ligne.type_element, poidsTotalElement(ligne)), portions);
-          if (mode === ligne.mode_portion) return;
-          Object.assign(ligne, portionDuMode(mode));
-          montrerSelecteur();
-          majApercu();
-        });
-      }
-      elements.push(zonePortion);
-    }
-    const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'ex. poêlé, fait maison', maxlength: '200' });
-    elements.push(el('label', { class: 'champ' }, el('span', {}, 'Note libre'), note), apercu, zoneErreur);
-
-    const valider = el('button', {
-      class: 'bouton bouton--principal bouton--large', type: 'button',
-      onclick: () => {
-        if (ligne.type_element === 'ALIMENT' && a) {
-          if (a.est_cuisinable && !ligne.etat_aliment) return remplacer(zoneErreur, bandeauErreur('Choisissez l\'état à la pesée : Cru ou Cuit.'));
-          if (!(ligne.portion_grammes > 0)) return remplacer(zoneErreur, bandeauErreur('Saisissez une portion en grammes.'));
-        } else if (!ligne.est_element_supprime) {
-          const motif = motifPortionInvalide(ligne);
-          if (motif) return remplacer(zoneErreur, bandeauErreur(motif));
-        }
-        ligne.note_libre = note.value.trim() || null;
+    ouvrirEcranItem({
+      mandantId: contexte.mandant.id, ligne: ligneSource, estNouvelle, idPriseExclue: idPrise,
+      surValider: (ligne) => {
         if (estNouvelle) etat.lignes.push(ligne);
         else etat.lignes = etat.lignes.map((l) => (l.cle === ligne.cle ? ligne : l));
         etat.modifie = true;
-        fermer();
         dessinerLignes();
         dessinerPied();
       },
-    }, estNouvelle ? 'Ajouter' : 'Mettre à jour');
-    if (!estNouvelle) {
-      elements.push(el('button', {
-        class: 'bouton bouton--danger bouton--large', type: 'button',
-        onclick: () => { etat.lignes = etat.lignes.filter((l) => l.cle !== ligne.cle); etat.modifie = true; fermer(); dessinerLignes(); dessinerPied(); },
-      }, 'Retirer de la prise'));
-    }
-    elements.push(barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), valider));
-    remplacer(feuille, elements);
-    majApercu();
-    (portion ?? feuille.querySelector('.selecteur-portion input') ?? note).focus();
+      surRetirer: () => {
+        etat.lignes = etat.lignes.filter((l) => l.cle !== ligneSource.cle);
+        etat.modifie = true;
+        dessinerLignes();
+        dessinerPied();
+      },
+      surCompleter: (aliment) => completerAliment(aliment),
+      surModifierReferentiel: modifierReferentiel,
+    });
+  }
+
+  /** « Modifier dans le référentiel » (menu ⋮ de l'écran d'item) : ouvre la fiche de l'élément, puis rouvre l'écran d'item à jour. */
+  function modifierReferentiel(ligne, rouvrir) {
+    const mandantId = contexte.mandant.id;
+    const id = ligne.aliment_id ?? ligne.recette_id ?? ligne.plat_prepare_id;
+    const trouver = () => ({ ALIMENT: alimentsTous, RECETTE: recettesTous, PLAT_PREPARE: platsTous }[ligne.type_element] ?? []).find((o) => o.id === id) ?? null;
+    const objet = trouver();
+    if (!objet) { notifier('Cet élément n\'est plus disponible dans le référentiel.'); return; }
+    const finir = async () => {
+      try {
+        alimentsTous = await listerTousAliments(mandantId);
+        aliments = alimentsTous.filter((a) => !a.est_archive);
+        await chargerRecettesEtPlats();
+      } catch { /* on garde les données déjà chargées */ }
+      const frais = trouver();
+      const miseAJour = (l) => (frais ? { ...l, aliment: l.type_element === 'ALIMENT' ? frais : l.aliment, recette: l.type_element === 'RECETTE' ? frais : l.recette, plat_prepare: l.type_element === 'PLAT_PREPARE' ? frais : l.plat_prepare } : l);
+      etat.lignes = etat.lignes.map((l) => ((l.aliment_id ?? l.recette_id ?? l.plat_prepare_id) === id && l.type_element === ligne.type_element ? miseAJour(l) : l));
+      dessinerLignes();
+      dessinerPied();
+      rouvrir(miseAJour(ligne));
+    };
+    if (ligne.type_element === 'ALIMENT') ouvrirFicheAliment({ mandantId, aliment: objet, surChange: finir });
+    else if (ligne.type_element === 'RECETTE') ouvrirFicheRecette({ mandantId, recette: objet, edition: true, surChange: finir });
+    else ouvrirFichePlat({ mandantId, plat: objet, surChange: finir });
   }
 
   // ---------------------------------------------------------------- compléments d'aliment à la volée
@@ -824,9 +732,6 @@ export function afficher(conteneur, contexte, params = []) {
     etat.lignes.forEach((l) => { if (l.aliment_id === aliment.id) l.aliment = aliment; });
     dessinerLignes();
     dessinerPied();
-  }
-  function renseignerRendement(aliment) {
-    ouvrirRendement({ mandantId: contexte.mandant.id, aliment, surModifie: appliquerAlimentModifie });
   }
   function completerAliment(aliment) {
     ouvrirComplementAliment({ mandantId: contexte.mandant.id, aliment, surModifie: appliquerAlimentModifie });
@@ -885,6 +790,31 @@ export function afficher(conteneur, contexte, params = []) {
       sessionStorage.removeItem(CLE_SAISIE_EN_COURS);
       remplacer(zones.erreur, bandeauErreur(erreur.message));
     }
+  }
+
+  /** Menu ⋮ de l'en-tête (modification d'une prise) : Supprimer la prise. */
+  async function menuPrise() {
+    const choix = await choisir({
+      titre: 'Actions sur la prise', message: 'Que faire de cette prise alimentaire ?',
+      options: [{ libelle: 'Supprimer la prise', valeur: 'supprimer', danger: true }],
+    });
+    if (choix === 'supprimer') supprimerLaPrise();
+  }
+
+  /** Suppression de la prise en cours de modification (RG-LST-03) ; l'annulation de 4 s est proposée par le journal. */
+  async function supprimerLaPrise() {
+    const heure = heureLocale(new Date(priseCourante.horodatage_prise));
+    if (!(await confirmer({ message: `Supprimer la prise alimentaire de ${heure} (${priseCourante.type_prise_alimentaire?.libelle}) ?`, libelleOui: 'Supprimer', danger: true }))) return;
+    try {
+      await supprimerPrise(contexte.mandant.id, idPrise);
+    } catch (erreur) {
+      notifier(erreur.message);
+      return;
+    }
+    etat.modifie = false;
+    contexte.dateSelectionnee = priseCourante.date_locale;
+    contexte.priseSupprimee = priseCourante;
+    naviguer('journal');
   }
 
   async function annuler() {

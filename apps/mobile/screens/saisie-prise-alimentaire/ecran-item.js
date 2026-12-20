@@ -1,0 +1,192 @@
+// Écran d'item (docs/03 §4.15 et §5.4.2, RG-LST-01) : seul lieu d'édition d'un élément de prise alimentaire.
+// Utilisé par la saisie (E-04). Écran plein, valeurs de la portion rattachées en bas, barre d'action fixe.
+// L'écran appelant décide de ce qu'implique la validation.
+import { el, remplacer } from '../../dom.js';
+import { barreActions, bandeauErreur, choisir, indicateurIncompletude, blocValeurs, ouvrirFeuille } from '../../ui.js';
+import { selecteurPortion } from './selecteur-portion.js';
+import { listerHistoriquePortions } from '../../../../shared/services/prise-alimentaire.service.js';
+import { contributionElement, formaterNombre, formaterValeur, lireNombre, libellePortion } from '../../../../shared/utils/calcul-nutritionnel.js';
+import { modesDisponibles, modeInitial, motifPortionInvalide, portionDuMode, portionVide, poidsTotalElement } from '../../../../shared/utils/portion.js';
+import { badgeElement, NATURES } from '../../../../shared/utils/recherche-elements.js';
+import { statutAliment } from '../../../../shared/utils/statut-aliment.js';
+import { nomElement, suggererPortions } from '../../../../shared/utils/suggestions.js';
+
+/** Ligne dont la portion est invalide : comptée pour 0 dans les aperçus. */
+export function calculable(ligne) {
+  if (ligne.est_element_supprime || !motifPortionInvalide(ligne)) return ligne;
+  return ligne.type_element === 'ALIMENT'
+    ? { ...ligne, portion_grammes: 0 }
+    : { ...ligne, mode_portion: 'POURCENTAGE', portion_pourcentage: 0, portion_grammes: null, portion_numerateur: null, portion_denominateur: null };
+}
+
+/** Badge de la ligne : « Non évalué » (aliment), « Partiellement évalué » (recette, plat préparé). */
+export function badgeLigne(ligne) {
+  if (ligne.est_element_supprime) return null;
+  const objet = ligne.aliment ?? ligne.recette ?? ligne.plat_prepare;
+  const texte = badgeElement(ligne.type_element, objet);
+  return texte ? el('span', { class: 'badge badge--ambre' }, texte) : null;
+}
+
+const cachePortions = new Map();
+/** Portions suggérées pour un élément (RG-SUG-03) ; en cas de panne, le grammage par défaut seul. */
+export function portionsElement(mandantId, typeElement, objet, exclureId = null) {
+  const modes = modesDisponibles(typeElement, typeElement === 'RECETTE' ? objet.poids_total_net_g : objet.poids_total_g);
+  const grammageDefaut = typeElement === 'ALIMENT' && objet.est_base_courante ? objet.grammage_base_defaut : null;
+  const cle = `${mandantId}:${typeElement}:${objet.id}:${modes.join('')}:${exclureId ?? ''}`;
+  if (!cachePortions.has(cle)) {
+    cachePortions.set(cle, listerHistoriquePortions(mandantId, typeElement, objet.id, { exclureId })
+      .then((occurrences) => suggererPortions(occurrences, { modes, grammageDefaut }))
+      .catch(() => { cachePortions.delete(cle); return suggererPortions([], { modes, grammageDefaut }); }));
+  }
+  return cachePortions.get(cle);
+}
+
+export function pucesPortions(portions, surChoix) {
+  if (portions.length === 0) return null;
+  return el('div', { class: 'puces', role: 'group', 'aria-label': 'Portions suggérées' },
+    portions.map((p) => el('button', {
+      class: 'puce', type: 'button', 'aria-label': `Portion ${libellePortion(p)}`,
+      onmousedown: (e) => e.preventDefault(), // garde le focus sur le champ de portion pendant le tap
+      onclick: () => surChoix(p),
+    }, libellePortion(p))));
+}
+
+/**
+ * Ouvre l'écran d'item.
+ * @param {object} o
+ * @param {string} o.mandantId
+ * @param {object} o.ligne           élément à modifier (copié, jamais muté)
+ * @param {boolean} [o.estNouvelle]  true : bouton « Ajouter » et pas de « Retirer »
+ * @param {string} [o.libelleValider] libellé du bouton de validation (défaut : Ajouter / Mettre à jour)
+ * @param {string|null} [o.idPriseExclue] prise exclue des portions suggérées
+ * @param {(ligne:object)=>void|Promise<void>} o.surValider  appelé avec la ligne validée ; l'écran se ferme ensuite
+ * @param {()=>void|Promise<void>} [o.surRetirer]  « Retirer de la prise » (menu ⋮ de l'en-tête ; absent : menu non affiché)
+ * @param {(aliment:object)=>void} [o.surCompleter] « Compléter l'aliment »
+ * @param {(ligne:object, rouvrir:(ligne:object)=>void)=>void} [o.surModifierReferentiel] « Modifier dans le référentiel » (menu ⋮) :
+ *   l'appelant ouvre la fiche de l'élément ; une fois la fiche enregistrée, il appelle `rouvrir` avec la ligne à jour
+ *   et l'écran se rouvre avec les saisies en cours (portion, état, note).
+ */
+export function ouvrirEcranItem(options) {
+  const { mandantId, ligne: ligneSource, estNouvelle = false, libelleValider, idPriseExclue = null, surValider, surRetirer, surCompleter, surModifierReferentiel } = options;
+  const ligne = { ...ligneSource };
+  const a = ligne.aliment;
+  const { feuille, fermer, annuler } = ouvrirFeuille({ titre: nomElement(ligne), pleine: true });
+  feuille.classList.add('ecran-item');
+  const zoneErreur = el('div', { 'aria-live': 'polite' });
+  const apercu = el('div');
+  const resume = el('div', { class: 'valeurs-portion', 'aria-live': 'polite' });
+  const objet = a ?? ligne.recette ?? ligne.plat_prepare;
+  const majApercu = () => {
+    const c = contributionElement(calculable(ligne));
+    const v = c.valeurs;
+    remplacer(apercu, blocValeurs(v, a ? { indexGlycemique: a.index_glycemique } : {}), indicateurIncompletude(c.causes));
+    remplacer(resume,
+      el('strong', {}, `Portion : ${formaterValeur('energie_kcal', v.energie_kcal)} kcal`),
+      el('span', { class: 'texte-secondaire' },
+        `P ${formaterValeur('proteines_g', v.proteines_g)} · G ${formaterValeur('glucides_g', v.glucides_g)} · L ${formaterValeur('lipides_g', v.lipides_g)}`),
+      indicateurIncompletude(c.causes));
+  };
+  const elements = [el('div', { class: 'ligne ligne--espacee' },
+    el('h2', {}, nomElement(ligne), ' ', badgeLigne(ligne)),
+    el('span', { class: 'ligne' },
+      (surModifierReferentiel || (!estNouvelle && surRetirer)) && el('button', {
+        class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Actions sur l\'élément', 'aria-haspopup': 'dialog',
+        onclick: async () => {
+          const options_ = [];
+          if (surModifierReferentiel && !ligne.est_element_supprime) options_.push({ libelle: 'Modifier dans le référentiel', valeur: 'referentiel' });
+          if (!estNouvelle && surRetirer) options_.push({ libelle: 'Retirer de la prise', valeur: 'retirer', danger: true });
+          const choix = await choisir({ titre: 'Actions', message: `${nomElement(ligne)}`, options: options_ });
+          if (choix === 'referentiel') {
+            ligne.note_libre = note.value.trim() || null; // les saisies en cours sont conservées à la réouverture
+            surModifierReferentiel(ligne, (nouvelle) => { fermer(); ouvrirEcranItem({ ...options, ligne: nouvelle }); });
+          } else if (choix === 'retirer') {
+            try { await surRetirer(); fermer(); } catch (erreur) { remplacer(zoneErreur, bandeauErreur(erreur.message)); }
+          }
+        },
+      }, '⋮'),
+      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')))];
+  if (ligne.type_element !== 'ALIMENT') {
+    elements.push(el('p', { class: 'texte-secondaire' }, `${NATURES[ligne.type_element].icone} ${NATURES[ligne.type_element].libelle}`));
+  }
+  if (a && surCompleter && statutAliment(a) === 'NON_EVALUE') {
+    elements.push(el('button', { class: 'bouton', type: 'button', onclick: () => { fermer(); surCompleter(a); } }, 'Compléter l\'aliment'));
+  }
+  let portion = null;
+  if (ligne.type_element === 'ALIMENT' && a) {
+    if (a.est_cuisinable) {
+      const puces = el('div', { class: 'puces', role: 'group', 'aria-label': 'État à la pesée' });
+      const aide = el('div');
+      const dessinerPuces = () => {
+        remplacer(puces, ['CRU', 'CUIT'].map((v) => el('button', {
+          class: 'puce', type: 'button', 'aria-pressed': String(ligne.etat_aliment === v),
+          onclick: () => { ligne.etat_aliment = v; dessinerPuces(); majApercu(); },
+        }, v === 'CRU' ? 'Cru' : 'Cuit')));
+        remplacer(aide, ligne.etat_aliment === 'CUIT' && a.rendement_cuisson == null
+          ? el('p', { class: 'avertissement' }, 'Rendement de cuisson non renseigné : cette ligne compte pour 0.')
+          : '');
+      };
+      dessinerPuces();
+      elements.push(el('div', { class: 'champ' }, el('span', {}, 'État à la pesée'), puces, aide));
+    }
+    portion = el('input', {
+      class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(ligne.portion_grammes),
+      oninput: () => { const v = lireNombre(portion.value); ligne.portion_grammes = Number.isFinite(v) && v > 0 ? v : null; majApercu(); },
+    });
+    const zonePuces = el('div');
+    elements.push(el('label', { class: 'champ' }, el('span', {}, 'Portion (g)'), portion), zonePuces);
+    portionsElement(mandantId, 'ALIMENT', a, idPriseExclue).then((portions) => {
+      remplacer(zonePuces, pucesPortions(portions, (p) => {
+        portion.value = formaterNombre(p.portion_grammes);
+        portion.dispatchEvent(new Event('input'));
+      }));
+    });
+  } else if (objet && !ligne.est_element_supprime) {
+    // Recette ou plat préparé : sélecteur de portion (docs/03 §4.4). Le mode initial est celui de la
+    // première portion suggérée tant que l'utilisateur n'a rien saisi.
+    const zonePortion = el('div', { class: 'champ' }, el('span', {}, 'Portion'));
+    const suggestions = portionsElement(mandantId, ligne.type_element, objet, idPriseExclue);
+    const montrerSelecteur = () => remplacer(zonePortion, el('span', {}, 'Portion'),
+      selecteurPortion({ ligne, suggestions, nom: objet.nom, surChangement: majApercu }));
+    montrerSelecteur();
+    if (estNouvelle) {
+      suggestions.then((portions) => {
+        if (!portionVide(ligne)) return;
+        const mode = modeInitial(ligne.type_element, modesDisponibles(ligne.type_element, poidsTotalElement(ligne)), portions);
+        if (mode === ligne.mode_portion) return;
+        Object.assign(ligne, portionDuMode(mode));
+        montrerSelecteur();
+        majApercu();
+      });
+    }
+    elements.push(zonePortion);
+  }
+  const note = el('input', { class: 'saisie', type: 'text', value: ligne.note_libre ?? '', placeholder: 'ex. poêlé, fait maison', maxlength: '200' });
+  elements.push(el('label', { class: 'champ' }, el('span', {}, 'Note libre'), note), apercu, zoneErreur);
+
+  const valider = el('button', {
+    class: 'bouton bouton--principal bouton--large', type: 'button',
+    onclick: async () => {
+      if (ligne.type_element === 'ALIMENT' && a) {
+        if (a.est_cuisinable && !ligne.etat_aliment) return remplacer(zoneErreur, bandeauErreur('Choisissez l\'état à la pesée : Cru ou Cuit.'));
+        if (!(ligne.portion_grammes > 0)) return remplacer(zoneErreur, bandeauErreur('Saisissez une portion en grammes.'));
+      } else if (!ligne.est_element_supprime) {
+        const motif = motifPortionInvalide(ligne);
+        if (motif) return remplacer(zoneErreur, bandeauErreur(motif));
+      }
+      ligne.note_libre = note.value.trim() || null;
+      valider.disabled = true;
+      try {
+        await surValider(ligne);
+        fermer();
+      } catch (erreur) {
+        valider.disabled = false;
+        remplacer(zoneErreur, bandeauErreur(erreur.message));
+      }
+    },
+  }, libelleValider ?? (estNouvelle ? 'Ajouter' : 'Mettre à jour'));
+  elements.push(el('div', { class: 'pied-item' }, resume,
+    barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), valider)));
+  remplacer(feuille, elements);
+  majApercu();
+  (portion ?? feuille.querySelector('.selecteur-portion input') ?? note).focus();
+}

@@ -1,6 +1,7 @@
 // E-03 — Journal (docs/03 §5.3, F-JRN-01 à 03) : liste du jour, détail dépliable, détail complet
-// d'une ligne (dépliable aussi), actions par glissement (vers la gauche : Modifier, Supprimer ; vers la droite : Copier),
-// suppression annulable pendant 4 s.
+// d'une ligne (dépliable aussi), glissement vers la gauche = Modifier (ouvre l'écran d'édition), vers la droite = Copier ;
+// glissement plus long vers la gauche = Supprimer ; l'action est déclenchée en fin de geste et la carte revient seule
+// en place (RG-LST-03). Une suppression faite depuis l'écran d'édition est annulable ici au retour (contexte.priseSupprimee).
 import { el, remplacer } from '../../dom.js';
 import {
   bandeauErreur, chargement, indicateurIncompletude, blocValeurs, navigationDate, confirmer, notifier,
@@ -166,8 +167,10 @@ export function afficher(conteneur, contexte) {
     }
     return ligneGlissante({
       contenu: carte, classe: 'glisser--carte',
+      declencher: true,
       actions: [
         { libelle: 'Modifier', ariaLabel: 'Modifier la prise alimentaire', onclick: () => naviguer(`saisie-prise-alimentaire/${prise.id}`) },
+        // Glissement plus long : Supprimer (dialogue de confirmation, puis annulation possible 4 s).
         { libelle: 'Supprimer', ariaLabel: 'Supprimer la prise alimentaire', danger: true, onclick: () => supprimer(prise) },
       ],
       gauche: [
@@ -196,6 +199,13 @@ export function afficher(conteneur, contexte) {
     }
   }
 
+  if (contexte.priseSupprimee) {
+    const supprimee = contexte.priseSupprimee;
+    contexte.priseSupprimee = null;
+    // Annulation possible seulement si la prise peut être recréée à l'identique (pas de ligne « Élément supprimé »).
+    if (supprimee.elements.some((e) => e.est_element_supprime)) notifier('Prise alimentaire supprimée');
+    else notifierAvecAction('Prise alimentaire supprimée', 'Annuler', () => restaurer(supprimee));
+  }
   remplacer(conteneur, navigationDate(contexte, () => afficher(conteneur, contexte)), zoneTotal, zoneListe);
   charger();
   return () => { actif = false; };

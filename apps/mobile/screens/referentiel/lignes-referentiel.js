@@ -11,6 +11,9 @@ import { resumeRecette, resumePlat } from '../../../../shared/utils/recette-refe
 import { GRANDEURS_AGREGEABLES } from '../../../../shared/utils/grandeurs.js';
 import { ICONE_RECETTE, ICONE_PLAT_PREPARE } from '../../../../shared/utils/banque-icones.js';
 
+// Ligne compacte (docs/03 §4.15, RG-LST-06) : une seule ligne de 46 px ; les badges détaillés sont dans le panneau déplié.
+const pointStatut = (libelle) => el('span', { class: 'point-statut', role: 'img', 'aria-label': libelle, title: libelle });
+
 const NATURES = {
   recette: {
     singulier: 'recette', pluriel: 'recettes', icone: ICONE_RECETTE, genre: 'f',
@@ -40,25 +43,23 @@ export function ligneAliment(a, { mandantId: id, ouvrirFiche, recharger: charger
     ? (a.rendement_cuisson ? `Se cuisine · × ${formaterNombre(a.rendement_cuisson)}` : 'Se cuisine · rendement à renseigner')
     : null;
   const panneau = el('div', { class: 'detail-referentiel pile', hidden: true },
+    el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
+      cuisson && el('span', { class: 'badge' }, cuisson),
+      !evalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
+      a.est_base_courante && el('span', { class: 'badge' }, 'Base courante')),
     el('h3', {}, a.est_cuisinable ? "Aux 100 g (à l'état cru)" : 'Aux 100 g'),
     blocValeurs(a, { indexGlycemique: a.index_glycemique }),
     (a.reference_externe || a.source) && el('span', { class: 'texte-secondaire' },
       [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · ')));
   const ligne = el('button', {
-    class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
+    class: 'resultat-recherche ligne-compacte', type: 'button',
     'aria-label': `Détail de ${a.nom}`, 'aria-expanded': 'false',
     onclick: () => { panneau.hidden = !panneau.hidden; ligne.setAttribute('aria-expanded', String(!panneau.hidden)); },
   },
-  el('div', { class: 'ligne' },
-    el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom),
-    el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`)),
-  el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-    cuisson && el('span', { class: 'badge' }, cuisson),
-    !evalue && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
-    a.est_base_courante && el('span', { class: 'badge' }, 'Base courante'),
-    a.est_archive && el('span', { class: 'badge' }, 'Archivé')),
-  (a.reference_externe || a.source) && el('span', { class: 'texte-secondaire' },
-    [a.reference_externe ? `Réf. ${a.reference_externe}` : null, a.source].filter(Boolean).join(' · ')));
+  el('span', { class: 'grandit nom-compact' }, a.icone ? `${a.icone} ` : '', a.nom),
+  !evalue && pointStatut('Non évalué'),
+  a.est_archive && el('span', { class: 'badge' }, 'Archivé'),
+  el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', a.energie_kcal)} kcal/100 g`));
   return ligneGlissante({
     contenu: [ligne, panneau],
     actions: [
@@ -78,7 +79,7 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
     el('h3', {}, nature === 'recette' ? 'Recette entière' : 'Plat entier'), blocValeurs(valeurs),
     pour100g && [el('h3', {}, 'Aux 100 g'), blocValeurs(pour100g)]);
   const detail = el('button', {
-    class: 'resultat-recherche', type: 'button', style: 'flex-direction: column; align-items: stretch; gap: 2px',
+    class: 'resultat-recherche ligne-compacte', type: 'button',
     'aria-label': `Détail de ${e.nom}`, 'aria-expanded': 'false',
     // Recette : le tap ouvre la feuille en consultation ; plat préparé : détail déplié (docs/03 §5.5.1).
     onclick: () => {
@@ -86,12 +87,10 @@ export function ligneRecettePlat(nature, e, { mandantId: id, ouvrirFiche, restau
       panneau.hidden = !panneau.hidden; detail.setAttribute('aria-expanded', String(!panneau.hidden));
     },
   },
-  el('div', { class: 'ligne' },
-    el('span', { class: 'grandit' }, `${n.icone} `, e.nom),
-    el('span', { class: 'texte-secondaire' }, `${formaterValeur('energie_kcal', valeurs.energie_kcal)} kcal ${poids ? `/ ${formaterNombre(poids)} g` : (nature === 'recette' ? '(recette entière)' : '(plat entier)')}`)),
-  el('div', { class: 'ligne', style: 'flex-wrap: wrap' },
-    partiel && el('span', { class: 'badge badge--ambre' }, 'Partiellement évalué'),
-    e.est_archive && el('span', { class: 'badge' }, 'Archivé')));
+  el('span', { class: 'grandit nom-compact' }, `${n.icone} `, e.nom),
+  partiel && pointStatut('Partiellement évalué'),
+  e.est_archive && el('span', { class: 'badge' }, 'Archivé'),
+  el('span', { class: 'texte-secondaire valeur-compacte' }, `${formaterValeur('energie_kcal', valeurs.energie_kcal)} kcal ${poids ? `/ ${formaterNombre(poids)} g` : (nature === 'recette' ? '(entière)' : '(entier)')}`));
   return ligneGlissante({
     contenu: [detail, panneau],
     actions: [

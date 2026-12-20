@@ -36,3 +36,14 @@
 }
 .glisser__poignee--masquee { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .glisser__poignee { transition: none; } }
+
+/* Mode « déclenchement en fin de geste » (RG-LST-03) : fond coloré annonçant l'action visée, derrière la ligne */
+.glisser__fond {
+  position: absolute; inset: 0; display: flex; align-items: center; background: var(--couleur-principale); color: var(--couleur-principale-texte, #fff);
+  font-weight: 600; padding: 0 var(--espace-4);
+}
+.glisser__fond[hidden] { display: none; }
+.glisser__fond--droite { justify-content: flex-end; }
+.glisser__fond--gauche { justify-content: flex-start; }
+.glisser__fond--danger { background: var(--couleur-danger); color: #fff; }
+.glisser__fond--attente { opacity: 0.6; }

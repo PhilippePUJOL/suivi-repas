@@ -145,7 +145,7 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 * **Saisie** : `g` et `%` via pavé numérique décimal ; `Part` via deux champs numérateur / dénominateur (ex. `1` / `4`) avec raccourcis `1/2`, `1/3`, `1/4`. Les valeurs supérieures à 100 % ou à une part entière sont acceptées (ex. `150 %`, `3/2`).
 * **Suggestions** (`RG-SUG-03`) : jusqu'à 5 puces de portions au-dessus du champ (ex. `120 g`, `1/4`, `50 %`) ; un tap remplit le mode et la valeur. Pour une `Base courante` sans historique, la première puce est son grammage par défaut.
 * **Mode initial** : **[Proposition]** celui de la première portion suggérée ; à défaut, `g` pour un aliment et `Part` pour une recette ou un plat préparé.
-* **Réalisation (MVP)** : sur la ligne de prise, le sélecteur est compact (contrôle segmenté et champs, sans les raccourcis ni les puces) ; les raccourcis `1/2`, `1/3`, `1/4` et les puces de portions suggérées sont proposés dans la feuille d'élément (5.4.2). Une portion incomplète fait compter la ligne pour `0` à l'écran et bloque l'enregistrement avec un motif.
+* **Réalisation (MVP)** : dans l'`Écran d'item`, le sélecteur est compact (contrôle segmenté et champs) ; les raccourcis `1/2`, `1/3`, `1/4` et les puces de portions suggérées sont proposés dans cet écran (5.4.2). Une portion incomplète fait compter la ligne pour `0` à l'écran et bloque l'enregistrement avec un motif.
 
 ### 4.5. Recherche unifiée
 
@@ -221,9 +221,10 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 ### 4.12. Glisser pour agir (swipe-to-action) et copie d'une prise
 
 * **Principe** : sur toute liste d'éléments (prises du journal, aliments / recettes / plats préparés du référentiel, types de prise, bases courantes, cibles, historique du poids), le **tap** reste l'action par défaut (déplier le détail, ou ouvrir la fiche quand il n'y a pas de détail) ; **toutes les autres actions** (Modifier, Archiver, Restaurer, Supprimer, Copier, Retirer) sont des **boutons dédiés révélés à droite par un glissement de la ligne vers la gauche**.
+* **Glissements déclenchés en fin de geste (`RG-LST-03`)** : pour les prises du journal et les lignes d'éléments de la saisie, l'action part au relâchement (seuil de 64 px) et la ligne revient seule en place ; un fond coloré, derrière la ligne, annonce l'action visée. Journal : vers la droite **Copier**, vers la gauche **Modifier** (ouvre E-04), puis, au-delà de 150 px, **Supprimer** (fond rouge, dialogue 4.6 puis annulation 4 s). Saisie : vers la gauche **Retirer** (annulable 4 s). Pas de bouton révélé ni de cran ouvert pour ces lignes ; équivalents au clavier : flèches gauche / droite, Suppr. Dans le `Référentiel`, rien ne change (tap et glissement à crans).
 * **Un seul cran à gauche** : il n'y a pas de second glissement ; toutes les actions de la ligne, **Supprimer** compris (en rouge, `--couleur-danger`), sont révélées au premier glissement. Un **glissement vers la droite** depuis la ligne fermée révèle, à gauche, les actions de ce côté lorsqu'il y en a (Copier pour une prise). Dans un cran ouvert, glisser en sens inverse, taper sur la ligne ou taper ailleurs referme les boutons. Une seule ligne est ouverte à la fois.
 * **Compatibilité** : le geste n'est retenu que s'il est nettement horizontal (le défilement vertical de la page reste libre) ; il ne crée aucune entrée d'historique (le bouton Retour du smartphone garde son comportement, 4.9) ; il est ignoré lorsqu'il démarre dans un champ de saisie ; les boutons restent accessibles au clavier et aux lecteurs d'écran (le focus révèle les actions ; flèche gauche / droite sur la ligne).
-* **Actions par ligne** : prise du journal — vers la gauche *Modifier*, *Supprimer* ; vers la droite *Copier* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé), *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
+* **Actions par ligne** : prise du journal — vers la gauche *Modifier* puis, plus loin, *Supprimer*, vers la droite *Copier*, chacune déclenchée en fin de glissement ; ligne d'élément de la saisie — *Retirer* ; aliment, recette, plat préparé — *Modifier*, *Archiver* (ou *Restaurer* si archivé), *Supprimer* (dialogue 4.6) ; type de prise — *Archiver*, *Supprimer* (archivé : *Restaurer*, *Supprimer*) ; base courante — *Retirer* ; cible — *Modifier*, *Supprimer* ; poids de l'historique — *Modifier*, *Supprimer*.
 * **Poignée de glissement** : chaque ligne glissante affiche un liseré de 10 px (fond `--couleur-fond`, filet `--couleur-bordure`, trois points `--couleur-texte-secondaire`) sur le bord du côté où un glissement est possible : **à droite** si la ligne a des actions à gauche du geste (glissement vers la gauche), **à gauche** si elle en a vers la droite (Copier). Les deux côtés sont donc marqués pour une prise du journal. Le contenu de la ligne réserve 10 px de ce côté pour ne jamais être recouvert. La poignée est **décorative** (`aria-hidden`) ; la ligne porte une `aria-description` « Actions disponibles : Modifier, Supprimer par glissement vers la gauche ; Copier par glissement vers la droite ». Elle reste affichée tant qu'un cran supplémentaire existe de son côté (donc aussi au premier cran si un second cran était ajouté) et s'estompe quand la ligne est au dernier cran de ce côté. La forme (points + filet) porte le signal, pas la couleur seule ; la zone tactile reste la ligne entière (≥ 44 px de haut).
 * **Couleur des actions *Archiver*** : taupe « carton d'archive » `--couleur-archiver` (`#6d5d4b`, contraste 6,33:1 avec un texte blanc), distincte du bleu ardoise des actions courantes (*Modifier*, *Restaurer*), de l'orange du surplus, de l'ambre d'avertissement et du rouge de *Supprimer*. Elle s'applique au bouton révélé par glissement et aux boutons pleins « Archiver » des dialogues (4.6, archivage d'un type de prise). *Supprimer* reste rouge (`--couleur-danger`), au même cran que les autres actions.
 * **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
@@ -245,6 +246,12 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Barre de défilement native** masquée ; la rangée garde `overscroll-behavior-x: contain`.
 * **Gestes** : un glissement horizontal qui commence dans un Rail défile la rangée ; il ne déclenche ni le glissement entre vues (4.13) ni le passage d'une prise à l'autre.
 * **Accessibilité** : la rangée est un groupe nommé ; les puces restent des boutons atteignables au clavier ; la piste est décorative (`aria-hidden`).
+
+### 4.15. Ligne compacte et Écran d'item (`RG-LST-01`, `RG-LST-06`, `NFR-SUP-UI-02`)
+
+* **Ligne compacte** : 46 px de haut, une seule ligne : icône ou heure, nom, valeur principale à droite ; au plus un indicateur de statut (point ambre pour un `Aliment non évalué`). Cible tactile = la ligne entière. Badges, note libre, rendement et ⓘ ne figurent plus sur la ligne.
+* **Écran d'item** : écran plein ouvert au tap d'une ligne d'élément de prise (ou après la recherche, pour un ajout). En-tête : nom de l'élément, ⋮ (**Modifier dans le référentiel** ; **Retirer de la prise** pour un élément déjà présent ; règle générique `RG-LST-07`) et ✕. **Modifier dans le référentiel** ouvre la fiche de l'aliment, de la recette ou du plat préparé en édition par-dessus l'écran ; à son enregistrement, la fiche se ferme et l'écran d'item se rouvre avec les saisies en cours et l'élément à jour. Corps défilable : état à la pesée (aliment cuisinable, **Cru** / **Cuit**), `Portion` (sélecteur 4.4), `Note libre`, badges, lien **Compléter l'aliment** le cas échéant. **Valeurs nutritionnelles de la portion rattachées en bas**, juste au-dessus de la **barre d'action fixe** (Annuler, Mettre à jour ou Ajouter à la prise), comme aujourd'hui. Clavier : 4.9.
+* **Aucune édition en ligne** : un champ de saisie ne figure jamais dans une liste d'éléments de prise.
 
 ## 5. Écrans Détaillés
 
@@ -311,17 +318,17 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 3. Liste chronologique des **cartes de prise alimentaire** (`F-JRN-01`) :
    * heure (`08:15`), icône et libellé du `Type de prise alimentaire` ;
    * énergie de la prise en `kcal` et indicateur d'incomplétude ;
-   * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 »), sans bouton d'action visible : les `Actions de ligne` sont révélées par glissement (vers la gauche **Modifier**, **Supprimer** ; vers la droite **Copier**, 4.12, `F-JRN-03`).
+   * **prise repliée** : sur une même ligne, le résumé des éléments (3 premiers noms puis « +2 »), sans bouton d'action visible : les actions sont déclenchées par glissement de la carte (vers la gauche **Modifier**, vers la droite **Copier**, 4.12, `F-JRN-03`).
 4. Un tap sur la carte la **déplie** (`F-JRN-02`) :
    * une ligne par `Élément de prise alimentaire` : nom (ou « Élément supprimé » en italique), état à la pesée (`Cru` / `Cuit`) pour un aliment cuisinable, `Portion` (« 150 g », « 1/4 », « 50 % »), `Note libre` en sous-titre, énergie, badges ;
    * un tap sur une ligne **déplie sous cette ligne** (comme la prise, sans fenêtre ; un second tap la replie) son **détail complet** : bloc de valeurs complet de la portion consommée, IG pour un aliment, et pour un `Aliment non évalué` l'action **Compléter l'aliment** (ouvre la fiche aliment, 5.5.2)  ; pour une **recette** (non supprimée), l'action **Voir la recette** ouvre la feuille de la recette en **consultation** (5.5.3), sans quitter le journal : la croix ✕ ou le bouton retour y ramène, et le journal est rechargé si la recette a été modifiée. Aucune action pour un aliment, un plat préparé ou un élément supprimé ;
-   * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) ; les actions restent accessibles par glissement de la carte ;
+   * **prise dépliée** : la ligne du résumé disparaît (le détail la remplace) ; les glissements restent possibles ;
    * bloc de valeurs complet de la prise en pied de carte, **séparé des lignes d'éléments par un filet** de même nature que celui qui sépare les lignes entre elles.
 
-**Actions** (révélées par le glissement de la carte vers la gauche, 4.12) :
-* **Modifier** : ouvre E-04 en modification.
-* **Supprimer** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? » ; après suppression, notification avec action **Annuler** pendant 4 s **[Proposition]**.
+**Actions** (déclenchées en fin de glissement de la carte, 4.12, `RG-LST-03`) :
+* **Modifier** (glissement court vers la gauche) : ouvre E-04 en modification.
 * **Copier** (glissement vers la droite) : copie dans le presse-papiers « <élément1>(<quantité1>); <élément2>(<quantité2>); … » (4.12).
+* **Supprimer** (glissement vers la gauche plus long) : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? », puis notification « Prise alimentaire supprimée » avec **Annuler** pendant 4 s. Même action par le menu ⋮ de l'écran d'édition (5.4.1).
 * Bouton central de la navigation basse (**Prise**) : nouvelle prise alimentaire à la date affichée par le journal, avec l'heure courante (`F-EDIT-01`).
 
 **État vide** : « Aucune prise alimentaire ce jour » et bouton **Ajouter une prise alimentaire**.
@@ -342,20 +349,20 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
    * en **modification** d'une prise déjà enregistrée, le type est considéré comme choisi : changer l'heure ne le modifie pas  (`RG-TMP-04`, `F-JRN-03`).
 3. **Accélérateurs** :
    * **Prise vide** (`F-EDIT-02`, `RG-SUG-01`, `CA-08`) : bloc « Reprendre une prise récente » avec les **2 dernières prises du même type** (date, heure, résumé des éléments, `kcal`). Un tap copie tous les éléments, portions, états et notes libres ; si des éléments archivés ou supprimés sont ignorés, une notification l'indique (« 1 élément archivé n'a pas été copié »). Le bloc suit le type sélectionné : changer de type change les 2 propositions. S'il n'existe aucune prise de ce type, le bloc n'est pas affiché.
-   * **Suggestions** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`), prise vide ou non : elles ne sont plus un carrousel sur l'écran mais la **première section de la feuille « Suggestions et bases »** (second bouton d'action ★, ci-dessous), suivie de la section **Bases courantes**. Puces portant le **nom seul** (ni grammage ni icône d'élément). Ordre : les 5 éléments les plus utilisés sur les 30 jours précédents pour le type (décroissant, puis alphabétique), puis les recettes et plats préparés de la dernière prise antérieure du même type (alphabétique). Les éléments utilisés lors de cette dernière prise, y compris les bases, sont **mis en évidence** (contour épais et texte en gras, sans icône ; l'étiquette accessible précise « utilisé lors de la dernière prise de ce type »). Les bases n'apparaissent pas dans la section Suggestions ; les éléments déjà présents dans la prise en sont retirés et y reviennent s'ils sont retirés. Un tap sur une suggestion ferme la feuille et ouvre la feuille d'élément (5.4.2). La liste suit le type et la date de la prise ; en l'absence de suggestion : « Aucune suggestion pour ce type de prise. »
+   * **Suggestions** (`F-EDIT-03`, `RG-SUG-02`, `CA-07`, `CA-08`), prise vide ou non : elles ne sont plus un carrousel sur l'écran mais la **première section de la feuille « Suggestions et bases »** (second bouton d'action ★, ci-dessous), suivie de la section **Bases courantes**. Puces portant le **nom seul** (ni grammage ni icône d'élément). Ordre : les 5 éléments les plus utilisés sur les 30 jours précédents pour le type (décroissant, puis alphabétique), puis les recettes et plats préparés de la dernière prise antérieure du même type (alphabétique). Les éléments utilisés lors de cette dernière prise, y compris les bases, sont **mis en évidence** (contour épais et texte en gras, sans icône ; l'étiquette accessible précise « utilisé lors de la dernière prise de ce type »). Les bases n'apparaissent pas dans la section Suggestions ; les éléments déjà présents dans la prise en sont retirés et y reviennent s'ils sont retirés. Un tap sur une suggestion ferme la feuille et ouvre l'`Écran d'item` (5.4.2). La liste suit le type et la date de la prise ; en l'absence de suggestion : « Aucune suggestion pour ce type de prise. »
    * **Deux boutons d'action** en bas à droite, juste au-dessus du pied fixe, présents en création, modification et duplication (ils remplacent la rangée « Bases » et le champ de recherche qui occupaient le haut de l'écran) :
      * **bouton principal « + »** (« Ajouter un aliment, une recette ou un plat préparé ») : ouvre la recherche unifiée (4.5) avec son filtre ;
      * **second bouton ★, plus petit et placé au-dessus du principal** (« Suggestions et bases courantes », `RG-SUG-02`, `RG-REF-06`) : ouvre une feuille « Suggestions et bases » listant d'abord les **suggestions** (voir ci-dessus), puis les **Bases courantes** (ex. *Huile d'olive*, *Beurre*), comportement d'ajout décrit en 5.4.3. Le grammage par défaut n'est pas affiché sur la puce ; il reste dans le libellé accessible. Sans base courante, la feuille renvoie à la Configuration ;
      * les boutons se masquent quand le clavier est ouvert.
-4. **Liste des lignes** (`Éléments de prise alimentaire`) : nom, énergie, badges, et **directement sur la ligne** deux sélecteurs compacts, `Portion` (ouvre le sélecteur de portion 4.4 avec ses suggestions) et état à la pesée (aliment cuisinable seulement, bascule **Cru** / **Cuit**), puis la `Note libre` en sous-titre ; une icône ⓘ ouvre le détail des valeurs et une icône de corbeille, **alignée à droite, à contour rouge sans fond** (`--couleur-danger`, action destructrice), retire la ligne ; avertissement non bloquant en ligne si un même couple `(Aliment, état)` figure deux fois (`RG-REC-04`, `CA-07`) : « Cet aliment figure déjà dans la prise avec le même état. » Un tap sur le nom ouvre la feuille d'élément complète (5.4.2) pour la note libre ou le complément de l'aliment.
+4. **Liste des lignes** (`Éléments de prise alimentaire`) : **même affichage que les éléments du `Journal`** (5.3) : nom, état à la pesée, `Portion`, `Note libre`, énergie, indicateur d'incomplétude, **en lecture seule** (`RG-LST-01`). Un tap sur la ligne ouvre l'`Écran d'item` (4.15, 5.4.2), qui porte la modification de la `Portion` et de l'état, la `Note libre`, le détail des valeurs et **Retirer de la prise**. Avertissement non bloquant en ligne si un même couple `(Aliment, état)` figure deux fois (`RG-REC-04`, `CA-07`) : « Cet aliment figure déjà dans la prise avec le même état. » Un glissement d'une ligne vers la gauche la **retire** (4.12), avec « Annuler » pendant 4 s. En modification d'une prise existante, l'en-tête porte un menu **⋮** avec **Supprimer la prise** : confirmation « Supprimer la prise alimentaire de 12:30 (Déjeuner) ? », retour au journal et notification **Annuler** pendant 4 s (`RG-LST-04`).
 5. **Pied fixe** (`F-EDIT-05`) :
    * total de la prise recalculé à chaque modification : `kcal` en grand, lipides / glucides / protéines en petit, indicateur d'incomplétude ; un tap déploie le bloc complet ;
    * **total de la journée avec cette prise** (« Journée : 1 750 / 1 841 kcal ») sur une barre de grandeur (4.8) face à la cible d'énergie du jour (cible + calories actives) si elle existe ; le déploiement montre les barres de toutes les grandeurs de la journée ;
    * bouton **Enregistrer**. S'il est indisponible, une ligne explique pourquoi : « Ajoutez au moins un élément », « Choisissez un type de prise alimentaire », « Choisissez l'état de *Riz* (Cru ou Cuit) ».
 
-#### 5.4.2. Feuille d'élément (ajout ou édition d'une ligne)
+#### 5.4.2. Écran d'item (ajout ou édition d'une ligne)
 
-Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le nom d'une ligne existante (`F-EDIT-04`) ; la portion et l'état restent aussi modifiables directement sur la ligne (5.4.1) :
+Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le nom d'une ligne existante (`F-EDIT-04`) ; la portion et l'état ne sont plus modifiables sur la ligne (`RG-LST-01`) : écran plein à barre d'action fixe, valeurs de la portion rattachées en bas (4.15) :
 * nom de l'élément et badges ; pour un aliment non évalué, lien **Compléter l'aliment** (5.4.4) ;
 * **état à la pesée** (aliment cuisinable seulement, `RG-ETAT-02`, `CA-04`) : puces **Cru** / **Cuit**, aucune présélectionnée, choix obligatoire ; aucune puce pour un aliment à état unique. Si l'aliment n'a pas de rendement de cuisson et que **Cuit** est choisi, une aide s'affiche sous les puces : « Rendement de cuisson non renseigné : cette ligne compte pour 0. » avec le lien **Renseigner le rendement** (5.4.4) ;
 * **`Portion`** : sélecteur de portion avec suggestions (4.4, `RG-SUG-03`) ;
@@ -367,7 +374,7 @@ Ouverte en choisissant un élément (recherche, suggestion) ou en touchant le no
 
 Les bases utilisées lors de la dernière prise du même type (date strictement antérieure à celle de la prise) sont mises en évidence par le même contour épais que les suggestions (`RG-SUG-02`), sans icône.
 
-Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre la **feuille d'élément** (5.4.2), comme pour une suggestion, avec la `Portion` **pré-renseignée** : première portion suggérée (dernière portion utilisée, sinon grammage par défaut, `RG-SUG-03`). L'utilisateur confirme ou ajuste la quantité, puis touche **Ajouter** ; pour un aliment cuisinable, il choisit aussi l'état à la pesée.
+Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre l'**`Écran d'item`** (5.4.2), comme pour une suggestion, avec la `Portion` **pré-renseignée** : première portion suggérée (dernière portion utilisée, sinon grammage par défaut, `RG-SUG-03`). L'utilisateur confirme ou ajuste la quantité, puis touche **Ajouter** ; pour un aliment cuisinable, il choisit aussi l'état à la pesée.
 
 #### 5.4.4. Création et complément d'aliment à la volée
 
@@ -375,7 +382,7 @@ Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre 
   1. nom pré-rempli avec le texte recherché ;
   2. choix obligatoire **« Se cuisine (pesé cru ou cuit) »** ou **« État unique »** (`RG-ETAT-01`) ; pour un aliment qui se cuisine, champ **Rendement de cuisson** facultatif (aide : « Poids cuit ÷ poids cru, ex. 2,5 pour du riz ») ;
   3. section repliée « Renseigner les valeurs nutritionnelles maintenant (facultatif) » avec les 9 grandeurs (intitulée « … aux 100 g cru » pour un aliment qui se cuisine) ;
-  4. **Créer et ajouter** : l'aliment est enregistré (statut calculé selon `RG-REF-04`, donc `Aliment non évalué` si des grandeurs manquent) et la feuille d'élément s'ouvre pour la portion.
+  4. **Créer et ajouter** : l'aliment est enregistré (statut calculé selon `RG-REF-04`, donc `Aliment non évalué` si des grandeurs manquent) et l'`Écran d'item` s'ouvre pour la portion.
 * **Renseigner le rendement à la volée** (`RG-ETAT-02`, `CA-04`) : feuille courte avec le seul champ **Rendement de cuisson** et une aide de calcul facultative (« Poids cru pesé » et « Poids cuit pesé », le rendement étant calculé automatiquement) ; à l'enregistrement, le rendement est enregistré dans le référentiel, le statut de l'aliment et les totaux de la prise sont recalculés.
 * **Compléter l'aliment** (`RG-REF-05`) : ouvre la fiche aliment (5.5.2) en feuille plein écran, sans quitter E-04 ; à la fermeture, les totaux de la prise sont recalculés (`RG-CAL-06`).
 
@@ -411,7 +418,7 @@ Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre 
   * **« Aliments évalués »** et **« Aliments non évalués à compléter »** (compteurs affichés, ex. « 4 »), **cochés par défaut**, indépendants : ils ne concernent que les aliments et ne masquent jamais les recettes ni les plats préparés ;
   * **« Éléments actifs »** (non archivés, coché par défaut) et **« Éléments archivés »** (décoché par défaut), compteurs affichés, indépendants : cocher les archivés ne masque pas les actifs, et inversement. Aucun des deux coché → liste vide.
 * Liste triée par ordre alphabétique (français), quel que soit le type ; à nom égal, aliment avant recette avant plat préparé. Chaque ligne garde sa structure et son comportement propres à son type.
-* Chaque ligne : icône, nom, badges, et pour un aliment cuisinable la mention « Se cuisine · × 2,5 » (rendement, ou « rendement à renseigner »).
+* Chaque ligne est une **`Ligne compacte`** (4.15, `RG-LST-06`) : icône, nom, énergie pour 100 g, point ambre pour un `Aliment non évalué`. Badges et mention « Se cuisine · × 2,5 » (rendement, ou « rendement à renseigner ») sont dans la fiche. Le tap et le glissement ne changent pas.
 * Un tap ouvre la fiche correspondante : pour une **recette**, la feuille en **consultation** (5.5.3) ; pour un aliment ou un plat préparé, la fiche. L'action **Modifier** (glissement) ouvre la fiche recette directement en édition.
 * **Restauration** (`RG-SUP-04`) : avec le filtre « Éléments archivés », chaque élément archivé porte le badge `Archivé` et une action **Restaurer** (également présente dans sa fiche). Une notification confirme : « Crème fraîche est de nouveau disponible. »
 
@@ -556,7 +563,7 @@ Chaque parcours indique les écrans traversés, les règles appliquées et les c
 1. E-05 → `+` → **Créer une recette**.
 2. Nom « Gâteau au yaourt » ; ajout des aliments avec poids et états ; poids total net laissé vide.
 3. **Enregistrer** : valeurs de la recette entière affichées, pas de valeurs aux 100 g.
-4. E-04 : recherche « gâteau » → feuille d'élément : modes `%` et `Part` seuls (pas de `g`) → `Part` `1/8` → **Ajouter** → **Enregistrer**.
+4. E-04 : recherche « gâteau » → `Écran d'item` : modes `%` et `Part` seuls (pas de `g`) → `Part` `1/8` → **Ajouter** → **Enregistrer**.
 5. Variante plat préparé : *Lasagnes surgelées* « Pour le plat entier » sans poids total → consommées en `1/2` ; avec « Aux 100 g » et poids total `400 g`, le mode `g` est proposé.
 6. Variante : portion `150 %` acceptée.
 
@@ -637,7 +644,7 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 | `F-DASH-01` à `04` | E-02 (5.2), 4.1, 4.8, 4.10 |
 | `RG-ACT-01` à `03` | 4.10, E-02 (5.2.1), E-03 (5.3) |
 | `RG-ICO-01` à `03` | 4.11, 5.5.1, 5.5.2, 5.6.1 |
-| `F-JRN-01` à `03` | E-03 (5.3) |
+| `F-JRN-01` à `03`, `RG-LST-01` à `07` | E-03 (5.3), 4.12, 4.15, 5.4.1, 5.4.2, 5.5.1 |
 | `F-EDIT-01` à `06` | E-04 (5.4), 4.4, 4.5, 4.13 |
 | `F-CAT-01` à `04` | E-05 (5.5), 4.6 |
 | `F-CFG-01` à `04` | E-06 (5.6) |
@@ -684,7 +691,7 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q6** | Type lors d'une modification d'heure. | Prise existante : type conservé (5.4.1). | `RG-TMP-04`, `F-JRN-03` |
 | **Q7** | Session expirée pendant une saisie. | Saisie conservée dans le stockage de l'onglet le temps de la reconnexion, réaffichée seulement pour le même compte et le même `Mandant`, puis effacée (5.4.5). | `F-EDIT-05`, `CA-15` |
 | **Q8** | Fin de la vue 7 jours. | Aujourd'hui inclus (5.2.3). | — |
-| **Q9** | Ajout direct d'une base courante. | Oui lorsque l'aliment est à état unique ; sinon (aliment cuisinable) ouverture de la feuille d'élément (5.4.3). | — |
+| **Q9** | Ajout direct d'une base courante. | Oui lorsque l'aliment est à état unique ; sinon (aliment cuisinable) ouverture de l'`Écran d'item` (5.4.3). | — |
 | **Q10** | Portée des modifications. | La définition d'une cible s'applique à toutes les dates ; un changement de poids de référence s'applique par défaut à partir du jour même, avec rétroactivité possible par une date d'effet antérieure. | `00` *Poids de référence* ; `RG-CIB-05`, `RG-CIB-06` ; `04` table `poids_reference` |
 | **Q11** | Visualisation des cibles. | Une seule barre par grandeur montrant la valeur, la cible et la sous-grandeur « dont » (4.8). | — |
 | **Q12** | Bases des cibles. | Valeur absolue (ex. sel), par kg de poids de référence (ex. protéines 1,6 à 2 g/kg) ou en pourcentage de la référence énergétique (ex. lipides 25 à 35 %), la référence énergétique étant, au MVP, la cible d'énergie augmentée des calories actives du jour (révision du 29/11/2026). | `00` *Poids de référence*, *Référence énergétique* ; `RG-CIB-02`, `F-CFG-04`, `CA-16` ; `04` §3.7 |
@@ -694,8 +701,10 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q16** | Cible des sucres. | Cible sur les sucres totaux (« dont sucres »), avec une valeur haute de départ à 50 g, les sucres ajoutés n'étant pas distingués (5.6.3). | — |
 | **Q17** | Cibles de départ. | Créées automatiquement à la première connexion, modifiables, avec l'action « Rétablir les cibles de départ » du menu du bouton flottant (5.6.3). | `RG-USR-02`, `RG-CIB-07` ; `04` §3.1, §3.7 |
 | **Q18** | Reconnexion à chaque ouverture. | Session conservée sur l'appareil (Google sollicité seulement à la première connexion ou après déconnexion) ; dernier `Mandant` mémorisé et rouvert automatiquement ; changement de `Mandant` depuis E-06 sans nouvelle authentification (validé le 27/11/2026). | `00` *Mandant* ; `01` §3.1 ; `RG-MND-02`, `RG-MND-04`, `F-AUTH-01`, `F-AUTH-03`, `F-CFG-03`, `CA-01` ; `04` §4.1, §5 |
-| **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne, total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
+| **Q19** | Harmoniser actions de liste et édition (20/12/2026). | Plus d'édition dans une liste : `Écran d'item` obligatoire ; journal inchangé dans son affichage (premier essai avec modes Édition / Analyse et boutons ＋ ✎ abandonné : trop à l'étroit) ; glissements déclenchés en fin de geste (journal : droite = Copier, gauche court = Modifier, gauche long = Supprimer ; saisie : gauche = Retirer), menus ⋮ en équivalent (Supprimer la prise, Retirer de la prise), ajout d'éléments dans l'écran d'édition ; saisie : lignes identiques aux éléments du journal, pied inchangé ; référentiel : `Ligne compacte`, tap et glissement inchangés (4.12, 4.15, 5.3, 5.4, 5.5.1). | `RG-LST-01` à `07`, `CA-27` à `CA-30` ; `04` `NFR-SUP-UI-02` |
+| **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne (**remplacé par Q19** : écran d'item), total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
 
 ### 10.2. Points ouverts
 
-Aucun point ouvert à ce jour.
+* **O-1 — Grammage d'une base courante** (5.6.2) : encore « modifiable en ligne » dans le texte et dans le code ; à aligner sur `RG-LST-01` (écran d'item) dans un second temps.
+* **O-2 — Enregistrer en modification** : la saisie se ferme après Enregistrer (5.4.5, inchangé, décision de Philippe du 20/12/2026) ; à réévaluer après usage du nouveau parcours.

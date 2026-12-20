@@ -12,3 +12,9 @@
 .interrupteur:checked { background: var(--couleur-principale); border-color: var(--couleur-principale); }
 .interrupteur:checked::after { transform: translateX(20px); background: var(--couleur-principale-texte, #fff); }
 .interrupteur:focus-visible { outline: 2px solid var(--couleur-principale); outline-offset: 2px; }
+
+/* Ligne compacte du Référentiel (docs/03 §4.15, RG-LST-06) : 46 px, une seule ligne, tap et glissement inchangés. */
+.resultat-recherche.ligne-compacte { display: flex; flex-direction: row; align-items: center; gap: var(--espace-2); min-height: 46px; padding-top: 0; padding-bottom: 0; }
+.ligne-compacte .nom-compact { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-compacte .valeur-compacte { flex-shrink: 0; white-space: nowrap; font-size: var(--taille-s); }
+.point-statut { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--couleur-ambre); display: inline-block; }
