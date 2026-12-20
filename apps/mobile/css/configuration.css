@@ -50,5 +50,3 @@ details > summary { min-height: var(--cible-tactile); display: flex; align-items
 .config-item { padding: 0; overflow: hidden; }
 .config-item .config-ligne { padding: var(--espace-3) var(--espace-4); }
 
-/* Suppression par bouton corbeille à contour rouge (comme le retrait de ligne de la saisie de prise) */
-.config-retirer { background: transparent; border: 2px solid var(--couleur-danger); color: var(--couleur-danger); }

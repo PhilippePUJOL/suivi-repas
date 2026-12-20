@@ -141,7 +141,7 @@
 - **Synonymes proscrits** : *Recette partiellement évaluée*.
 
 ### Action de ligne
-- **Définition** : Action disponible sur un élément d'une liste autre que le tap (modifier, archiver, restaurer, supprimer, copier, retirer). Elle est portée par un bouton dédié révélé par le glissement de la ligne (vers la gauche en un seul cran ; vers la droite lorsqu'une action de copie existe). Pour les prises du `Journal` et les lignes d'éléments de la saisie, l'action est **déclenchée en fin de glissement** (une seconde action, destructrice, par un glissement plus long) et la ligne revient seule en place (`RG-LST-03`).
+- **Définition** : Action disponible sur un élément d'une liste autre que le tap (modifier, archiver, restaurer, supprimer, copier, retirer). Elle est **déclenchée en fin de glissement** de la ligne, dans toutes les listes (à gauche : modifier, puis, par un glissement plus long, supprimer ; à droite : copier, archiver ou restaurer ; retirer pour les listes sans modification), et la ligne revient seule en place (`RG-LST-03`).
 - **Périmètre / Exclusions** : Le tap sur la ligne n'est pas une action de ligne : il déplie le détail ou ouvre la fiche ou l'`Écran d'item`. Ne s'applique pas aux boutons des barres d'action des fiches (Enregistrer, Annuler).
 - **Synonymes proscrits** : menu `⋯`, swipe (terme d'interface uniquement dans les docs techniques).
 

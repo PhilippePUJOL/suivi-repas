@@ -1,6 +1,7 @@
 // E-06 — Cibles nutritionnelles et poids de référence (docs/03 §5.6.3, F-CFG-04, RG-CIB-01 à 07, CA-16).
 import { definirActionsCentrales } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
+import { ligneGlissante } from '../../glisser.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
 import {
   listerCibles, enregistrerCible, retablirCiblesDeDepart,
@@ -249,24 +250,28 @@ export function afficherCibles(conteneur, contexte) {
     const { feuille, fermer } = ouvrirFeuille({ titre: 'Historique du poids de référence' });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
     const rouvrir = () => { fermer(); ouvrirHistorique(); };
-    // Tap sur la ligne : modification ; bouton corbeille à droite : suppression (pas de glissement).
-    const lignes = poids.map((p) => el('li', { class: 'config-item carte' },
-      el('div', { class: 'config-ligne' },
+    // Tap sur la ligne : modification ; glissement à gauche court = Modifier, long = Supprimer (RG-LST-03).
+    const supprimerPoids = async (p) => {
+      if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
+      try {
+        await supprimerPoidsReference(mandantId, p.id);
+        await charger();
+        rouvrir();
+      } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
+    };
+    const ouvrirPoids = (p) => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); };
+    const lignes = poids.map((p) => el('li', { class: 'config-item carte' }, ligneGlissante({
+      declencher: true,
+      actions: [
+        { libelle: 'Modifier', ariaLabel: `Modifier le poids du ${dateFr(p.date_effet)}`, onclick: () => ouvrirPoids(p) },
+        { libelle: 'Supprimer', ariaLabel: `Supprimer le poids du ${dateFr(p.date_effet)}`, danger: true, onclick: () => supprimerPoids(p) },
+      ],
+      contenu: el('div', { class: 'config-ligne' },
         el('button', {
           class: 'config-ligne__corps grandit', type: 'button', 'aria-label': `Modifier le poids du ${dateFr(p.date_effet)}`,
-          onclick: () => { fermer(); ouvrirFichePoids(p, ouvrirHistorique); },
-        }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`)),
-        el('button', {
-          class: 'bouton bouton--icone config-retirer', type: 'button', 'aria-label': `Supprimer le poids du ${dateFr(p.date_effet)}`,
-          onclick: async () => {
-            if (!(await confirmer({ message: `Supprimer le poids de ${formaterNombre(p.poids_kg)} kg (effet au ${dateFr(p.date_effet)}) ? Les cibles par kg seront recalculées sur la valeur précédente.`, libelleOui: 'Supprimer', danger: true }))) return;
-            try {
-              await supprimerPoidsReference(mandantId, p.id);
-              await charger();
-              rouvrir();
-            } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
-          },
-        }, '🗑'))));
+          onclick: () => ouvrirPoids(p),
+        }, el('strong', {}, `${formaterNombre(p.poids_kg)} kg`), el('span', { class: 'texte-secondaire' }, `depuis le ${dateFr(p.date_effet)}`))),
+    })));
     remplacer(feuille,
       el('h2', {}, 'Historique du poids'),
       erreurFiche,

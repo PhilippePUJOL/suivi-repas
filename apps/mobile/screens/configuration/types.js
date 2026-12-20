@@ -1,7 +1,7 @@
 // E-06 — Types de prise alimentaire (docs/03 §5.6.1, F-CFG-01, RG-TMP-02 à 07, CA-12).
 import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, confirmer, notifier, notifierAvecAction, chargement } from '../../ui.js';
 import {
   listerTypesPriseAlimentaire, creerTypePriseAlimentaire, modifierTypePriseAlimentaire, reordonnerTypes,
   designerTypeParDefaut, archiverType, restaurerType, compterPrisesDuType, supprimerType,
@@ -128,12 +128,14 @@ export function afficherTypes(conteneur, contexte) {
         class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Descendre ${t.libelle}`,
         disabled: index === total - 1, onclick: () => deplacerType(index, index + 1),
       }, '▼'));
+    // Même geste que le journal (RG-LST-03) : gauche court = Modifier, gauche long = Supprimer, droite = Archiver.
     return el('li', { class: 'config-item carte', 'data-id': t.id }, ligneGlissante({
-      contenu,
+      contenu, declencher: true,
       actions: [
-        { libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${t.libelle}`, onclick: () => archiver(t) },
+        { libelle: 'Modifier', ariaLabel: `Modifier ${t.libelle}`, onclick: () => ouvrirFiche(t) },
         { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
       ],
+      gauche: [{ libelle: 'Archiver', archiver: true, ariaLabel: `Archiver ${t.libelle}`, onclick: () => archiver(t) }],
     }));
   }
 
@@ -147,13 +149,15 @@ export function afficherTypes(conteneur, contexte) {
       archives.length > 0 && el('details', { class: 'carte pile' },
         el('summary', {}, `Types archivés (${archives.length})`),
         el('ul', { class: 'config-liste' }, archives.map((t) => el('li', { class: 'config-item carte' }, ligneGlissante({
+          declencher: true,
           contenu: el('div', { class: 'config-ligne' }, el('span', { class: 'grandit' },
             el('span', { 'aria-hidden': 'true' }, `${t.icone} `), t.libelle, ' ', el('span', { class: 'badge' }, 'Archivé'),
             el('br'), el('span', { class: 'texte-secondaire' }, libelleFenetre(t.fenetre_debut, t.fenetre_fin)))),
           actions: [
-            { libelle: 'Restaurer', ariaLabel: `Restaurer ${t.libelle}`, onclick: () => restaurer(t) },
+            { libelle: 'Modifier', ariaLabel: `Modifier ${t.libelle}`, onclick: () => ouvrirFiche(t) },
             { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
           ],
+          gauche: [{ libelle: 'Restaurer', ariaLabel: `Restaurer ${t.libelle}`, onclick: () => restaurer(t) }],
         }))))));
   }
 
@@ -173,9 +177,11 @@ export function afficherTypes(conteneur, contexte) {
     try {
       const possible = actionsPossibles(t, await compterPrisesDuType(mandantId, t.id));
       if (!possible.archiver) { notifier(possible.raison); return; }
-      if (!(await confirmer({ message: `Archiver « ${t.libelle} » ? Il ne sera plus proposé pour les nouvelles prises ; l'historique reste intact.`, libelleOui: 'Archiver', archiver: true }))) return;
+      // Geste déclenché en fin de glissement : pas de dialogue, annulation possible pendant 4 s (RG-LST-06).
       await archiverType(mandantId, t.id);
-      notifier(`« ${t.libelle} » est archivé.`);
+      notifierAvecAction(`« ${t.libelle} » est archivé.`, 'Annuler', async () => {
+        try { await restaurerType(mandantId, t.id); await charger(); } catch (erreur) { erreurAffichee(erreur); }
+      });
       await charger();
     } catch (erreur) { erreurAffichee(erreur); }
   }

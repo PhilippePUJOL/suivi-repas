@@ -1,7 +1,7 @@
 // E-06 — Bases courantes (docs/03 §5.6.2, F-CFG-02, RG-REF-06, CA-17).
 import { definirActionCentrale } from '../../navigation.js';
 import { el, remplacer, correspondRecherche } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier, chargement } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, notifierAvecAction, chargement } from '../../ui.js';
 import {
   listerBasesCourantes, listerAlimentsCandidats, definirBaseCourante, modifierGrammageBase,
 } from '../../../../shared/services/configuration.service.js';
@@ -67,13 +67,15 @@ export function afficherBases(conteneur, contexte) {
         aide)
     );
     return el('li', { class: 'config-item carte' }, ligneGlissante({
-      contenu,
+      contenu, declencher: true, // gauche = Retirer, déclenché en fin de geste (RG-LST-03)
       actions: [{
         libelle: 'Retirer', ariaLabel: `Retirer ${a.nom} des bases courantes`, danger: true,
         onclick: async () => {
           try {
             await definirBaseCourante(mandantId, a.id, false);
-            notifier(`${a.nom} n'est plus une base courante.`);
+            notifierAvecAction(`${a.nom} n'est plus une base courante.`, 'Annuler', async () => {
+              try { await definirBaseCourante(mandantId, a.id, true); await charger(); } catch (erreur) { erreurAffichee(erreur); }
+            });
             await charger();
           } catch (erreur) { erreurAffichee(erreur); }
         },

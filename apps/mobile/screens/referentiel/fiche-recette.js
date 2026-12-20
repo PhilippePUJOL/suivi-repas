@@ -134,6 +134,7 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
   // Édition : le tap ouvre la feuille poids / état, le glissement à gauche retire.
   function ligneEdition(l) {
     return ligneGlissante({
+      declencher: true, // gauche = Retirer, déclenché en fin de geste (RG-LST-03) ; la recette n'est enregistrée qu'à Enregistrer
       contenu: contenuLigne(l, { ariaLabel: `Modifier le poids et l'état de ${nomLigne(l)}`, onclick: () => ouvrirEditionLigne(l) }),
       actions: [{ libelle: 'Retirer', ariaLabel: `Retirer ${nomLigne(l)} de la recette`, danger: true, onclick: () => retirer(l) }],
     });
