@@ -7,14 +7,15 @@ import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import {
   creerAliment, modifierAliment, compterUtilisations,
 } from '../../../../shared/services/aliment.service.js';
-import { GRANDEURS_ALIMENT, GRANDEURS_ALIMENT_AFFICHAGE, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
+import { GRANDEURS_ALIMENT, LIBELLES_GRANDEURS, UNITES_GRANDEURS } from '../../../../shared/utils/grandeurs.js';
 import { statutAliment, grandeursManquantes } from '../../../../shared/utils/statut-aliment.js';
 import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/utils/calcul-nutritionnel.js';
 
+const ORDRE_SAISIE = ['energie_kcal', 'sel_g', 'lipides_g', 'acides_gras_satures_g', 'glucides_g', 'sucres_g', 'proteines_g', 'fibres_g']; // l'IG n'est plus saisi dans la fiche
 const LIBELLES_MANQUANTS = { ...LIBELLES_GRANDEURS, rendement_cuisson: 'rendement de cuisson' };
 
 function libelleChamp(g) {
-  const base = g === 'sucres_g' ? 'Dont sucres' : g === 'acides_gras_satures_g' ? 'Dont acides gras saturés' : LIBELLES_GRANDEURS[g];
+  const base = g === 'sucres_g' ? 'Sucres' : g === 'acides_gras_satures_g' ? 'Saturés' : LIBELLES_GRANDEURS[g];
   const unite = UNITES_GRANDEURS[g];
   return unite ? `${base} (${unite})` : base;
 }
@@ -51,18 +52,11 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const lignesCuit = {};
   for (const g of GRANDEURS_ALIMENT) {
     const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(aliment?.[g]) });
-    const effacer = el('button', {
-      class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Effacer ${LIBELLES_GRANDEURS[g]} (non renseigné)`,
-      onclick: () => { saisie.value = ''; majApercu(); },
-    }, '✕');
     const cuit = el('small', { class: 'texte-secondaire' });
     lignesCuit[g] = cuit;
     champs[g] = saisie;
     saisie.addEventListener('input', majApercu);
-    champs[g].noeud = el('div', { class: `champ${g === 'energie_kcal' ? ' champ--large' : ''}` },
-      el('span', {}, libelleChamp(g)),
-      el('div', { class: 'ligne' }, el('div', { class: 'grandit' }, saisie), effacer),
-      cuit);
+    champs[g].noeud = el('label', { class: 'champ' }, el('span', {}, libelleChamp(g)), saisie, cuit);
   }
 
   // ---------------------------------------------------------------- lecture et aperçu
@@ -219,7 +213,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     blocs.push(b);
     return b;
   }
-  const nbRenseignes = () => GRANDEURS_ALIMENT.filter((g) => champs[g].value.trim() !== '').length;
+  const nbRenseignes = () => ORDRE_SAISIE.filter((g) => champs[g].value.trim() !== '').length;
   const blocIdentite = bloc('identite', 'Identité et cuisson',
     () => `${nom.value.trim() || '—'} · ${etat.est_cuisinable === null ? 'cuisson ?' : etat.est_cuisinable ? 'se cuisine' : 'état unique'}`,
     [el('div', { class: 'fiche-identite' },
@@ -227,8 +221,8 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
       el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud)),
     zoneCuisson, zoneRendement], creation);
   const blocValeurs = bloc('valeurs', 'Valeurs aux 100 g',
-    () => `${nbRenseignes()} / ${GRANDEURS_ALIMENT.length}`,
-    [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, GRANDEURS_ALIMENT_AFFICHAGE.map((g) => champs[g].noeud))], !creation);
+    () => `${nbRenseignes()} / ${ORDRE_SAISIE.length}`,
+    [el('div', { class: 'grille-valeurs grille-valeurs--serree' }, ORDRE_SAISIE.map((g) => champs[g].noeud))], !creation);
   const blocAutres = bloc('autres', 'Autres informations',
     () => base.checked ? 'base courante' : (source.value.trim() ? 'source renseignée' : 'source, base courante'),
     [el('label', { class: 'ligne' }, manuel, el('span', {}, 'Marquer comme non évalué (estimation à vérifier)')),
@@ -239,7 +233,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   majResumes = () => blocs.forEach((b) => b.resume());
 
   // Touche « Suivant » du clavier : enchaîne les champs dans l'ordre de RG-REF-01, en ouvrant le bloc concerné.
-  const ordre = [[nom, blocIdentite], [rendement, blocIdentite], ...GRANDEURS_ALIMENT_AFFICHAGE.map((g) => [champs[g], blocValeurs]),
+  const ordre = [[nom, blocIdentite], [rendement, blocIdentite], ...ORDRE_SAISIE.map((g) => [champs[g], blocValeurs]),
     [source, blocAutres], [reference, blocAutres], [grammage, blocAutres]];
   ordre.forEach(([champ], i) => {
     champ.setAttribute('enterkeyhint', i === ordre.length - 1 ? 'done' : 'next');

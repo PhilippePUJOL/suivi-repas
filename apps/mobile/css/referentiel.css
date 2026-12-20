@@ -34,7 +34,9 @@
 .fiche-cuisson .fiche-cuisson__rendement { width: 96px; flex: none; }
 .fiche-lien { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--couleur-principale); font-size: var(--taille-s); }
 .grille-valeurs--serree { gap: var(--espace-2); }
-.grille-valeurs--serree .champ--large { grid-column: 1 / -1; }
+.grille-valeurs--serree .champ > span { white-space: nowrap; font-size: var(--taille-s); }
+.grille-valeurs--serree .champ small { font-size: var(--taille-xs, 0.75rem); }
+.grille-valeurs--serree .saisie { min-height: var(--hauteur-champ, 36px); padding-top: 4px; padding-bottom: 4px; }
 .fiche-aliment .fiche-pied {
   position: sticky; bottom: calc(-1 * (var(--espace-4) + env(safe-area-inset-bottom))); z-index: 5;
   margin: 0 calc(-1 * var(--espace-4)); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
