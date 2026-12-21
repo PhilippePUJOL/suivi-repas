@@ -51,7 +51,7 @@ export function ouvrirSelecteurPrisePassee(contexte) {
         if (!heure.value) return;
         etat.heure = heure.value;
         if (!etat.typeChoisi) { // RG-TMP-04 / RG-TMP-05 : la présélection suit l'heure tant que le type n'a pas été choisi
-          etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+          etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
           dessinerContexte();
         }
         dessinerListe();
@@ -109,7 +109,7 @@ export function ouvrirSelecteurPrisePassee(contexte) {
     remplacer(zoneListe, chargement());
     try {
       types = await listerTypesPriseAlimentaire(contexte.mandant.id);
-      etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+      etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
       dessinerContexte();
       dessinerListe();
     } catch (erreur) {

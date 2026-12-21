@@ -1,4 +1,4 @@
-// Fenêtres temporelles et présélection du type de prise alimentaire (RG-TMP-01 à 05).
+// Fenêtres temporelles et présélection du type de prise alimentaire (RG-TMP-01 à 05 et RG-TMP-08).
 // Heures au format 'HH:MM' ou 'HH:MM:SS' (colonnes time de PostgreSQL).
 
 /** 'HH:MM[:SS]' → minutes depuis minuit. */
@@ -19,14 +19,27 @@ export function estDansFenetre(heure, fenetreDebut, fenetreFin) {
   return d < f ? h >= d && h < f : h >= d || h < f;
 }
 
+/** Tous les jours, lundi (1) à dimanche (7) : valeur par défaut des jours d'un type (RG-TMP-08). */
+export const TOUS_LES_JOURS = Object.freeze([1, 2, 3, 4, 5, 6, 7]);
+
+/** Jour de la semaine ISO (1 = lundi … 7 = dimanche) d'une date locale 'AAAA-MM-JJ'. */
+export function jourSemaineIso(dateTexte) {
+  const [a, mo, j] = dateTexte.split('-').map(Number);
+  return new Date(a, mo - 1, j).getDay() || 7;
+}
+
 /**
- * Type présélectionné pour une heure (RG-TMP-04) : parmi les types non archivés dont la
- * fenêtre couvre l'heure, celui de priorité la plus élevée (plus petit rang) ; à défaut,
- * le Type par défaut. Renvoie null si la liste est vide.
+ * Type présélectionné pour une heure et une date (RG-TMP-04, RG-TMP-08) : parmi les types non
+ * archivés dont la fenêtre couvre l'heure et dont les jours incluent le jour de la semaine de la
+ * date (date calendaire de la prise, RG-TMP-01), celui de priorité la plus élevée (plus petit
+ * rang) ; à défaut, le Type par défaut. Sans date, les jours ne filtrent pas.
+ * Renvoie null si la liste est vide.
  */
-export function typePreselectionne(types, heure) {
+export function typePreselectionne(types, heure, dateTexte = null) {
   const actifs = types.filter((t) => !t.est_archive);
+  const jour = dateTexte ? jourSemaineIso(dateTexte) : null;
   const couvrants = actifs
+    .filter((t) => jour === null || (t.jours_semaine ?? TOUS_LES_JOURS).includes(jour))
     .filter((t) => estDansFenetre(heure, t.fenetre_debut, t.fenetre_fin))
     .sort((a, b) => a.priorite - b.priorite);
   if (couvrants.length > 0) return couvrants[0];

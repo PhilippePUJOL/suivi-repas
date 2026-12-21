@@ -20,10 +20,10 @@
 .point-statut { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--couleur-ambre); display: inline-block; }
 
 /* Fiche aliment avec clavier ouvert (docs/03 §5.5.2, NFR-SUP-UI-03) : accordéon, grille serrée, pied fixe de deux lignes. */
-.fiche-aliment { gap: var(--espace-2); padding-top: var(--espace-2); }
-.fiche-aliment .fiche-entete { flex-wrap: nowrap; min-height: 48px; }
-.fiche-aliment .fiche-entete h2 { margin: 0; min-width: 0; flex: 1; font-size: var(--taille-m, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fiche-aliment .fiche-entete .ligne { flex-shrink: 0; gap: var(--espace-1); }
+.fiche-aliment, .fiche-compacte { gap: var(--espace-2); padding-top: var(--espace-2); }
+:is(.fiche-aliment, .fiche-compacte) .fiche-entete { flex-wrap: nowrap; min-height: 48px; }
+:is(.fiche-aliment, .fiche-compacte) .fiche-entete h2 { margin: 0; min-width: 0; flex: 1; font-size: var(--taille-m, 1rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.fiche-aliment, .fiche-compacte) .fiche-entete .ligne { flex-shrink: 0; gap: var(--espace-1); }
 .fiche-aliment .fiche-bloc { padding: 0; overflow: hidden; }
 .fiche-bloc__titre { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--espace-2); min-height: var(--cible-tactile, 44px); padding: 0 var(--espace-3); background: none; border: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; }
 .fiche-bloc__resume { font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -37,11 +37,11 @@
 .grille-valeurs--serree .champ > span { white-space: nowrap; font-size: var(--taille-s); }
 .grille-valeurs--serree .champ small { font-size: var(--taille-xs, 0.75rem); }
 .grille-valeurs--serree .saisie { min-height: var(--hauteur-champ, 36px); padding-top: 4px; padding-bottom: 4px; }
-.fiche-aliment .fiche-pied {
+:is(.fiche-aliment, .fiche-compacte) .fiche-pied {
   position: sticky; bottom: calc(-1 * (var(--espace-4) + env(safe-area-inset-bottom))); z-index: 5;
   margin: 0 calc(-1 * var(--espace-4)); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure);
 }
-.fiche-aliment .fiche-pied .barre-actions { position: static; margin: 0; padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
+:is(.fiche-aliment, .fiche-compacte) .fiche-pied .barre-actions { position: static; margin: 0; padding-top: var(--espace-2); padding-bottom: calc(var(--espace-2) + env(safe-area-inset-bottom)); }
 
 /* Navigation par onglets (docs/03 §5.5.2) : une ligne de 38 px, points de carrousel, balayage horizontal. */
 .fiche-onglets { display: flex; border-bottom: 1px solid var(--couleur-bordure); margin: 0 calc(-1 * var(--espace-4)); }

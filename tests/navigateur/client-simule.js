@@ -23,7 +23,7 @@ const base = {
     ['Collation nocturne', '🌌', '22:30:00', '05:00:00', 7],
   ].map(([libelle, icone, fenetre_debut, fenetre_fin, priorite]) => ({
     id: id('t'), mandant_id: 'm-test', libelle, icone, fenetre_debut, fenetre_fin, priorite,
-    est_type_par_defaut: libelle === 'Goûter', est_archive: false,
+    est_type_par_defaut: libelle === 'Goûter', est_archive: false, jours_semaine: [1, 2, 3, 4, 5, 6, 7],
   })),
   aliments: [
     { nom: 'Riz basmati', est_cuisinable: true, rendement_cuisson: 2.5, energie_kcal: 351, glucides_g: 77.8, sucres_g: 0.3, lipides_g: 0.9, acides_gras_satures_g: 0.2, proteines_g: 8.1, fibres_g: 1.6, sel_g: 0.01, index_glycemique: 58 },

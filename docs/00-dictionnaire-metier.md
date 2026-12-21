@@ -15,6 +15,11 @@
 - **Périmètre / Exclusions** : L'heure de début est incluse et l'heure de fin exclue ; une fenêtre peut traverser minuit, et ses heures de début et de fin ne peuvent pas être identiques. Ne restreint pas la sélection d'un type de prise alimentaire et n'impose pas d'exclusivité ni d'absence de chevauchement entre fenêtres de différents types. Ne correspond pas à l'heure effective de consommation d'une prise alimentaire ni à la catégorie elle-même (*type de prise alimentaire*).
 - **Synonymes proscrits** : *Type de prise alimentaire*, *Type de repas*.
 
+### Jours d'un type
+- **Définition** : Jours de la semaine (lundi à dimanche) pour lesquels un type de prise alimentaire est proposé en présélection. Par défaut, tous les jours.
+- **Périmètre / Exclusions** : Un type porte au moins un jour. Ne restreint pas la sélection manuelle d'un type (`RG-TMP-05`) et ne s'applique pas au *type par défaut* lorsqu'il sert de repli. Le jour retenu est celui de la date calendaire de la prise (`RG-TMP-01`). Ne désigne ni la *fenêtre temporelle* (plage horaire) ni la date d'une prise alimentaire.
+- **Synonymes proscrits** : *Jours de repas*, *Planning*.
+
 ### Aliment
 - **Définition** : Élément alimentaire de référence figurant dans la table d'aliments, porteur de valeurs nutritionnelles (notamment aux 100 g) et pouvant être rattaché à une prise alimentaire ou entrer dans la composition d'une recette.
 - **Périmètre / Exclusions** : Désigne l'unité de base de la table d'aliments (y compris les matières grasses ou bases courantes lorsqu'elles sont saisies comme aliments). Peut porter jusqu'à cinq *formats* (XS à XL), poids de référence facultatifs qui aident à saisir sa portion en grammes. Ne désigne pas une *recette* ni un *plat préparé* pris dans son ensemble.

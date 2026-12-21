@@ -58,7 +58,7 @@ export function installerClavier() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return; // défaut empêché : l'écran gère lui-même la touche
     const champ = e.target;
     if (champ.tagName !== 'INPUT' || TYPES_SANS_CLAVIER.has(champ.type)) return;
     e.preventDefault(); // jamais d'enregistrement implicite : la validation se fait par la barre d'action

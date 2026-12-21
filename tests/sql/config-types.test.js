@@ -77,3 +77,22 @@ test('désignation du type par défaut : un seul à la fois, jamais un type arch
 test('anonyme : exécution refusée', async () => {
   await assert.rejects(enTantQue(db, null, () => db.query('select public.designer_type_par_defaut($1, $2)', [REAL, ALICE])), /permission denied/);
 });
+
+test('jours de la semaine (RG-TMP-08) : tous les jours par défaut, jours choisis triés, jeu invalide refusé', async () => {
+  const lire = async (id) => (await db.query('select jours_semaine from public.types_prise_alimentaire where id = $1', [id])).rows[0].jours_semaine;
+  const defaut = await appeler(ALICE, `select public.creer_type_prise_alimentaire($1, 'Tous', '🍎', '10:00', '12:00') id`, [REAL]);
+  assert.deepEqual(await lire(defaut.rows[0].id), [1, 2, 3, 4, 5, 6, 7]);
+  const choisis = await appeler(ALICE,
+    `select public.creer_type_prise_alimentaire($1, 'Week-end', '🥐', '08:00', '10:00', array[7, 6]::smallint[]) id`, [REAL]);
+  assert.deepEqual(await lire(choisis.rows[0].id), [6, 7]);
+  await assert.rejects(appeler(ALICE,
+    `select public.creer_type_prise_alimentaire($1, 'Aucun', '🍎', '10:00', '12:00', array[]::smallint[])`, [REAL]), /au moins un jour/);
+  await assert.rejects(appeler(ALICE,
+    `select public.creer_type_prise_alimentaire($1, 'Hors', '🍎', '10:00', '12:00', array[8]::smallint[])`, [REAL]), /au moins un jour/);
+  await assert.rejects(appeler(ALICE,
+    `select public.creer_type_prise_alimentaire($1, 'Doublon', '🍎', '10:00', '12:00', array[1, 1]::smallint[])`, [REAL]), /au moins un jour/);
+  await assert.rejects(appeler(ALICE, 'update public.types_prise_alimentaire set jours_semaine = array[0]::smallint[] where id = $1', [choisis.rows[0].id]),
+    /check constraint/);
+  await appeler(ALICE, 'update public.types_prise_alimentaire set jours_semaine = array[1, 3]::smallint[] where id = $1', [choisis.rows[0].id]);
+  assert.deepEqual(await lire(choisis.rows[0].id), [1, 3]);
+});

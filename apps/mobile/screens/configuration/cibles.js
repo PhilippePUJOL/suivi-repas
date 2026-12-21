@@ -15,7 +15,7 @@ import { formaterNombre } from '../../../../shared/utils/calcul-nutritionnel.js'
 import { dateLocale } from '../../../../shared/utils/fenetre-temporelle.js';
 import { enteteSection, avecBouton } from './commun.js';
 
-const LIBELLES_BASES = { ABSOLUE: 'Valeur absolue', PAR_KG: 'Par kg de poids', POURCENTAGE_ENERGIE: '% de l\'énergie' };
+const LIBELLES_BASES = { ABSOLUE: 'Absolue', PAR_KG: 'Par kg', POURCENTAGE_ENERGIE: '% énergie' };
 
 /** 'AAAA-MM-JJ' → 'JJ/MM/AAAA'. */
 const dateFr = (d) => d.split('-').reverse().join('/');
@@ -137,12 +137,19 @@ export function afficherCibles(conteneur, contexte) {
     }
     [valeur, basse, haute].forEach((c) => c.addEventListener('input', majApercu));
 
+    // Unité affichée dans le champ, à droite (le libellé reste court : une seule ligne, NFR-SUP-UI-04).
     function dessinerChamps() {
-      const suffixe = etat.base === 'PAR_KG' ? `${u}/kg` : etat.base === 'POURCENTAGE_ENERGIE' ? '% de l\'énergie' : u;
-      const avecUnite = (noeud, libelle) => el('label', { class: 'champ' }, el('span', {}, `${libelle} (${suffixe})`), noeud);
+      const suffixe = etat.base === 'PAR_KG' ? `${u}/kg` : etat.base === 'POURCENTAGE_ENERGIE' ? '%' : u;
+      const complet = etat.base === 'PAR_KG' ? `${u} par kg` : etat.base === 'POURCENTAGE_ENERGIE' ? '% de l\'énergie' : u;
+      const avecUnite = (noeud, libelle, aide) => {
+        noeud.setAttribute('aria-label', `${libelle}${aide ? ' (facultative)' : ''}, en ${complet}`);
+        noeud.placeholder = aide ? 'facultative' : '';
+        return el('label', { class: 'champ' }, el('span', {}, libelle),
+          el('span', { class: 'config-cible__unite' }, noeud, el('span', { class: 'config-cible__suffixe', 'aria-hidden': 'true' }, suffixe)));
+      };
       remplacer(zoneChamps, etat.forme === 'VALEUR'
-        ? avecUnite(valeur, 'Valeur cible')
-        : [avecUnite(basse, 'Valeur basse — facultative'), avecUnite(haute, 'Valeur haute — facultative')]);
+        ? avecUnite(valeur, 'Valeur cible', false)
+        : el('div', { class: 'config-cible__champs' }, avecUnite(basse, 'Valeur basse', true), avecUnite(haute, 'Valeur haute', true)));
       majApercu();
     }
 
@@ -181,10 +188,16 @@ export function afficherCibles(conteneur, contexte) {
       } catch (erreur) { remplacer(erreurFiche, bandeauErreur(erreur.message)); }
     });
 
+    // Disposition compacte (NFR-SUP-UI-04) : en-tête 48 px, choix Forme et Base sur une ligne chacun, champs de 40 px,
+    // pied fixe ; la touche Suivant du clavier passe de la valeur basse à la valeur haute (clavier.js).
+    feuille.classList.add('fiche-compacte');
     remplacer(feuille,
-      el('h2', {}, `Cible : ${LIBELLES_CIBLES[grandeur]}`),
+      el('div', { class: 'ligne ligne--espacee fiche-entete' },
+        el('h2', {}, `Cible : ${LIBELLES_CIBLES[grandeur]}`),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
       erreurFiche, zoneForme, zoneBase, zoneChamps, apercu,
-      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
+      el('div', { class: 'fiche-pied' },
+        barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer)));
     dessinerChoix();
   }
 

@@ -50,3 +50,28 @@ details > summary { min-height: var(--cible-tactile); display: flex; align-items
 .config-item { padding: 0; overflow: hidden; }
 .config-item .config-ligne { padding: var(--espace-3) var(--espace-4); }
 
+
+/* ---------- Feuilles d'édition compactes avec clavier ouvert (NFR-SUP-UI-04) : type de prise alimentaire, cible.
+   Même gabarit que la fiche aliment : en-tête 48 px, onglets 38 px, champs de 40 px, pied fixe. */
+.fiche-compacte .segmente { width: 100%; }
+.fiche-compacte .segmente button { flex: 1; min-height: 40px; min-width: 0; padding: 0 var(--espace-2); white-space: nowrap; }
+.fiche-compacte .champ > span { white-space: nowrap; }
+.fiche-compacte p:empty { display: none; }
+.fiche-compacte .selecteur-icone { min-height: var(--cible-champ, 40px); min-width: var(--cible-champ, 40px); padding: 0 var(--espace-2); font-size: var(--taille-l); }
+.fiche-compacte .selecteur-icone, .fiche-compacte .puce { flex: none; }
+.fiche-compacte .puce { min-height: 36px; padding: 0 var(--espace-2); }
+.config-type__identite { display: flex; gap: var(--espace-2); align-items: flex-end; }
+.config-type__puces { display: flex; flex-wrap: nowrap; gap: var(--espace-1); overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.config-type__heures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espace-2); }
+.config-type__jours-tete { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espace-2); }
+.config-type__jours-tete .texte-secondaire { white-space: nowrap; }
+.config-type__raccourcis { display: flex; gap: var(--espace-1); }
+.config-type__raccourcis button { min-height: 32px; padding: 0 var(--espace-2); border: 0; background: none; font: inherit; font-size: var(--taille-s); color: var(--couleur-principale); cursor: pointer; }
+.config-type__jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.config-type__jours .puce { min-height: 40px; padding: 0; justify-content: center; font-weight: 600; }
+.config-type__defaut { min-height: 40px; }
+.config-cible__champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--espace-2); }
+.config-cible__unite { position: relative; display: block; }
+.config-cible__unite .saisie { padding-right: 3.2em; text-align: right; }
+.config-cible__unite .config-cible__suffixe { position: absolute; right: var(--espace-2); top: 50%; transform: translateY(-50%); font-size: var(--taille-xs, 0.75rem); color: var(--couleur-texte-secondaire); pointer-events: none; white-space: nowrap; }
+.config-type__jours-tete > span:first-child { font-size: var(--taille-s); color: var(--couleur-texte-secondaire); }

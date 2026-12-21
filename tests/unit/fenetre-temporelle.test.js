@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  estDansFenetre, typePreselectionne, dateLocale, decalerDate, instantLocal, libelleDate,
+  estDansFenetre, typePreselectionne, jourSemaineIso, dateLocale, decalerDate, instantLocal, libelleDate,
 } from '../../shared/utils/fenetre-temporelle.js';
 
 const types = [
@@ -43,4 +43,24 @@ test('dates locales (RG-TMP-01)', () => {
   assert.equal(libelleDate('2026-11-25', '2026-11-25'), "Aujourd'hui");
   assert.equal(libelleDate('2026-11-24', '2026-11-25'), 'Hier');
   assert.equal(libelleDate('2026-11-23', '2026-11-25'), 'Lundi 23 novembre');
+});
+
+test('RG-TMP-08 : jour de la semaine ISO d\'une date locale', () => {
+  assert.equal(jourSemaineIso('2026-12-21'), 1); // lundi
+  assert.equal(jourSemaineIso('2026-12-26'), 6); // samedi
+  assert.equal(jourSemaineIso('2026-12-27'), 7); // dimanche
+});
+
+test('RG-TMP-08 : un type n\'est présélectionné que les jours choisis, sinon le suivant ou le Type par défaut', () => {
+  const t = [
+    { libelle: 'Brunch', fenetre_debut: '10:00:00', fenetre_fin: '14:00:00', priorite: 1, jours_semaine: [6, 7] },
+    { libelle: 'Déjeuner', fenetre_debut: '11:30:00', fenetre_fin: '14:30:00', priorite: 2, jours_semaine: [1, 2, 3, 4, 5] },
+    { libelle: 'Goûter', fenetre_debut: '16:00:00', fenetre_fin: '18:00:00', priorite: 3, est_type_par_defaut: true, jours_semaine: [1] },
+  ];
+  assert.equal(typePreselectionne(t, '12:00', '2026-12-26').libelle, 'Brunch'); // samedi
+  assert.equal(typePreselectionne(t, '12:00', '2026-12-23').libelle, 'Déjeuner'); // mercredi
+  assert.equal(typePreselectionne(t, '15:00', '2026-12-23').libelle, 'Goûter'); // aucun type du jour : type par défaut
+  assert.equal(typePreselectionne(t, '17:00', '2026-12-23').libelle, 'Goûter'); // le Type par défaut reste le repli, quel que soit son jour
+  assert.equal(typePreselectionne(t, '12:00').libelle, 'Brunch'); // sans date : jours ignorés
+  assert.equal(typePreselectionne([{ libelle: 'X', fenetre_debut: '10:00', fenetre_fin: '14:00', priorite: 1 }], '12:00', '2026-12-26').libelle, 'X'); // type sans jours : tous les jours
 });

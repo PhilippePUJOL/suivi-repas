@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase-client.js';
 import { appeler, ErreurService } from './erreurs.js';
 
 // ------------------------------------------------------------------ types de prise alimentaire
-const COLONNES_TYPE = 'id, libelle, icone, fenetre_debut, fenetre_fin, priorite, est_type_par_defaut, est_archive';
+const COLONNES_TYPE = 'id, libelle, icone, fenetre_debut, fenetre_fin, jours_semaine, priorite, est_type_par_defaut, est_archive';
 
 /** Types de prise alimentaire du mandant, archivés compris, triés par priorité. */
 export async function listerTypesPriseAlimentaire(mandantId) {
@@ -22,17 +22,17 @@ export async function creerTypePriseAlimentaire(mandantId, valeurs) {
   return appeler(
     () => supabase().rpc('creer_type_prise_alimentaire', {
       p_mandant_id: mandantId, p_libelle: valeurs.libelle, p_icone: valeurs.icone,
-      p_fenetre_debut: valeurs.fenetre_debut, p_fenetre_fin: valeurs.fenetre_fin,
+      p_fenetre_debut: valeurs.fenetre_debut, p_fenetre_fin: valeurs.fenetre_fin, p_jours_semaine: valeurs.jours_semaine,
     }),
     'Le type n\'a pas pu être créé.');
 }
 
-/** Modifie libellé, icône et fenêtre d'un type. */
+/** Modifie libellé, icône, fenêtre et jours d'un type. */
 export async function modifierTypePriseAlimentaire(mandantId, id, valeurs) {
   return appeler(
     () => supabase().from('types_prise_alimentaire').update({
       libelle: valeurs.libelle, icone: valeurs.icone,
-      fenetre_debut: valeurs.fenetre_debut, fenetre_fin: valeurs.fenetre_fin,
+      fenetre_debut: valeurs.fenetre_debut, fenetre_fin: valeurs.fenetre_fin, jours_semaine: valeurs.jours_semaine,
     }).eq('id', id).eq('mandant_id', mandantId),
     'Le type n\'a pas pu être modifié.');
 }

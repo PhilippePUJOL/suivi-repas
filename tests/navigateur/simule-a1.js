@@ -29,6 +29,7 @@ const rpc = {
     const t = {
       id: id('t'), mandant_id: a.p_mandant_id, libelle: a.p_libelle, icone: a.p_icone,
       fenetre_debut: `${a.p_fenetre_debut}:00`, fenetre_fin: `${a.p_fenetre_fin}:00`,
+      jours_semaine: a.p_jours_semaine ?? [1, 2, 3, 4, 5, 6, 7],
       priorite: Math.max(0, ...actifs(a.p_mandant_id).map((x) => x.priorite)) + 1, est_type_par_defaut: false, est_archive: false,
     };
     base.types_prise_alimentaire.push(t);

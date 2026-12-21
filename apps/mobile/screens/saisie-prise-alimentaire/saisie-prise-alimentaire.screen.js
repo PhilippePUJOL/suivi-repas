@@ -155,7 +155,7 @@ export function afficher(conteneur, contexte, params = []) {
         const source = await lirePrise(contexte.mandant.id, idSource);
         const copie = copierElements(source.elements);
         etat.date = dateLocale(new Date());
-        etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+        etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
         etat.lignes = copie.lignes.map((l) => ({ ...l, cle: nouvelleCle() }));
         etat.modifie = true;
         if (copie.message) notifier(copie.message);
@@ -172,7 +172,7 @@ export function afficher(conteneur, contexte, params = []) {
         etat.date = preparation.date;
         etat.heure = preparation.heure;
         etat.typeChoisi = preparation.typeChoisi;
-        etat.typeId = preparation.typeId ?? typePreselectionne(types, etat.heure)?.id ?? null;
+        etat.typeId = preparation.typeId ?? typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
         if (preparation.idSource) {
           // Copie de la prise passée choisie (RG-SUG-01) : éléments, portions, états et notes libres.
           const source = await lirePrise(contexte.mandant.id, preparation.idSource);
@@ -188,7 +188,7 @@ export function afficher(conteneur, contexte, params = []) {
           etat.lignes.forEach((l) => { l.cle = nouvelleCle(); });
           notifier('Votre saisie en cours a été restaurée.');
         } else {
-          etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+          etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
         }
       }
       await Promise.all([chargerJournee(), chargerRecettesEtPlats(), chargerCibles()]);
@@ -325,7 +325,7 @@ export function afficher(conteneur, contexte, params = []) {
         etat.heure = heure.value;
         etat.modifie = true;
         if (!etat.typeChoisi) {
-          etat.typeId = typePreselectionne(types, etat.heure)?.id ?? null;
+          etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
           dessinerContexte();
         }
       },
@@ -336,6 +336,10 @@ export function afficher(conteneur, contexte, params = []) {
         if (!date.value) return;
         etat.date = date.value;
         etat.modifie = true;
+        if (!etat.typeChoisi) { // RG-TMP-04 / RG-TMP-08 : la présélection suit aussi le jour de la semaine
+          etat.typeId = typePreselectionne(types, etat.heure, etat.date)?.id ?? null;
+          dessinerContexte();
+        }
         await chargerJournee();
         dessinerPied();
       },

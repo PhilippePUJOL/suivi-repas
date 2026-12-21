@@ -7,10 +7,12 @@ import {
   designerTypeParDefaut, archiverType, restaurerType, compterPrisesDuType, supprimerType,
 } from '../../../../shared/services/configuration.service.js';
 import {
-  validerType, libelleFenetre, traverseMinuit, deplacer, actionsPossibles, separerTypes, heureCourte, ICONES_TYPES,
+  validerType, libelleFenetre, libelleJours, normaliserJours, JOURS_SEMAINE, traverseMinuit, deplacer, actionsPossibles, separerTypes, heureCourte, ICONES_TYPES,
 } from '../../../../shared/utils/types-prise.js';
 import { enteteSection, avecBouton } from './commun.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
+import { creerOnglets } from '../../onglets-feuille.js';
+import { TOUS_LES_JOURS } from '../../../../shared/utils/fenetre-temporelle.js';
 import { ligneGlissante } from '../../glisser.js';
 
 export function afficherTypes(conteneur, contexte) {
@@ -119,7 +121,7 @@ export function afficherTypes(conteneur, contexte) {
       },
       el('span', { class: 'config-ligne__titre' }, el('span', { 'aria-hidden': 'true' }, `${t.icone} `), t.libelle,
         ' ', t.est_type_par_defaut && el('span', { class: 'badge' }, 'Par défaut')),
-      el('span', { class: 'texte-secondaire' }, `Priorité ${t.priorite} · ${libelleFenetre(t.fenetre_debut, t.fenetre_fin)}`)),
+      el('span', { class: 'texte-secondaire' }, `Priorité ${t.priorite} · ${libelleFenetre(t.fenetre_debut, t.fenetre_fin)} · ${libelleJours(t.jours_semaine)}`)),
       el('button', {
         class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Monter ${t.libelle}`,
         disabled: index === 0, onclick: () => deplacerType(index, index - 1),
@@ -144,7 +146,7 @@ export function afficherTypes(conteneur, contexte) {
     const liste = el('ol', { class: 'config-liste' }, actifs.map((t, i) => ligneType(t, i, actifs.length)));
     activerGlisser(liste);
     remplacer(zoneListe,
-      el('p', { class: 'texte-secondaire' }, '1 = priorité la plus élevée : à l\'heure d\'une prise, c\'est le type de priorité la plus élevée dont la fenêtre couvre l\'heure qui est proposé.'),
+      el('p', { class: 'texte-secondaire' }, '1 = priorité la plus élevée : à l\'heure et le jour d\'une prise, c\'est le type de priorité la plus élevée dont la fenêtre et les jours correspondent qui est proposé.'),
       liste,
       archives.length > 0 && el('details', { class: 'carte pile' },
         el('summary', {}, `Types archivés (${archives.length})`),
@@ -152,7 +154,7 @@ export function afficherTypes(conteneur, contexte) {
           declencher: true,
           contenu: el('div', { class: 'config-ligne' }, el('span', { class: 'grandit' },
             el('span', { 'aria-hidden': 'true' }, `${t.icone} `), t.libelle, ' ', el('span', { class: 'badge' }, 'Archivé'),
-            el('br'), el('span', { class: 'texte-secondaire' }, libelleFenetre(t.fenetre_debut, t.fenetre_fin)))),
+            el('br'), el('span', { class: 'texte-secondaire' }, `${libelleFenetre(t.fenetre_debut, t.fenetre_fin)} · ${libelleJours(t.jours_semaine)}`))),
           actions: [
             { libelle: 'Modifier', ariaLabel: `Modifier ${t.libelle}`, onclick: () => ouvrirFiche(t) },
             { libelle: 'Supprimer', ariaLabel: `Supprimer ${t.libelle}`, danger: true, onclick: () => retirer(t) },
@@ -205,16 +207,37 @@ export function afficherTypes(conteneur, contexte) {
   }
 
   // ---------------------------------------------------------------- fiche d'un type
+  // Disposition compacte (NFR-SUP-UI-04) : deux panneaux (Type, Horaires), un seul visible à la fois ; avec le clavier
+  // ouvert, le libellé reste visible avec l'en-tête, les onglets et le pied. Les heures s'éditent au sélecteur d'heure
+  // du téléphone (pas de clavier).
   function ouvrirFiche(type) {
     const creation = !type;
-    const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Ajouter un type' : `Modifier ${type.libelle}`, pleine: true });
+    const titre = creation ? 'Ajouter un type' : `Modifier ${type.libelle}`;
+    const { feuille, fermer, annuler } = ouvrirFeuille({ titre, pleine: true });
     const erreurFiche = el('div', { 'aria-live': 'assertive' });
-    const libelle = el('input', { class: 'saisie', type: 'text', value: type?.libelle ?? '', autocomplete: 'off', maxlength: '60', required: true });
+    const libelle = el('input', { class: 'saisie', type: 'text', value: type?.libelle ?? '', autocomplete: 'off', maxlength: '60', required: true, enterkeyhint: 'done' });
     const icone = creerSelecteurIcone({ valeur: type?.icone ?? ICONES_TYPES[0], obligatoire: true, libelle: 'Icône du type' });
     const debut = el('input', { class: 'saisie', type: 'time', value: heureCourte(type?.fenetre_debut ?? '12:00'), required: true });
     const fin = el('input', { class: 'saisie', type: 'time', value: heureCourte(type?.fenetre_fin ?? '14:00'), required: true });
     const defaut = el('input', { type: 'checkbox', checked: Boolean(type?.est_type_par_defaut), disabled: Boolean(type?.est_type_par_defaut), id: 'type-defaut' });
     const mentionMinuit = el('p', { class: 'texte-secondaire', 'aria-live': 'polite' });
+    let jours = new Set(normaliserJours(type?.jours_semaine ?? TOUS_LES_JOURS));
+    const resumeJours = el('span', { class: 'texte-secondaire', 'aria-live': 'polite' });
+    const boutonsJours = JOURS_SEMAINE.map((j) => el('button', {
+      class: 'puce', type: 'button', 'aria-label': j.complet, onclick: () => { basculerJour(j.numero); },
+    }, j.court));
+
+    const majJours = () => {
+      boutonsJours.forEach((b, i) => b.setAttribute('aria-pressed', String(jours.has(i + 1))));
+      resumeJours.textContent = jours.size === 0 ? 'Aucun jour choisi' : libelleJours([...jours]);
+    };
+    const basculerJour = (n) => {
+      if (jours.has(n)) jours.delete(n); else jours.add(n);
+      majJours();
+      feuille.dispatchEvent(new Event('input', { bubbles: true })); // marque la feuille comme modifiée (confirmation d'abandon)
+    };
+    const fixerJours = (liste) => { jours = new Set(liste); majJours(); feuille.dispatchEvent(new Event('input', { bubbles: true })); };
+    majJours();
 
     const majMinuit = () => {
       mentionMinuit.textContent = debut.value && fin.value && debut.value !== fin.value && traverseMinuit(debut.value, fin.value)
@@ -224,7 +247,7 @@ export function afficherTypes(conteneur, contexte) {
     fin.addEventListener('input', majMinuit);
     majMinuit();
 
-    const choixIcones = el('div', { class: 'puces', role: 'group', 'aria-label': 'Choisir une icône' },
+    const choixIcones = el('div', { class: 'config-type__puces', role: 'group', 'aria-label': 'Choisir une icône' },
       ICONES_TYPES.map((i) => el('button', {
         class: 'puce', type: 'button', 'aria-label': `Icône ${i}`, onclick: () => { icone.value = i; },
       }, i)));
@@ -232,8 +255,12 @@ export function afficherTypes(conteneur, contexte) {
     const enregistrer = el('button', { class: 'bouton bouton--principal bouton--large', type: 'button' }, 'Enregistrer');
     enregistrer.addEventListener('click', async () => {
       remplacer(erreurFiche);
-      const v = validerType({ libelle: libelle.value, icone: icone.value, debut: debut.value, fin: fin.value });
-      if (v.erreur) { remplacer(erreurFiche, bandeauErreur(v.erreur)); return; }
+      const v = validerType({ libelle: libelle.value, icone: icone.value, debut: debut.value, fin: fin.value, jours: [...jours] });
+      if (v.erreur) {
+        remplacer(erreurFiche, bandeauErreur(v.erreur));
+        onglets.panneaux[/libellé/.test(v.erreur) ? 0 : 1].ouvrir();
+        return;
+      }
       try {
         await avecBouton(enregistrer, async () => {
           let id = type?.id;
@@ -250,19 +277,49 @@ export function afficherTypes(conteneur, contexte) {
       }
     });
 
+    const onglets = creerOnglets([
+      {
+        titre: 'Type',
+        contenu: [
+          el('div', { class: 'config-type__identite' },
+            el('label', { class: 'champ grandit' }, el('span', {}, 'Libellé'), libelle),
+            el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud)),
+          choixIcones,
+        ],
+      },
+      {
+        titre: 'Horaires',
+        contenu: [
+          el('div', { class: 'config-type__heures' },
+            el('label', { class: 'champ' }, el('span', {}, 'Heure de début'), debut),
+            el('label', { class: 'champ' }, el('span', {}, 'Heure de fin'), fin)),
+          mentionMinuit,
+          el('div', { class: 'champ' },
+            el('div', { class: 'config-type__jours-tete' },
+              el('span', {}, 'Jours'),
+              el('span', { class: 'config-type__raccourcis' },
+                el('button', { type: 'button', onclick: () => fixerJours(TOUS_LES_JOURS) }, 'Tous'),
+                el('button', { type: 'button', onclick: () => fixerJours([1, 2, 3, 4, 5]) }, 'Semaine'),
+                el('button', { type: 'button', onclick: () => fixerJours([6, 7]) }, 'Week-end'))),
+            el('div', { class: 'config-type__jours', role: 'group', 'aria-label': 'Jours de la semaine' }, boutonsJours),
+            resumeJours),
+          el('label', { class: 'ligne config-type__defaut', for: 'type-defaut' }, defaut, el('span', {}, 'Type par défaut'),
+            type?.est_type_par_defaut && el('span', { class: 'texte-secondaire' }, '— désignez-en un autre pour en changer')),
+        ],
+      },
+    ], { ouvert: 0 });
+
+    feuille.classList.add('fiche-compacte');
     remplacer(feuille,
-      el('h2', {}, creation ? 'Ajouter un type' : 'Modifier le type'),
+      el('div', { class: 'ligne ligne--espacee fiche-entete' },
+        el('h2', {}, titre),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
       erreurFiche,
-      el('label', { class: 'champ' }, el('span', {}, 'Libellé'), libelle),
-      el('div', { class: 'champ' }, el('span', {}, 'Icône'), icone.noeud, choixIcones),
-      el('div', { class: 'ligne' },
-        el('label', { class: 'champ grandit' }, el('span', {}, 'Heure de début'), debut),
-        el('label', { class: 'champ grandit' }, el('span', {}, 'Heure de fin'), fin)),
-      mentionMinuit,
-      el('label', { class: 'ligne', for: 'type-defaut' }, defaut, el('span', {}, 'Type par défaut'),
-        type?.est_type_par_defaut && el('span', { class: 'texte-secondaire' }, '— pour en changer, désignez un autre type par défaut')),
-      !creation && el('h3', {}, 'Retirer ce type'),
-      barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer));
+      onglets.barre,
+      onglets.zone,
+      onglets.points,
+      el('div', { class: 'fiche-pied' },
+        barreActions(el('button', { class: 'bouton bouton--large', type: 'button', onclick: annuler }, 'Annuler'), enregistrer)));
     libelle.focus();
   }
 

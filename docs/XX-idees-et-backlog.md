@@ -28,6 +28,8 @@ N considère pas ce fichier sauf mention explicite.
 15. **Parts décimales** : saisir une demi-part (« 0,5 part ») en mode Parts. Écarté au MVP (20/12/2026) : l'entier seul est accepté ; pour une demi-part, utiliser la fraction ou le pourcentage (`RG-REC-05`).
 16. **Formats distincts selon l'état Cru / Cuit** : un jeu de formats par état pour un aliment cuisinable. Non retenu ; le poids d'un format s'entend dans l'état à la pesée choisi (`RG-REF-08`). À réévaluer à l'usage.
 17. **Pré-remplissage des formats** (pomme S/M/L, œuf…) depuis une table de référence, via le Préparateur et l'import (`RG-REF-07`). Hors MVP.
+18. **Jours d'un type selon le jour de départ d'une fenêtre traversant minuit** : une collation nocturne « du vendredi soir » couvrirait la nuit du samedi. Non retenu au MVP (21/12/2026) : les jours s'entendent comme ceux de la date calendaire de la prise (`RG-TMP-08`).
+19. **Exceptions par date** (jours fériés, vacances) sur les jours d'un type. Hors MVP.
 
 # Idées pour la gestion de la création de l'application
 1. constituer un language commun pour le  (signification de valeur nutritionnel, ingrédient ....)
