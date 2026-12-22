@@ -155,6 +155,7 @@ Ces briques relèvent du `design-system/` (`04` §2.1) et sont réutilisés à l
 * À côté du champ de recherche, un bouton **Filtre** ouvre la **même feuille que le Référentiel** (5.5.1) : types, aliments évalués / non évalués, éléments actifs / archivés, interrupteurs indépendants, compteur sur le bouton, réinitialisation. Par défaut : actifs seulement. Un élément archivé affiché sur demande est grisé, marqué `Archivé` et **non ajoutable** (`RG-SUP-02`). Le filtre est conservé le temps de la saisie de la prise.
 * Résultats mêlant `Aliments`, `Recettes` et `Plats préparés` du `Mandant` selon le filtre, chacun précédé d'une icône de nature (aliment / recette / plat préparé) et suivi de ses badges (`Non évalué`, `Partiellement évalué`).
 * Correspondance **tolérante** (module transverse `shared/utils/recherche-texte.js`, `04` §3.11) : insensible à la casse, aux accents (e, é, è, ê ; i, ï…) et aux ligatures (`oe` = `œ`, `ae` = `æ`) ; tous les mots saisis doivent figurer dans le nom, quel que soit leur ordre. La même règle s'applique à **toute recherche textuelle de l'application** (Référentiel, recherche unifiée, bases courantes, recherche d'aliments d'une recette, banque d'icônes).
+* **Copier par glissement** (`RG-CPY-04`) : un glissement d'un résultat vers la gauche, déclenché en fin de geste (seuil de 64 px, fond bleu ardoise « Copier »), ouvre la feuille Copier (4.16). Poignée de glissement à droite de chaque résultat copiable. Absent dans la recherche des bases courantes.
 * Dernière proposition de la liste, toujours visible dès qu'un texte est saisi : **« Créer l'aliment « <texte saisi> » »** (`RG-REF-02`).
 * Utilisée en mode restreint aux `Aliments` dans la fiche de recette (avec l'action « Créer l'aliment », `RG-REF-02`) et dans la configuration des bases courantes (sans création). Un `Plat préparé` ou une `Recette` ne se crée jamais à la volée : uniquement depuis E-05.
 
@@ -226,7 +227,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 * **Glissements déclenchés en fin de geste (`RG-LST-03`, `RG-LST-06`)** : **règle unique pour toutes les listes**. L'action part au relâchement (seuil de 64 px) et la ligne revient seule en place ; un fond coloré, derrière la ligne, annonce l'action visée ; un glissement trop court ne déclenche rien. Vers la gauche : **Modifier** (court), puis, au-delà de 150 px, **Supprimer** (fond rouge ; dialogue 4.6 le cas échéant). Vers la droite : **Copier** (prise du journal) ou **Archiver / Restaurer** (référentiel, types de prise). Une liste sans modification possible n'a que la seule action de retrait : **Retirer** à gauche (saisie, bases courantes, lignes d'une recette). **Toute suppression, tout retrait et tout archivage par glissement est annulable pendant 4 s** (notification « Annuler ») : une suppression est **différée** (l'élément est masqué puis n'est supprimé qu'au bout des 4 s, ou en quittant l'application), si bien que l'annulation le rétablit à l'identique, y compris une prise dont une ligne est « Élément supprimé ». Seule exception : la suppression faite depuis le menu ⋮ de l'écran d'édition d'une prise ayant une ligne « Élément supprimé » n'est pas annulable. Pas de bouton révélé ni de cran ouvert ; équivalents au clavier : flèches gauche / droite, Suppr.
 * **Aucun cran** : l'ancien mode à boutons révélés (crans) n'est plus utilisé par aucune liste ; le composant `ligneGlissante` le conserve provisoirement, jusqu'à la validation sur le Samsung S23, avant retrait.
 * **Compatibilité** : le geste n'est retenu que s'il est nettement horizontal (le défilement vertical de la page reste libre) ; il ne crée aucune entrée d'historique (le bouton Retour du smartphone garde son comportement, 4.9) ; il est ignoré lorsqu'il démarre dans un champ de saisie ; les boutons restent accessibles au clavier et aux lecteurs d'écran (le focus révèle les actions ; flèche gauche / droite sur la ligne).
-* **Actions par ligne** : prise du journal — gauche *Modifier* puis, plus loin, *Supprimer*, droite *Copier* ; ligne d'élément de la saisie — gauche *Retirer* ; aliment, recette, plat préparé — gauche *Modifier* puis *Supprimer* (dialogue 4.6), droite *Archiver* (ou *Restaurer* si archivé) ; type de prise — gauche *Modifier* puis *Supprimer*, droite *Archiver* (archivé : *Restaurer*) ; base courante — gauche *Retirer* ; ligne d'une recette en édition — gauche *Retirer* (annulable 4 s) ; poids de l'historique — gauche *Modifier* puis *Supprimer* (confirmation, puis annulation 4 s) ; cible — aucune.
+* **Actions par ligne** : prise du journal — gauche *Modifier* puis, plus loin, *Supprimer*, droite *Copier* ; ligne d'élément de la saisie — gauche *Retirer* ; aliment, recette, plat préparé — gauche *Modifier* puis *Supprimer* (dialogue 4.6), droite *Archiver* (ou *Restaurer* si archivé) ; type de prise — gauche *Modifier* puis *Supprimer*, droite *Archiver* (archivé : *Restaurer*) ; base courante — gauche *Retirer* ; ligne d'une recette en édition — gauche *Retirer* (annulable 4 s) ; résultat de la recherche unifiée — gauche *Copier* (`RG-CPY-04`) ; poids de l'historique — gauche *Modifier* puis *Supprimer* (confirmation, puis annulation 4 s) ; cible — aucune.
 * **Poignée de glissement** : chaque ligne glissante affiche un liseré de 10 px (fond `--couleur-fond`, filet `--couleur-bordure`, trois points `--couleur-texte-secondaire`) sur le bord du côté où un glissement est possible : **à droite** si la ligne a des actions à gauche du geste (glissement vers la gauche), **à gauche** si elle en a vers la droite (Copier). Les deux côtés sont donc marqués pour une prise du journal. Le contenu de la ligne réserve 10 px de ce côté pour ne jamais être recouvert. La poignée est **décorative** (`aria-hidden`) ; la ligne porte une `aria-description` « Actions disponibles : Modifier, Supprimer par glissement vers la gauche ; Copier par glissement vers la droite ». Elle reste affichée tant que le glissement est possible de son côté. La forme (points + filet) porte le signal, pas la couleur seule ; la zone tactile reste la ligne entière (≥ 44 px de haut).
 * **Couleur des actions *Archiver*** : taupe « carton d'archive » `--couleur-archiver` (`#6d5d4b`, contraste 6,33:1 avec un texte blanc), distincte du bleu ardoise des actions courantes (*Modifier*, *Restaurer*), de l'orange du surplus, de l'ambre d'avertissement et du rouge de *Supprimer*. Elle s'applique au fond du glissement et aux boutons pleins « Archiver » des dialogues (4.6, archivage d'un type de prise). *Supprimer* reste rouge (`--couleur-danger`).
 * **Copier une prise** : place dans le presse-papiers les éléments de la prise au format compact « <élément1>(<quantité1>); <élément2>(<quantité2>); … », la quantité étant la `Portion` saisie (« Poulet(150 g); Riz(1/2); Huile(10 g) »). Une notification confirme « Prise alimentaire copiée. »
@@ -261,6 +262,13 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
   * **Détail des valeurs de la portion replié** (« ▸ Détail des valeurs de la portion ») : il ne s'ouvre qu'à la demande.
   * **Pied fixe de deux lignes**, au-dessus du clavier : « Portion : 595 kcal » et P · G · L, puis la barre d'action (Annuler, Mettre à jour ou Ajouter à la prise). Clavier : 4.9.
 * **Aucune édition en ligne** : un champ de saisie ne figure jamais dans une liste d'éléments de prise.
+
+### 4.16. Feuille Copier et copie d'un élément (`RG-CPY-01` à `05`)
+
+* **Feuille Copier** : feuille basse (comme les feuilles Type et Cible), ouverte depuis le ⋮ d'une fiche ou par le glissement d'un résultat de recherche. Titre « Copier l'aliment / la recette / le plat préparé », champ **Nom de la copie** focalisé, préremplie « <nom> (copie) » et sélectionnée, clavier ouvert. Indication ambre non bloquante sous le champ si le nom existe déjà ; **Continuer** désactivé si le nom est vide ; **Annuler** ferme la feuille sans rien créer.
+* **Ensuite** : la fiche de création de l'élément s'ouvre préremplie (5.5.2 à 5.5.4), par-dessus l'écran d'origine, avec le bouton **Créer** habituel. L'élément n'existe qu'à cet enregistrement (`RG-CPY-03`).
+* **Retour** : depuis la recherche d'une prise, retour sur l'`Écran d'item` de la copie ; depuis la recherche d'aliments d'une recette, retour sur la petite feuille de poids de la ligne ajoutée ; depuis une fiche, la fiche de la copie reste affichée (`RG-CPY-05`).
+* **Sauts vers l'aliment** (`RG-LST-08`) : dans la petite feuille d'une ligne de recette en édition, bouton ↗ à gauche de ✕ ; la pile d'écrans est limitée à prise → recette → aliment, et le retour revient toujours d'un cran.
 
 ## 5. Écrans Détaillés
 
@@ -441,7 +449,7 @@ Un tap sur une puce de la feuille des Bases courantes ferme la feuille et ouvre 
 * **Source et référence externe** : deux champs texte informatifs (repliés par défaut), modifiables dans la fiche ; sans effet sur le statut ni sur les calculs.
 * **Base courante** : case « Base courante » et, lorsqu'elle est cochée, champ « Grammage par défaut (g) » facultatif, enregistrés avec l'aliment (`RG-REF-06`) ; E-06 reste disponible pour gérer la liste.
 * **Formats** (`RG-REF-08`) : cinq champs facultatifs « XS », « S », « M », « L », « XL » (poids de référence en g, strictement positifs), aide « Poids de référence : un tap les reporte dans la portion à la saisie. » ; si les formats renseignés ne croissent pas de XS à XL : « Les formats ne sont pas dans l'ordre croissant. » (avertissement, l'enregistrement reste possible). Sans effet sur le statut ni sur les valeurs.
-* Actions : **Enregistrer**, **Archiver** / **Supprimer** (dialogue 4.6).
+* Actions : **Enregistrer**, **Archiver** / **Supprimer** (dialogue 4.6) ; le menu **⋮** de l'en-tête propose aussi **Copier** (4.16, `RG-CPY-04`).
 
 #### 5.5.3. Fiche recette (`F-CAT-02`, `RG-REC-01`)
 
@@ -460,6 +468,8 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 * Pied : **Annuler** et **Enregistrer** (« Créer la recette » en création). **Annuler** sur une recette existante demande « Abandonner les modifications en cours ? » seulement si elle a changé, puis revient en consultation ; en création, il ferme la feuille. La croix ✕ et le retour ferment la feuille (même confirmation).
 * **Enregistrer** (recette existante) : retour en **consultation** sur la recette à jour, la feuille reste ouverte ; le journal ou la liste sont rechargés et les prises alimentaires concernées recalculées (`RG-CAL-06`). En création, la feuille se ferme.
 
+* **Copier** (`RG-CPY-04`) : le menu **⋮** de la fiche, en consultation comme en édition, propose **Copier** (4.16). **Saut vers l'aliment** (`RG-LST-08`) : la petite feuille ouverte par le tap d'une ligne d'aliment porte, dans son en-tête, un bouton ↗ à gauche de la croix ✕ ; il ouvre la fiche de l'aliment par-dessus, et la petite feuille se rouvre ensuite avec les saisies en cours.
+
 * **Réalisation (chantier C1)** : la recherche d'aliments est une feuille dédiée (aliments actifs, « Créer l'aliment « texte » » via la fiche aliment) ; enregistrement atomique par la RPC `enregistrer_recette` (`04` §3.4). Les adresses des onglets sont `#/referentiel`, `#/referentiel/recettes` et `#/referentiel/plats`. L'archivage et la suppression restent dans la liste du Référentiel (glissement, 5.5.1).
 
 #### 5.5.4. Fiche plat préparé (`F-CAT-03`, `RG-REC-02`)
@@ -470,6 +480,8 @@ Une **seule feuille plein écran à deux modes**, ouverte depuis le Référentie
 * 8 grandeurs (sans IG), champs vides distincts de `0` ; badge `Partiellement évalué` si une valeur manque.
 * **Valeurs calculées** : sous la grille de saisie, sous le titre « Valeurs calculées », le **choix d'affichage** Entier / Par part / aux 100 g (4.3, `RG-REC-06`) ; pour un plat saisi aux 100 g, *Entier* = valeurs × poids total ÷ 100 et *Par part* = *Entier* ÷ nombre de parts. Il ne se confond pas avec le contrôle « Base des valeurs » de la saisie, en haut de la fiche.
 * Actions : **Enregistrer**, **Archiver** / **Supprimer**.
+
+* Le menu **⋮** de la fiche propose **Copier** (4.16, `RG-CPY-04`). Pas de saut vers un aliment : un plat préparé n'a pas de liste d'aliments.
 
 #### 5.5.5. Import / Export (`F-CAT-04`, `RG-REF-07`)
 * **Exporter** : choix du format **JSON** ou **CSV**, puis téléchargement d'un fichier nommé avec le `Mandant` et la date (ex. `aliments-REAL-2026-11-24.json`).
@@ -625,6 +637,21 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 
 *Critères* : `CA-31` à `CA-33`, `CA-35`.
 
+### P-13 — Copier une recette depuis la saisie d'une prise
+1. E-04 (déjeuner) : bouton **+** → recherche unifiée → « gratin ».
+2. Glissement de *Gratin dauphinois* vers la gauche → feuille **Copier** : nom « Gratin sans crème » → **Continuer**.
+3. Fiche de création préremplie : retrait de la crème fraîche → **Créer la recette**.
+4. `Écran d'item` de *Gratin sans crème* : portion « 1 part » → **Ajouter à la prise** : nouvelle ligne, l'original est intact.
+
+*Critères* : `CA-38`, `CA-39`.
+
+### P-14 — Sauter d'une recette vers la fiche d'un aliment
+1. E-05 → recette *Gratin sans crème* → **Modifier** → tap sur la ligne *Lait* : petite feuille (poids, état).
+2. ↗ (à gauche de ✕) → fiche *Lait* : correction de l'énergie → **Enregistrer**.
+3. La petite feuille se rouvre, poids saisi conservé ; la recette est recalculée.
+
+*Critères* : `CA-40`, `CA-41`.
+
 ---
 
 ## 7. États d'Interface Transverses
@@ -666,9 +693,9 @@ L'action « Dupliquer » du journal est retirée ; voir `RG-SUG-01` et l'action 
 | `F-DASH-01` à `04` | E-02 (5.2), 4.1, 4.8, 4.10 |
 | `RG-ACT-01` à `03` | 4.10, E-02 (5.2.1), E-03 (5.3) |
 | `RG-ICO-01` à `03` | 4.11, 5.5.1, 5.5.2, 5.6.1 |
-| `F-JRN-01` à `03`, `RG-LST-01` à `07` | E-03 (5.3), 4.12, 4.15, 5.4.1, 5.4.2, 5.5.1 |
+| `F-JRN-01` à `03`, `RG-LST-01` à `08` | E-03 (5.3), 4.12, 4.15, 4.16, 5.4.1, 5.4.2, 5.5.1, 5.5.3 |
 | `F-EDIT-01` à `06` | E-04 (5.4), 4.4, 4.5, 4.13 |
-| `F-CAT-01` à `04` | E-05 (5.5), 4.6 |
+| `F-CAT-01` à `05`, `RG-CPY-01` à `05` | E-05 (5.5), 4.5, 4.6, 4.16 |
 | `RG-REF-08`, `RG-REC-05`, `RG-REC-06`, `RG-SUG-04` | 4.3, 4.4, 4.14, 4.15, 5.4.2, 5.5.2 à 5.5.5 |
 | `F-CFG-01` à `04` | E-06 (5.6) |
 
@@ -734,6 +761,7 @@ Validés par Philippe les 24 et 25/11/2026 et reportés dans les documents de r�
 | **Q19** | Harmoniser actions de liste et édition (20/12/2026). | Plus d'édition dans une liste : `Écran d'item` obligatoire ; journal inchangé dans son affichage (premier essai avec modes Édition / Analyse et boutons ＋ ✎ abandonné : trop à l'étroit) ; glissements déclenchés en fin de geste (journal : droite = Copier, gauche court = Modifier, gauche long = Supprimer ; saisie : gauche = Retirer), menus ⋮ en équivalent (Supprimer la prise, Retirer de la prise), ajout d'éléments dans l'écran d'édition ; saisie : lignes identiques aux éléments du journal, pied inchangé ; référentiel : `Ligne compacte`, tap et glissement inchangés (4.12, 4.15, 5.3, 5.4, 5.5.1). | `RG-LST-01` à `07`, `CA-27` à `CA-30` ; `04` `NFR-SUP-UI-02` |
 | **Q20** | Format d'aliment et nombre de parts (20/12/2026). | Aide à la saisie de la quantité : un aliment peut porter cinq formats XS à XL (poids de référence en g) proposés en puces dans l'`Écran d'item` ; une recette ou un plat préparé peut porter un nombre de parts, saisi en parts (conservées en fraction `k/N`) et affiché par part (choix Entière / Par part / aux 100 g). Le mode « Part » (`a/b`) est renommé « Fraction ». Pas de multiplicateur de format (« 1,5 M »), pas de demi-part, pas de migration de l'historique. Adaptation aux écrans actuels : formats et parts dans le Rail unique de l'`Écran d'item` (aucune ligne ajoutée), quatrième panneau **Formats** de la fiche aliment, nombre de parts à côté du poids total dans les fiches recette et plat préparé, choix d'affichage en contrôle segmenté (4.3). | `RG-REF-08`, `RG-REC-05`, `RG-REC-06`, `RG-SUG-04`, `CA-31` à `CA-35` ; `00` *Format*, *Nombre de parts*, *Fraction* ; `04` §3.3, §3.4, §3.5, §3.8 |
 | **Q21** | Jours de la semaine d'un type (21/12/2026). | Chaque type porte des jours (lundi à dimanche), tous cochés par défaut ; ils n'agissent que sur la présélection, jamais sur la sélection manuelle ; le jour est celui de la date calendaire de la prise (même pour une fenêtre traversant minuit) ; le Type par défaut reste le repli quel que soit son jour ; au moins un jour obligatoire (5.6.1). Feuilles Type et Cible compactes pour le clavier ouvert (5.6.1, 5.6.3). | `RG-TMP-04`, `RG-TMP-08`, `F-CFG-01`, `CA-36`, `CA-37` ; `00` *Jours d'un type* ; `04` §3.2, `NFR-SUP-UI-05` |
+| **Q22** | Copie d'un élément et saut vers l'aliment (22/12/2026). | Nom demandé tout de suite (feuille Copier), indication non bloquante si le nom existe ; copie créée seulement à l'enregistrement de sa fiche ; points d'entrée : ⋮ des fiches et glissement gauche d'un résultat de recherche (rien sur la liste du Référentiel, l'`Écran d'item` ni les lignes) ; la copie lancée d'une recherche est ajoutée comme nouvelle ligne, jamais en remplacement ; saut vers l'aliment par un bouton ↗ à gauche de ✕ dans la petite feuille de ligne d'une recette, pas sur la ligne, pas pour un plat préparé (4.16). | `RG-CPY-01` à `05`, `RG-LST-08`, `F-CAT-05` |
 | **R1** | Reprise des maquettes de l'ancienne version. | Repris : ligne de contexte compacte, portion et état modifiables sur la ligne (**remplacé par Q19** : écran d'item), total de la journée face à la cible dans le pied de la saisie, écarts à la dépense énergétique dans la vue 7 jours (5.2.3, 5.4.1). Écartés : vocabulaire (*repas*, *ingrédient*), état sur une recette, gestion des prises sur l'accueil, synchronisation Garmin, boutons d'ajout séparés par nature. | — |
 
 ### 10.2. Points ouverts

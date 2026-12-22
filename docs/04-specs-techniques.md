@@ -457,6 +457,15 @@ Pomme;non;;52;13,8;10,4;0,2;0;0,3;2,4;0;36;🍎;non;non;;;;120;180;220;
 - Filtre partagé Référentiel / recherche d'ajout de la saisie (E-04) : logique pure `shared/utils/filtre-referentiel.js` (`TYPES_REFERENTIEL`, `filtresParDefaut`, `elementRetenu`, `nbFiltresActifs`, `compteursFiltre`) et feuille `apps/mobile/feuille-filtre.js` ; `rechercherElements(…, { filtres })` remplace l'exclusion systématique des archivés. En saisie, les aliments, recettes et plats préparés sont chargés archivés compris ; seuls les actifs sont ajoutables.
 - Référentiel : écran unique `referentiel.screen.js` (liste mêlée, état de filtre en mémoire : `types` (ensemble, tous actifs par défaut), `evalues` et `nonEvalues` (actifs par défaut, aliments seulement), `actifs` (actif par défaut) et `archives` (inactif par défaut), indépendants), lignes dans `lignes-referentiel.js`.
 
+### 3.12. Copie d'un élément (`RG-CPY-01` à `05`, `F-CAT-05`)
+
+- **Aucune migration, aucune nouvelle RPC, aucune contrainte d'unicité de nom** (`RG-CPY-02`) : la copie est une **création préremplie** (`RG-CPY-03`) qui réutilise les enregistrements existants (création d'aliment, RPC `enregistrer_recette`, création de plat préparé). Rien n'est écrit avant l'enregistrement de la fiche de création.
+- Module pur `shared/utils/copie-element.js` : `preparerCopie(element, type)` retourne le brouillon de création (champs de `RG-CPY-01`, sans identifiant, archivage, base courante ni dérogation manuelle) ; `nomCopieParDefaut(nom)` retourne « <nom> (copie) » ; `nomDejaPris(nom, type, elements)` (comparaison par `normaliserRecherche`, 3.11) pour l'indication.
+- Feuille `apps/mobile/feuille-copier.js` (nom, indication, Continuer / Annuler) ; ouverte par le ⋮ des fiches et par l'option `declencher` de `ligneGlissante` (gauche, 64 px) sur les résultats de la recherche unifiée.
+- Saut vers l'aliment (`RG-LST-08`) : réutilise le mécanisme de `RG-LST-07` (fiche ouverte par-dessus, écran d'origine rouvert avec ses saisies en mémoire).
+- Tests : unitaires de `preparerCopie` (par type, éléments non copiés), de `nomDejaPris` et de `nomCopieParDefaut` ; scénarios `CA-38` à `CA-40` ; rendu mobile `CA-41` (`NFR-SUP-UI-01`, `NFR-SUP-UI-03`).
+
+
 ## 4. Politiques de Sécurité (RLS) et Configurations Requises Côté Supabase
 
 ### 4.1. Principes RLS obligatoires (`NFR-SUP-SEC-01`)

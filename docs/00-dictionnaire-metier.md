@@ -155,6 +155,11 @@
 - **Périmètre / Exclusions** : Remplace l'ancienne « feuille d'élément ». Ne désigne pas la fiche d'un aliment, d'une recette ou d'un plat préparé du `Référentiel`, qui gardent leur fonctionnement.
 - **Synonymes proscrits** : *feuille d'élément*, *popup d'édition*, *édition en ligne*.
 
+### Copie d'un élément
+- **Définition** : Création d'un nouvel `Aliment`, d'une nouvelle `Recette` ou d'un nouveau `Plat préparé` du `Référentiel` à partir d'un élément existant : l'utilisateur donne d'abord le nom de la copie, puis la fiche de création s'ouvre préremplie et la copie n'existe qu'à son enregistrement (`RG-CPY-01` à `05`).
+- **Périmètre / Exclusions** : Ne désigne pas **Copier** une prise du `Journal` (mise dans le presse-papiers, 4.12 du doc 03), ni la copie d'une prise récente en prise vide (`RG-SUG-01`), ni l'ajout d'un élément à une prise. L'historique des prises n'est jamais copié.
+- **Synonymes proscrits** : *Dupliquer* (réservé à l'ancienne duplication de prise), *Cloner*.
+
 ### Ligne compacte
 - **Définition** : Ligne de liste de 46 px de haut, réduite à l'essentiel (nom, valeur principale, indicateur de statut éventuel), qui maximise le nombre de lignes visibles. Les informations secondaires (badges, note, rendement) sont dans l'écran ou la fiche qu'ouvre le tap.
 - **Synonymes proscrits** : *ligne réduite*, *mini-ligne*.
