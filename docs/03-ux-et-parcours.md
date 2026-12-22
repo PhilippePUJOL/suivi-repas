@@ -187,7 +187,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
      50                           220        260
 ```
 
-* **Échelle** : de `0` à 1,2 fois la plus grande des valeurs affichées (valeur, borne haute ou valeur cible), afin que la cible reste toujours visible.
+* **Échelle** : de `0` à 1,2 fois la plus grande des valeurs repères (valeur cible ou bornes, « dont » compris), afin que la cible reste visible avec un espace libre à droite pour signaler qu'on peut la dépasser. Cet espace n'est compressé qu'une fois la valeur arrivée au bord droit : au-delà, l'échelle s'étend à la valeur, qui reste pleinement à droite (le remplissage occupe 100 % de la piste) et seuls les repères se rapprochent du bord gauche. Sans cible, l'échelle reste 1,2 fois la plus grande valeur affichée.
 * **Remplissage principal** : la valeur de la grandeur (ex. glucides), depuis `0`.
 * **Segment « dont »** : pour les lipides (dont acides gras saturés) et les glucides (dont sucres), la sous-grandeur est dessinée à l'intérieur du remplissage, depuis `0`, dans une teinte plus foncée de la même couleur. Il n'y a pas de barre séparée pour les sucres ni pour les acides gras saturés.
 * **Cible de la grandeur** : en arrière-plan, une **bande hachurée** entre la valeur basse et la valeur haute pour une plage cible (une plage ouverte va jusqu'au bord de la barre ou part de `0`). Chaque borne renseignée, ou la valeur cible, est marquée par un **trait vertical de 3 px** (même épaisseur que la cible d'énergie), contenu dans la hauteur de la barre et lisible sur un remplissage foncé (liseré clair).

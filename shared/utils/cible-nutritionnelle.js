@@ -256,3 +256,15 @@ export function echelleBarre(valeurs) {
   const max = Math.max(0, ...valeurs.filter((v) => estRenseigne(v)).map(Number));
   return max > 0 ? max * 1.2 : 1;
 }
+
+/**
+ * Échelle d'une barre dotée d'une cible : de 0 à 1,2 fois la plus grande des valeurs repères (valeur cible, bornes),
+ * pour garder un espace libre à droite des bornes. Cet espace se réduit à zéro dès que la valeur atteint le bord droit :
+ * la valeur reste alors pleinement à droite et seul le reste de la barre se comprime (docs/03 §4.8).
+ */
+export function echelleBarreAvecCible(valeur, reperes) {
+  const maxReperes = Math.max(0, ...reperes.filter((v) => estRenseigne(v)).map(Number));
+  const maxValeurs = Math.max(0, ...[].concat(valeur).filter((v) => estRenseigne(v)).map(Number));
+  const echelle = Math.max(maxReperes * 1.2, maxValeurs);
+  return echelle > 0 ? echelle : 1;
+}

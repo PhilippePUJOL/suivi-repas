@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   poidsApplicable, referenceEnergetique, cibleEffective, ciblesEffectivesDuJour, moyenneCiblesEffectives,
-  positionner, ecartACible, nuanceEcart, ecartMoyenEnergie, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, sensPosition, echelleBarre,
+  positionner, ecartACible, nuanceEcart, ecartMoyenEnergie, formaterCompact, libelleCibleEffective, libellePosition, estHorsCible, sensPosition, echelleBarre, echelleBarreAvecCible,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import {
   lundiDeLaSemaine, joursDeLaSemaine, septDerniersJours, agregatsParJour, agregatPeriode, repartitionParType,
@@ -151,6 +151,13 @@ test('formatage compact et échelle de barre', () => {
   assert.equal(formaterCompact('fibres_g', null), '—');
   assert.equal(echelleBarre([100, null, 150]), 180);
   assert.equal(echelleBarre([]), 1);
+});
+
+test('échelle avec cible : marge de 20 % sur les repères, puis la valeur au bord droit', () => {
+  assert.equal(echelleBarreAvecCible([100], [80, 150]), 180); // sous la marge : inchangé
+  assert.equal(echelleBarreAvecCible([180], [80, 150]), 180); // valeur au bord : continuité
+  assert.equal(echelleBarreAvecCible([300], [80, 150]), 300); // dépassement : valeur pleinement à droite
+  assert.equal(echelleBarreAvecCible([null], []), 1);
 });
 
 // ---------- Périodes et agrégats

@@ -4,7 +4,7 @@
 import { el } from './dom.js';
 import { LIBELLES_GRANDEURS, UNITES_GRANDEURS, estRenseigne } from '../../shared/utils/grandeurs.js';
 import {
-  formaterCompact, indicateurPosition, sensPosition, echelleBarre, libelleEnergieSurCible, MOTIFS_NON_CALCULABLE,
+  formaterCompact, indicateurPosition, sensPosition, echelleBarre, echelleBarreAvecCible, libelleEnergieSurCible, MOTIFS_NON_CALCULABLE,
 } from '../../shared/utils/cible-nutritionnelle.js';
 import { indicateurIncompletude } from './ui.js';
 
@@ -37,9 +37,16 @@ function valeursEchelle(valeur, cible, dont) {
   return v;
 }
 
-/** Échelle propre d'une barre dotée d'une cible calculable (0 à 1,2 × la plus grande valeur affichée). */
+/**
+ * Échelle propre d'une barre dotée d'une cible calculable : 1,2 × le plus grand repère (cible, bornes, y compris du « dont »),
+ * étendue à la valeur dès que celle-ci atteint le bord droit (elle reste alors pleinement à droite).
+ */
 export function echellePropre(valeur, cible, dont) {
-  return echelleBarre(valeursEchelle(valeur, cible, dont));
+  const reperes = [];
+  const ajouter = (c) => { if (c?.calculable) reperes.push(c.valeur, c.basse, c.haute); };
+  ajouter(cible);
+  if (dont) ajouter(dont.cible);
+  return echelleBarreAvecCible([valeur, dont?.valeur], reperes);
 }
 
 /** Positions des repères d'une cible : valeur cible, ou bornes renseignées d'une plage (ouverte ou non). */
