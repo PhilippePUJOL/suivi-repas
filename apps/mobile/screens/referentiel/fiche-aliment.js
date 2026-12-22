@@ -3,6 +3,7 @@
 import { el, remplacer } from '../../dom.js';
 import { ouvrirFeuille, barreActions, bandeauErreur, notifier, choisir } from '../../ui.js';
 import { archiverOuRestaurer, supprimerOuArchiver } from './actions-referentiel.js';
+import { copierElement } from './copier.js';
 import { creerSelecteurIcone } from '../../selecteur-icone.js';
 import {
   creerAliment, modifierAliment, compterUtilisations,
@@ -22,32 +23,33 @@ function libelleChamp(g) {
 }
 
 /**
- * Ouvre la fiche d'un aliment : { mandantId, aliment (absent = création), nomInitial, surChange }.
+ * Ouvre la fiche d'un aliment : { mandantId, aliment (absent = création), nomInitial, modele (copie), surChange }.
  * surChange(aliment|null) est appelé après toute modification (null = aliment supprimé).
  */
-export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '', surChange }) {
+export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '', modele = null, surChange }) {
   const creation = !aliment;
+  const src = aliment ?? modele; // `modele` : brouillon d'une copie (RG-CPY-03), la fiche reste une création
   const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer un aliment' : aliment.nom, pleine: true });
   const etat = {
-    est_cuisinable: creation ? null : Boolean(aliment.est_cuisinable),
+    est_cuisinable: src ? Boolean(src.est_cuisinable) : null,
     est_archive: Boolean(aliment?.est_archive),
     utilisations: { prises: 0, recettes: 0 },
   };
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
 
   // ---------------------------------------------------------------- champs
-  const nom = el('input', { class: 'saisie', type: 'text', value: aliment?.nom ?? nomInitial, autocomplete: 'off', required: true });
-  const icone = creerSelecteurIcone({ valeur: aliment?.icone ?? '', libelle: "Icône de l'aliment" });
-  const source = el('input', { class: 'saisie', type: 'text', value: aliment?.source ?? '', autocomplete: 'off' });
-  const reference = el('input', { class: 'saisie', type: 'text', value: aliment?.reference_externe ?? '', autocomplete: 'off' });
-  const rendement = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(aliment?.rendement_cuisson) });
-  const base = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_base_courante) });
-  const grammage = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ex. 10', 'aria-label': 'Grammage par défaut, en grammes', value: formaterNombre(aliment?.grammage_base_defaut) });
+  const nom = el('input', { class: 'saisie', type: 'text', value: src?.nom ?? nomInitial, autocomplete: 'off', required: true });
+  const icone = creerSelecteurIcone({ valeur: src?.icone ?? '', libelle: "Icône de l'aliment" });
+  const source = el('input', { class: 'saisie', type: 'text', value: src?.source ?? '', autocomplete: 'off' });
+  const reference = el('input', { class: 'saisie', type: 'text', value: src?.reference_externe ?? '', autocomplete: 'off' });
+  const rendement = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: formaterNombre(src?.rendement_cuisson) });
+  const base = el('input', { type: 'checkbox', checked: Boolean(src?.est_base_courante) });
+  const grammage = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Ex. 10', 'aria-label': 'Grammage par défaut, en grammes', value: formaterNombre(src?.grammage_base_defaut) });
   const zoneGrammage = el('label', { class: 'champ' }, el('span', {}, 'Grammage par défaut (g)'), grammage);
   const majBase = () => { zoneGrammage.hidden = !base.checked; };
   base.addEventListener('change', majBase);
   majBase();
-  const manuel = el('input', { type: 'checkbox', checked: Boolean(aliment?.est_non_evalue_manuel) });
+  const manuel = el('input', { type: 'checkbox', checked: Boolean(src?.est_non_evalue_manuel) });
 
   // Formats XS à XL (RG-REF-08) : poids de référence facultatifs ; un ordre non croissant n'est qu'un avertissement.
   const formats = {};
@@ -57,7 +59,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     avertFormats.hidden = !formatsNonCroissants(lus);
   };
   for (const f of FORMATS) {
-    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `Format ${f.taille}, poids en grammes`, value: formaterNombre(aliment?.[f.champ]) });
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `Format ${f.taille}, poids en grammes`, value: formaterNombre(src?.[f.champ]) });
     saisie.addEventListener('input', majAvertFormats);
     formats[f.champ] = saisie;
     saisie.noeud = el('label', { class: 'champ' }, el('span', {}, `${f.taille} (g)`), saisie);
@@ -66,7 +68,7 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
   const champs = {};
   const lignesCuit = {};
   for (const g of GRANDEURS_ALIMENT) {
-    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(aliment?.[g]) });
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(src?.[g]) });
     const cuit = el('small', { class: 'texte-secondaire' });
     lignesCuit[g] = cuit;
     champs[g] = saisie;
@@ -304,10 +306,16 @@ export function ouvrirFicheAliment({ mandantId, aliment = null, nomInitial = '',
     const choix = await choisir({
       titre: aliment.nom, message: 'Que faire de cet aliment ?',
       options: [
+        { libelle: 'Copier', valeur: 'copier' },
         { libelle: etat.est_archive ? 'Restaurer' : 'Archiver', valeur: 'archiver' },
         { libelle: 'Supprimer…', valeur: 'supprimer', danger: true },
       ],
     });
+    if (choix === 'copier') {
+      // La copie s'ouvre par-dessus cette fiche ; à son enregistrement, la liste appelante est rafraîchie (RG-CPY-05).
+      await copierElement({ mandantId, type: 'ALIMENT', element: aliment, surChange: () => surChange?.(aliment) });
+      return;
+    }
     let fait = false;
     if (choix === 'archiver') fait = await archiverOuRestaurer('aliment', mandantId, aliment, !etat.est_archive, () => surChange?.(null));
     if (choix === 'supprimer') fait = await supprimerOuArchiver('aliment', mandantId, aliment, {

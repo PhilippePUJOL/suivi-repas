@@ -101,6 +101,7 @@
 .fab-saisie { position: absolute; right: var(--espace-4); bottom: calc(100% + var(--espace-4)); display: flex; flex-direction: column; align-items: center; gap: var(--espace-3); }
 .fab--petit { width: 44px; height: 44px; font-size: 1.2rem; }
 .resultat-recherche:disabled { opacity: 0.55; cursor: not-allowed; }
+.resultat-recherche[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .clavier-ouvert .fab-saisie { display: none; }
 .contexte-temporel { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.3fr); gap: var(--espace-1); }
 .contexte-temporel .saisie { padding: 0 var(--espace-1); font-size: var(--taille-s); }

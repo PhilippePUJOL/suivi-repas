@@ -18,8 +18,9 @@ import { naviguer, rediriger } from '../../navigation.js';
 import { activerGlissementVues, voisinDansListe } from '../../glisser-vues.js';
 import { nomElement, cleElement, clesDerniereprise, copierElements, suggererElements, suggererPortions, TYPES_ELEMENT_SUPPORTES } from '../../../../shared/utils/suggestions.js';
 import { ouvrirCreationAliment } from './formulaire-aliment.js';
-import { ouvrirEcranItem, calculable } from './ecran-item.js';
 import { ligneGlissante } from '../../glisser.js';
+import { copierElement } from '../referentiel/copier.js';
+import { ouvrirEcranItem, calculable } from './ecran-item.js';
 import { ouvrirFicheAliment } from '../referentiel/fiche-aliment.js';
 import { ouvrirFicheRecette } from '../referentiel/fiche-recette.js';
 import { ouvrirFichePlat } from '../referentiel/fiche-plat.js';
@@ -638,18 +639,22 @@ export function afficher(conteneur, contexte, params = []) {
           majResultats();
         }),
         filtres.types.size === 0 && el('p', { class: 'texte-secondaire', style: 'padding: 12px' }, 'Aucun type d\'élément sélectionné : ouvrez le filtre pour en choisir.'),
-        trouves.map((r) => el('button', {
-          class: 'resultat-recherche', type: 'button', role: 'option',
-          // Un élément archivé reste visible si le filtre le demande, mais ne s'ajoute pas (RG-SUP-02).
-          disabled: Boolean(r.objet.est_archive),
-          'aria-label': `${NATURES[r.type_element].libelle} ${r.nom}${r.badge ? `, ${r.badge}` : ''}${r.objet.est_archive ? ', archivé, non ajoutable' : ''}`,
-          onclick: () => { fermer(); ouvrirFeuilleElement(nouvelleLigne(r.type_element, r.objet), true); },
-        },
-        el('span', { 'aria-hidden': 'true' }, r.icone),
-        el('span', { class: 'grandit' }, r.nom),
-        r.type_element !== 'ALIMENT' && el('span', { class: 'texte-secondaire' }, NATURES[r.type_element].libelle),
-        r.objet.est_archive && el('span', { class: 'badge' }, 'Archivé'),
-        r.badge && el('span', { class: 'badge badge--ambre' }, r.badge))),
+        trouves.map((r) => ligneGlissante({
+          declencher: true, // gauche = Copier, déclenché en fin de geste (RG-CPY-04) ; aussi pour un élément archivé (la copie est active)
+          actions: [{ libelle: 'Copier', ariaLabel: `Copier ${r.nom}`, onclick: () => copierDepuisRecherche(r, fermer) }],
+          contenu: el('button', {
+            class: 'resultat-recherche', type: 'button', role: 'option',
+            // Un élément archivé reste visible si le filtre le demande, mais ne s'ajoute pas (RG-SUP-02).
+            'aria-disabled': r.objet.est_archive ? 'true' : null,
+            'aria-label': `${NATURES[r.type_element].libelle} ${r.nom}${r.badge ? `, ${r.badge}` : ''}${r.objet.est_archive ? ', archivé, non ajoutable' : ''}`,
+            onclick: () => { if (r.objet.est_archive) return; fermer(); ouvrirFeuilleElement(nouvelleLigne(r.type_element, r.objet), true); },
+          },
+          el('span', { 'aria-hidden': 'true' }, r.icone),
+          el('span', { class: 'grandit' }, r.nom),
+          r.type_element !== 'ALIMENT' && el('span', { class: 'texte-secondaire' }, NATURES[r.type_element].libelle),
+          r.objet.est_archive && el('span', { class: 'badge' }, 'Archivé'),
+          r.badge && el('span', { class: 'badge badge--ambre' }, r.badge)),
+        })),
         texte && el('button', {
           class: 'resultat-recherche resultat-recherche--creer', type: 'button',
           onclick: () => {
@@ -680,6 +685,33 @@ export function afficher(conteneur, contexte, params = []) {
       resultats);
     majResultats();
     champ.focus();
+  }
+
+  /**
+   * Copie d'un résultat de la recherche (RG-CPY-04) : feuille Copier, puis fiche de création préremplie ; la copie
+   * enregistrée est traitée comme un élément choisi dans les résultats : l'Écran d'item s'ouvre pour la portion
+   * et la copie est ajoutée comme nouvelle ligne, sans rien remplacer (RG-CPY-05).
+   */
+  function copierDepuisRecherche(r, fermerRecherche) {
+    const type = r.type_element;
+    const source = { ALIMENT: alimentsTous, RECETTE: recettesTous, PLAT_PREPARE: platsTous }[type];
+    copierElement({
+      mandantId: contexte.mandant.id, type, element: r.objet, noms: source.map((o) => o.nom),
+      surChange: async (cree) => {
+        let objet = cree;
+        if (type === 'ALIMENT') {
+          aliments.push(cree);
+          aliments.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+          alimentsTous.push(cree);
+        } else {
+          await chargerRecettesEtPlats();
+          objet = (type === 'RECETTE' ? recettesTous : platsTous).find((o) => o.id === (type === 'RECETTE' ? cree : cree.id));
+        }
+        if (!objet) return;
+        fermerRecherche();
+        ouvrirFeuilleElement(nouvelleLigne(type, objet), true);
+      },
+    });
   }
 
   // ---------------------------------------------------------------- feuille d'élément (docs/03 §5.4.2)

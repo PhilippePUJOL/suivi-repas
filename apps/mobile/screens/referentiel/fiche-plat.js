@@ -2,7 +2,8 @@
 // valeurs saisies directement, aux 100 g (poids total obligatoire) ou pour le plat entier ;
 // pas d'index glycémique. En feuille plein écran.
 import { el, remplacer } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, blocValeurs, choisir } from '../../ui.js';
+import { copierElement } from './copier.js';
 import {
   creerPlatPrepare, modifierPlatPrepare,
 } from '../../../../shared/services/plat-prepare.service.js';
@@ -20,21 +21,22 @@ function libelleChamp(g) {
  * Ouvre la fiche d'un plat préparé : { mandantId, plat (absent = création), surChange }.
  * surChange() est appelé après toute modification (enregistrement, archivage, restauration, suppression).
  */
-export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surChange }) {
+export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', modele = null, surChange }) {
   const creation = !plat;
+  const src = plat ?? modele; // `modele` : brouillon d'une copie (RG-CPY-03), la fiche reste une création
   const { feuille, fermer, annuler } = ouvrirFeuille({ titre: creation ? 'Créer un plat préparé' : plat.nom, pleine: true });
-  const etat = { base: plat?.base_valeurs ?? 'PAR_100G', est_archive: Boolean(plat?.est_archive) };
+  const etat = { base: src?.base_valeurs ?? 'PAR_100G', est_archive: Boolean(plat?.est_archive) };
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
-  const nom = el('input', { class: 'saisie', type: 'text', value: plat?.nom ?? nomInitial, autocomplete: 'off', required: true });
-  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total du plat en grammes', value: formaterNombre(plat?.poids_total_g) });
-  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts du plat', value: plat?.nombre_parts ?? '' });
+  const nom = el('input', { class: 'saisie', type: 'text', value: src?.nom ?? nomInitial, autocomplete: 'off', required: true });
+  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total du plat en grammes', value: formaterNombre(src?.poids_total_g) });
+  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts du plat', value: src?.nombre_parts ?? '' });
   let affichageDemande = null; // choix Entier / Par part / aux 100 g : non mémorisé (RG-REC-06)
   const aidePoids = el('small', { class: 'texte-secondaire' });
   const titreValeurs = el('h2', {});
 
   const champs = {};
   for (const g of GRANDEURS_AGREGEABLES) {
-    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(plat?.[g]) });
+    const saisie = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': libelleChamp(g), value: formaterNombre(src?.[g]) });
     saisie.addEventListener('input', dessinerResume);
     const effacer = el('button', {
       class: 'bouton bouton--icone bouton--discret', type: 'button', 'aria-label': `Effacer ${LIBELLES_GRANDEURS[g]} (non renseigné)`,
@@ -95,11 +97,12 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     boutonEnregistrer.disabled = true;
     boutonEnregistrer.setAttribute('aria-busy', 'true');
     try {
-      if (creation) await creerPlatPrepare(mandantId, champsPlat);
-      else await modifierPlatPrepare(mandantId, plat.id, champsPlat);
+      const resultat = creation
+        ? await creerPlatPrepare(mandantId, champsPlat)
+        : await modifierPlatPrepare(mandantId, plat.id, champsPlat);
       fermer();
       notifier(creation ? `« ${lu.nom.trim()} » créé.` : `« ${lu.nom.trim()} » enregistré.`);
-      surChange?.();
+      surChange?.(resultat);
     } catch (erreur) {
       remplacer(zoneErreur, bandeauErreur(erreur.message));
       boutonEnregistrer.disabled = false;
@@ -107,11 +110,18 @@ export function ouvrirFichePlat({ mandantId, plat = null, nomInitial = '', surCh
     }
   });
 
+  async function menuFiche() {
+    const choix = await choisir({ titre: plat.nom, message: 'Que faire de ce plat préparé ?', options: [{ libelle: 'Copier', valeur: 'copier' }] });
+    if (choix === 'copier') await copierElement({ mandantId, type: 'PLAT_PREPARE', element: plat, surChange: () => surChange?.(plat) });
+  }
+
   // ---------------------------------------------------------------- assemblage
   remplacer(feuille,
     el('div', { class: 'ligne ligne--espacee' },
       el('h2', {}, creation ? 'Créer un plat préparé' : 'Fiche plat préparé'),
-      el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
+      el('div', { class: 'ligne' },
+        !creation && el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Plus d\'actions', onclick: menuFiche }, '⋮'),
+        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))),
     zoneErreur,
     etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivé')),
     el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),

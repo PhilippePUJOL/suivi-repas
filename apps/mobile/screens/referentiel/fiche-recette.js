@@ -2,7 +2,7 @@
 // composition d'aliments avec poids et état à la pesée, poids total net facultatif, valeurs
 // calculées, en feuille plein écran.
 import { el, remplacer, correspondRecherche } from '../../dom.js';
-import { ouvrirFeuille, barreActions, bandeauErreur, notifier, notifierAvecAction, blocValeurs, confirmer } from '../../ui.js';
+import { ouvrirFeuille, barreActions, bandeauErreur, notifier, notifierAvecAction, blocValeurs, confirmer, choisir } from '../../ui.js';
 import { ligneGlissante } from '../../glisser.js';
 import { listerAlimentsActifs } from '../../../../shared/services/aliment.service.js';
 import {
@@ -13,6 +13,7 @@ import { lireNombre, formaterNombre, formaterValeur } from '../../../../shared/u
 import { erreurRecette, resumeRecette, etatRequis, LIBELLE_ELEMENT_SUPPRIME } from '../../../../shared/utils/recette-referentiel.js';
 import { valeursAvecChoix } from '../../ui-affichage-valeurs.js';
 import { ouvrirFicheAliment } from './fiche-aliment.js';
+import { copierElement } from './copier.js';
 
 /**
  * Ouvre la fiche d'une recette : { mandantId, recette (absente = création), surChange, edition }.
@@ -21,13 +22,14 @@ import { ouvrirFicheAliment } from './fiche-aliment.js';
  * `recette` est une ligne de listerRecettes (avec compositions). surChange() est appelé après
  * toute modification (enregistrement, archivage, restauration, suppression).
  */
-export function ouvrirFicheRecette({ mandantId, recette = null, surChange, edition = false }) {
+export function ouvrirFicheRecette({ mandantId, recette = null, modele = null, surChange, edition = false }) {
   const creation = !recette;
+  const src = recette ?? modele; // `modele` : brouillon d'une copie (RG-CPY-03), la fiche reste une création
   let enEdition = creation || edition;
   const etat = { est_archive: Boolean(recette?.est_archive), aliments: null };
   let compteur = 0;
   // Une ligne : { cle, aliment, est_element_supprime, etat_aliment, poidsTexte }
-  const lignes = (recette?.compositions ?? []).map((c) => ({
+  const lignes = (src?.compositions ?? []).map((c) => ({
     cle: ++compteur,
     aliment: c.est_element_supprime ? null : c.aliment,
     est_element_supprime: Boolean(c.est_element_supprime),
@@ -44,9 +46,9 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
   let titreRecette = recette?.nom ?? '';
 
   const zoneErreur = el('div', { 'aria-live': 'assertive' });
-  const nom = el('input', { class: 'saisie', type: 'text', value: recette?.nom ?? '', autocomplete: 'off', required: true });
-  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total net de la recette en grammes', value: formaterNombre(recette?.poids_total_net_g) });
-  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts de la recette', value: recette?.nombre_parts ?? '' });
+  const nom = el('input', { class: 'saisie', type: 'text', value: src?.nom ?? '', autocomplete: 'off', required: true });
+  const poidsTotal = el('input', { class: 'saisie', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'Poids total net de la recette en grammes', value: formaterNombre(src?.poids_total_net_g) });
+  const nombreParts = el('input', { class: 'saisie', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Nombre de parts de la recette', value: src?.nombre_parts ?? '' });
   let affichageDemande = null; // choix Entière / Par part / aux 100 g : non mémorisé entre deux ouvertures (RG-REC-06)
   const zoneLignes = el('div', { class: 'pile' });
   const zoneResume = el('div', { class: 'pile', 'aria-live': 'polite' });
@@ -161,6 +163,22 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
         type: 'button', 'aria-pressed': String(etatLocal === valeur),
         onclick: () => { etatLocal = valeur; segmente.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(['CRU', 'CUIT'][i] === etatLocal))); },
       }, valeur === 'CRU' ? 'Cru' : 'Cuit')));
+    const titreLigne = el('h2', {}, nomLigne(l));
+    // Saut vers la fiche de l'aliment (RG-LST-08) : la fiche s'ouvre par-dessus cette feuille, qui garde ses saisies.
+    const sauter = !l.est_element_supprime && el('button', {
+      class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Ouvrir la fiche de l\'aliment',
+      onclick: () => ouvrirFicheAliment({
+        mandantId, aliment: l.aliment,
+        surChange: (a) => {
+          if (!a) return;
+          l.aliment = a;
+          if (etat.aliments) etat.aliments = [...etat.aliments.filter((x) => x.id !== a.id), a].sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+          titreLigne.textContent = nomLigne(l);
+          dessinerLignes();
+          dessinerResume();
+        },
+      }),
+    }, '↗');
     const valider = () => {
       l.poidsTexte = poids.value;
       l.etat_aliment = etatLocal;
@@ -170,8 +188,8 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     };
     poids.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); valider(); } });
     remplacer(f,
-      el('div', { class: 'ligne ligne--espacee' }, el('h2', {}, nomLigne(l)),
-        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annulerLigne }, '✕')),
+      el('div', { class: 'ligne ligne--espacee' }, titreLigne,
+        el('div', { class: 'ligne' }, sauter, el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annulerLigne }, '✕'))),
       el('div', { class: 'ligne-recette pile' },
         el('label', { class: 'champ' }, el('span', {}, 'Poids (g)'), poids),
         segmente),
@@ -204,6 +222,11 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
       fermerRecherche();
       ouvrirEditionLigne(ligne, true);
     };
+    // Copie d'un aliment (RG-CPY-04) : la copie enregistrée est ajoutée comme une ligne neuve (RG-CPY-05).
+    const copierAliment = (a) => copierElement({
+      mandantId, type: 'ALIMENT', element: a, noms: () => etat.aliments.map((x) => x.nom),
+      surChange: (cree) => { if (cree) ajouter(cree); },
+    });
     const creerALaVolee = () => {
       const texte = champ.value.trim();
       fermerRecherche();
@@ -213,12 +236,16 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     function dessiner() {
       const visibles = etat.aliments.filter((a) => correspondRecherche(a.nom, champ.value)).slice(0, 50);
       remplacer(resultats,
-        visibles.map((a) => el('button', {
-          class: 'resultat-recherche', type: 'button', role: 'option', 'aria-label': `Ajouter ${a.nom}`, onclick: () => ajouter(a),
-        },
-        el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom),
-        statutAliment(a) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
-        a.est_cuisinable && el('span', { class: 'badge' }, 'Se cuisine'))),
+        visibles.map((a) => ligneGlissante({
+          declencher: true, // gauche = Copier, déclenché en fin de geste (RG-CPY-04)
+          actions: [{ libelle: 'Copier', ariaLabel: `Copier ${a.nom}`, onclick: () => copierAliment(a) }],
+          contenu: el('button', {
+            class: 'resultat-recherche', type: 'button', role: 'option', 'aria-label': `Ajouter ${a.nom}`, onclick: () => ajouter(a),
+          },
+          el('span', { class: 'grandit' }, a.icone ? `${a.icone} ` : '', a.nom),
+          statutAliment(a) === 'NON_EVALUE' && el('span', { class: 'badge badge--ambre' }, 'Non évalué'),
+          a.est_cuisinable && el('span', { class: 'badge' }, 'Se cuisine')),
+        })),
         champ.value.trim() && el('button', { class: 'resultat-recherche resultat-recherche--creer', type: 'button', onclick: creerALaVolee },
           `+ Créer l'aliment « ${champ.value.trim()} »`),
         visibles.length === 0 && !champ.value.trim() && el('p', { class: 'texte-secondaire', style: 'padding: var(--espace-3)' }, 'Aucun aliment actif. Saisissez un nom pour en créer un.'));
@@ -243,9 +270,9 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     boutonEnregistrer.disabled = true;
     boutonEnregistrer.setAttribute('aria-busy', 'true');
     try {
-      await enregistrerRecette(mandantId, { id: recette?.id ?? null, nom: lu.nom, poidsTotalNet: lu.poidsTotalNet, nombreParts: lu.nombreParts, lignes: lu.lignes });
+      const idEnregistre = await enregistrerRecette(mandantId, { id: recette?.id ?? null, nom: lu.nom, poidsTotalNet: lu.poidsTotalNet, nombreParts: lu.nombreParts, lignes: lu.lignes });
       notifier(creation ? `« ${lu.nom.trim()} » créée.` : `« ${lu.nom.trim()} » enregistrée.`);
-      surChange?.();
+      surChange?.(idEnregistre);
       if (creation) { fermer(); return; }
       // Recette existante : on reste sur la feuille, en consultation (la croix ramène à l'écran d'origine).
       titreRecette = lu.nom.trim();
@@ -274,6 +301,11 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     dessiner();
   }
 
+  async function menuFiche() {
+    const choix = await choisir({ titre: titreRecette, message: 'Que faire de cette recette ?', options: [{ libelle: 'Copier', valeur: 'copier' }] });
+    if (choix === 'copier') await copierElement({ mandantId, type: 'RECETTE', element: recette, surChange: () => surChange?.() });
+  }
+
   // ---------------------------------------------------------------- assemblage
   function dessiner() {
     dessinerLignes();
@@ -283,7 +315,9 @@ export function ouvrirFicheRecette({ mandantId, recette = null, surChange, editi
     remplacer(feuille,
       el('div', { class: 'ligne ligne--espacee' },
         el('h2', {}, creation ? 'Créer une recette' : (enEdition ? 'Modifier la recette' : titreRecette)),
-        el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕')),
+        el('div', { class: 'ligne' },
+          !creation && el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Plus d\'actions', onclick: menuFiche }, '⋮'),
+          el('button', { class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Fermer', onclick: annuler }, '✕'))),
       zoneErreur,
       etat.est_archive && el('div', { class: 'ligne' }, el('span', { class: 'badge' }, 'Archivée')),
       enEdition && el('label', { class: 'champ' }, el('span', {}, 'Nom'), nom),

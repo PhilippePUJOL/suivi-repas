@@ -267,7 +267,7 @@ dont sucres 35 g ✓                       (couleur du segment « dont »)
 
 * **Feuille Copier** : feuille basse (comme les feuilles Type et Cible), ouverte depuis le ⋮ d'une fiche ou par le glissement d'un résultat de recherche. Titre « Copier l'aliment / la recette / le plat préparé », champ **Nom de la copie** focalisé, préremplie « <nom> (copie) » et sélectionnée, clavier ouvert. Indication ambre non bloquante sous le champ si le nom existe déjà ; **Continuer** désactivé si le nom est vide ; **Annuler** ferme la feuille sans rien créer.
 * **Ensuite** : la fiche de création de l'élément s'ouvre préremplie (5.5.2 à 5.5.4), par-dessus l'écran d'origine, avec le bouton **Créer** habituel. L'élément n'existe qu'à cet enregistrement (`RG-CPY-03`).
-* **Retour** : depuis la recherche d'une prise, retour sur l'`Écran d'item` de la copie ; depuis la recherche d'aliments d'une recette, retour sur la petite feuille de poids de la ligne ajoutée ; depuis une fiche, la fiche de la copie reste affichée (`RG-CPY-05`).
+* **Retour** : depuis la recherche d'une prise, retour sur l'`Écran d'item` de la copie ; depuis la recherche d'aliments d'une recette, retour sur la petite feuille de poids de la ligne ajoutée ; depuis une fiche, retour sur la fiche d'origine, liste rafraîchie (`RG-CPY-05`).
 * **Sauts vers l'aliment** (`RG-LST-08`) : dans la petite feuille d'une ligne de recette en édition, bouton ↗ à gauche de ✕ ; la pile d'écrans est limitée à prise → recette → aliment, et le retour revient toujours d'un cran.
 
 ## 5. Écrans Détaillés
