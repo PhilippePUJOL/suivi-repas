@@ -67,9 +67,11 @@ export function pucesPortions(portions, surChoix) {
  * @param {(ligne:object, rouvrir:(ligne:object)=>void)=>void} [o.surModifierReferentiel] « Modifier dans le référentiel » (menu ⋮) :
  *   l'appelant ouvre la fiche de l'élément ; une fois la fiche enregistrée, il appelle `rouvrir` avec la ligne à jour
  *   et l'écran se rouvre avec les saisies en cours (portion, état, note).
+ * @param {(ligne:object, rouvrir:(ligne:object)=>void)=>void} [o.surCopier] « Copier » (menu ⋮, RG-CPY-04) : l'appelant lance la copie de
+ *   l'élément ; une fois la copie enregistrée, il appelle `rouvrir` avec la ligne pointant vers la copie (saisies en cours conservées).
  */
 export function ouvrirEcranItem(options) {
-  const { mandantId, ligne: ligneSource, estNouvelle = false, libelleValider, idPriseExclue = null, surValider, surRetirer, surCompleter, surModifierReferentiel } = options;
+  const { mandantId, ligne: ligneSource, estNouvelle = false, libelleValider, idPriseExclue = null, surValider, surRetirer, surCompleter, surModifierReferentiel, surCopier } = options;
   const ligne = { ...ligneSource };
   const a = ligne.aliment;
   const { feuille, fermer, annuler } = ouvrirFeuille({ titre: nomElement(ligne), pleine: true });
@@ -91,16 +93,20 @@ export function ouvrirEcranItem(options) {
   const elements = [el('div', { class: 'ligne ligne--espacee' },
     el('h2', { class: 'titre-item' }, ligne.type_element !== 'ALIMENT' && el('span', { 'aria-label': NATURES[ligne.type_element].libelle }, `${NATURES[ligne.type_element].icone} `), nomElement(ligne), ' ', badgeLigne(ligne)),
     el('span', { class: 'ligne' },
-      (surModifierReferentiel || (!estNouvelle && surRetirer)) && el('button', {
+      (surModifierReferentiel || surCopier || (!estNouvelle && surRetirer)) && el('button', {
         class: 'bouton bouton--icone', type: 'button', 'aria-label': 'Actions sur l\'élément', 'aria-haspopup': 'dialog',
         onclick: async () => {
           const options_ = [];
           if (surModifierReferentiel && !ligne.est_element_supprime) options_.push({ libelle: 'Modifier dans le référentiel', valeur: 'referentiel' });
+          if (surCopier && !ligne.est_element_supprime) options_.push({ libelle: 'Copier', valeur: 'copier' });
           if (!estNouvelle && surRetirer) options_.push({ libelle: 'Retirer de la prise', valeur: 'retirer', danger: true });
           const choix = await choisir({ titre: 'Actions', message: `${nomElement(ligne)}`, options: options_ });
           if (choix === 'referentiel') {
             ligne.note_libre = note.value.trim() || null; // les saisies en cours sont conservées à la réouverture
             surModifierReferentiel(ligne, (nouvelle) => { fermer(); ouvrirEcranItem({ ...options, ligne: nouvelle }); });
+          } else if (choix === 'copier') {
+            ligne.note_libre = note.value.trim() || null;
+            surCopier(ligne, (nouvelle) => { fermer(); ouvrirEcranItem({ ...options, ligne: nouvelle }); });
           } else if (choix === 'retirer') {
             try { await surRetirer(); fermer(); } catch (erreur) { remplacer(zoneErreur, bandeauErreur(erreur.message)); }
           }

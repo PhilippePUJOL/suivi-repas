@@ -698,18 +698,49 @@ export function afficher(conteneur, contexte, params = []) {
     copierElement({
       mandantId: contexte.mandant.id, type, element: r.objet, noms: source.map((o) => o.nom),
       surChange: async (cree) => {
-        let objet = cree;
-        if (type === 'ALIMENT') {
-          aliments.push(cree);
-          aliments.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
-          alimentsTous.push(cree);
-        } else {
-          await chargerRecettesEtPlats();
-          objet = (type === 'RECETTE' ? recettesTous : platsTous).find((o) => o.id === (type === 'RECETTE' ? cree : cree.id));
-        }
+        const objet = await integrerCopie(type, cree);
         if (!objet) return;
         fermerRecherche();
         ouvrirFeuilleElement(nouvelleLigne(type, objet), true);
+      },
+    });
+  }
+
+  /** Range une copie enregistrée dans les listes locales et renvoie l'objet complet (aliment, recette ou plat), ou null. */
+  async function integrerCopie(type, cree) {
+    if (type === 'ALIMENT') {
+      aliments.push(cree);
+      aliments.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+      alimentsTous.push(cree);
+      return cree;
+    }
+    await chargerRecettesEtPlats();
+    return (type === 'RECETTE' ? recettesTous : platsTous).find((o) => o.id === (type === 'RECETTE' ? cree : cree.id)) ?? null;
+  }
+
+  /**
+   * « Copier » du menu ⋮ de l'Écran d'item (RG-CPY-04) : copie l'élément de la ligne ; une fois la copie enregistrée,
+   * l'Écran d'item se rouvre sur la copie, portion et note en cours conservées. La ligne de la prise ne change qu'à
+   * la validation de l'Écran d'item.
+   */
+  function copierDepuisItem(ligne, rouvrir) {
+    const type = ligne.type_element;
+    const id = ligne.aliment_id ?? ligne.recette_id ?? ligne.plat_prepare_id;
+    const liste = { ALIMENT: alimentsTous, RECETTE: recettesTous, PLAT_PREPARE: platsTous }[type] ?? [];
+    const objet = liste.find((o) => o.id === id);
+    if (!objet) { notifier('Cet élément n\'est plus disponible dans le référentiel.'); return; }
+    copierElement({
+      mandantId: contexte.mandant.id, type, element: objet, noms: liste.map((o) => o.nom),
+      surChange: async (cree) => {
+        const copie = await integrerCopie(type, cree);
+        if (!copie) return;
+        const neuve = nouvelleLigne(type, copie);
+        rouvrir({
+          ...ligne,
+          aliment_id: neuve.aliment_id, aliment: neuve.aliment,
+          recette_id: neuve.recette_id, recette: neuve.recette,
+          plat_prepare_id: neuve.plat_prepare_id, plat_prepare: neuve.plat_prepare,
+        });
       },
     });
   }
@@ -733,6 +764,7 @@ export function afficher(conteneur, contexte, params = []) {
       },
       surCompleter: (aliment) => completerAliment(aliment),
       surModifierReferentiel: modifierReferentiel,
+      surCopier: copierDepuisItem,
     });
   }
 
