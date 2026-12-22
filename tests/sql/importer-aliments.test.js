@@ -32,6 +32,12 @@ test('importer_aliments : créations et mises à jour partielles, tout ou rien, 
     const bacon = (await db.query(`select id from public.aliments where nom = 'Bacon'`)).rows[0].id;
     await importer([], [{ id: bacon, valeurs: { source: 'OFF 2026' } }]);
     assert.deepEqual((await db.query(`select source, reference_externe from public.aliments where nom = 'Bacon'`)).rows[0], { source: 'OFF 2026', reference_externe: '0012345' });
+    // Formats XS à XL créés avec la source, puis laissés intacts quand la clé est absente de la mise à jour.
+    await importer([{ nom: 'Pomme', est_cuisinable: false, source: 'Ciqual 2025 — 13000', poids_format_s_g: 120, poids_format_m_g: 180 }], []);
+    const pomme = (await db.query(`select id from public.aliments where nom = 'Pomme'`)).rows[0].id;
+    await importer([], [{ id: pomme, valeurs: { poids_format_l_g: 220 } }]);
+    assert.deepEqual((await db.query(`select source, poids_format_xs_g::float xs, poids_format_s_g::float s, poids_format_m_g::float m, poids_format_l_g::float l from public.aliments where nom = 'Pomme'`)).rows[0],
+      { source: 'Ciqual 2025 — 13000', xs: null, s: 120, m: 180, l: 220 });
     await db.query(`delete from public.aliments where nom = 'Bacon'`);
 
     // Une ligne invalide annule tout l'import.
